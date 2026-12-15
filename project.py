@@ -1,0 +1,2192 @@
+# -*- coding: utf-8 -*-
+"""
+PROJECT — servidor local.
+
+Mostra as SUAS tarefas do Odoo por semana e deixa criar, mover, duplicar,
+editar e concluir sem burocracia. Grava no Odoo com a sua chave de API.
+
+Uso:
+    python project.py           -> usa o Odoo configurado em config.ini
+    python project.py --demo    -> dados de exemplo, nada vai para o Odoo
+    python project.py --teste   -> testa a conexão e mostra os campos encontrados (não grava nada)
+
+Regras de status (campo "Status da Tarefa"):
+    sem data -> Não Alocada · com data -> Alocada
+    concluir -> Estado Concluído + Concluída
+    concluir com pendências -> Estado Alterações solicitadas + Com pendências
+Nada é apagado: desfazer uma criação ARQUIVA a tarefa.
+"""
+import configparser
+import datetime as dt
+import json
+import os
+import re
+import secrets
+import sys
+import threading
+import traceback
+import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+# primeira execução a partir do repositório: cria o config.ini a partir do modelo
+if not os.path.exists(os.path.join(BASE, "config.ini")) and os.path.exists(os.path.join(BASE, "config.exemplo.ini")):
+    import shutil
+    shutil.copyfile(os.path.join(BASE, "config.exemplo.ini"), os.path.join(BASE, "config.ini"))
+PASTA_PAGINA = os.path.join(BASE, "pagina")
+ARQ_HIST = os.path.join(BASE, "mesa-historico.jsonl")
+ARQ_CRONO = os.path.join(BASE, "mesa-cronometro.json")
+ARQ_PACOTES = os.path.join(BASE, "mesa-pacotes.json")
+ARQ_ANOTACOES = os.path.join(BASE, "mesa-anotacoes.json")
+ARQ_AJUSTES = os.path.join(BASE, "mesa-ajustes.json")
+
+FEITO, CANCELADO, ANDAMENTO, PENDENTE = "1_done", "1_canceled", "01_in_progress", "02_changes_requested"
+
+
+# ================================================================ utilidades
+def utcnow():
+    return dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+
+
+def norm(t):
+    t = unicodedata.normalize("NFKD", str(t or ""))
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    return re.sub(r"\s+", " ", t).strip().lower()
+
+
+def sem_zeros(t):
+    return re.sub(r"(?<![0-9])0+(?=[0-9])", "", t)
+
+
+def codigo_estagio(nome):
+    return sem_zeros(norm(nome).split(":")[0].strip())
+
+
+def lista(v):
+    return [x.strip() for x in str(v or "").split(",") if x.strip()]
+
+
+def m2o(v):
+    if isinstance(v, (list, tuple)) and v:
+        return v[0], (str(v[1]) if len(v) > 1 else "")
+    if isinstance(v, dict):
+        return v.get("id"), str(v.get("display_name") or v.get("name") or "")
+    if isinstance(v, int) and not isinstance(v, bool):
+        return v, ""
+    return None, ""
+
+
+def tipo_atividade(nome):
+    """'CALHAU - ESCADA 1/2 - 8H' -> 'ESCADA' (o que vem depois do elemento, sem partes e horas)"""
+    t = re.sub(r"\s*-\s*\d+(?:[.,]\d+)?\s*H\s*$", "", str(nome or ""), flags=re.I)
+    t = re.sub(r"\s+\d+\s*/\s*\d+\s*$", "", t).strip()
+    if " - " in t:
+        t = t.split(" - ", 1)[1]
+    return re.sub(r"\s+", " ", t).strip().upper()
+
+
+def sim(v):
+    return str(v or "").strip().lower() in ("sim", "s", "true", "1", "yes")
+
+
+def pascoa(ano):
+    a, b, c = ano % 19, ano // 100, ano % 100
+    d, e = b // 4, b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    l_ = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l_) // 451
+    return dt.date(ano, (h + l_ - 7 * m + 114) // 31, ((h + l_ - 7 * m + 114) % 31) + 1)
+
+
+def feriados(anos, extras=()):
+    """Nacionais + Ceará + Fortaleza (+ extras do config.ini)."""
+    s = set()
+    for a in anos:
+        for m, d in [(1, 1), (4, 21), (5, 1), (9, 7), (10, 12), (11, 2), (11, 15), (11, 20), (12, 25),
+                     (3, 19), (3, 25), (4, 13), (8, 15)]:
+            s.add(dt.date(a, m, d))
+        p = pascoa(a)
+        s.update({p - dt.timedelta(days=48), p - dt.timedelta(days=47), p - dt.timedelta(days=2),
+                  p + dt.timedelta(days=60)})
+    for x in extras:
+        try:
+            s.add(dt.date.fromisoformat(x))
+        except ValueError:
+            pass
+    return s
+
+
+# ================================================================ configuração
+class Config:
+    def __init__(self, caminho):
+        if not os.path.exists(caminho):
+            raise SystemExit(f"Não encontrei o arquivo de configuração: {caminho}")
+        cp = configparser.ConfigParser(interpolation=None, delimiters=("=",))
+        cp.optionxform = str
+        cp.read(caminho, encoding="utf-8")
+        o = cp["odoo"]
+        self.url = o.get("url", "").strip().rstrip("/")
+        self.banco = o.get("banco", "").strip()
+        self.login = o.get("login", "").strip()
+        self.chave = o.get("chave_api", "").strip()
+        c = cp["campos"] if cp.has_section("campos") else {}
+        self.rot_status = c.get("status_tarefa", "Status da Tarefa").strip()
+        self.rot_interno = c.get("prazo_interno", "Prazo Interno").strip()
+        self.rot_oficial = c.get("prazo_oficial", "Prazo Oficial").strip()
+        j = cp["jornada"] if cp.has_section("jornada") else {}
+        self.inicio = j.get("inicio", "08:00").strip()
+        self.fim = j.get("fim", "17:00").strip()
+        self.almoco = j.get("almoco", "12:00-13:00").strip()
+        self.capacidade = float(j.get("horas_por_dia", "8").replace(",", "."))
+        self.fuso = float(j.get("fuso_horario", "-3").replace(",", "."))
+        self.horas_dia_semana = [None] * 7  # seg..dom; None = usa horas_por_dia
+        self.feriados_extras = lista(j.get("feriados_extras", ""))
+        p = cp["mesa"] if cp.has_section("mesa") else {}
+        self.porta = int(p.get("porta", "8020"))
+        self.abrir_navegador = sim(p.get("abrir_navegador", "sim"))
+        self.escritorio = [norm(x) for x in lista(p.get("projetos_escritorio", "ESCRITÓRIO, ESCRITORIO"))]
+        self.copiar_marcadores = sim(p.get("copiar_marcadores", "nao"))
+
+    def cap(self, dia=None):
+        """Horas de trabalho do dia (respeita o ajuste por dia da semana)."""
+        if dia is not None:
+            v = self.horas_dia_semana[dia.weekday()]
+            if v is not None:
+                return float(v)
+        return self.capacidade
+
+    def aplicar_ajustes(self, a):
+        if not isinstance(a, dict):
+            return
+        if a.get("horas_por_dia") not in (None, ""):
+            self.capacidade = float(a["horas_por_dia"])
+        for k in ("inicio", "fim"):
+            if re.fullmatch(r"\d{1,2}:\d{2}", str(a.get(k) or "")):
+                setattr(self, k, a[k])
+        if "almoco" in a:
+            al = str(a.get("almoco") or "").strip()
+            self.almoco = al if re.fullmatch(r"\d{1,2}:\d{2}-\d{1,2}:\d{2}", al) else ""
+        if isinstance(a.get("dias"), list) and len(a["dias"]) == 7:
+            self.horas_dia_semana = [None if v in (None, "") else float(v) for v in a["dias"]]
+
+    def chave_ok(self):
+        return bool(self.chave) and "COLE" not in self.chave.upper()
+
+    def hm(self, s):
+        h, m = (s.split(":") + ["0"])[:2]
+        return int(h) + int(m) / 60
+
+    @property
+    def almoco_ini(self):
+        return self.hm(self.almoco.split("-")[0]) if self.almoco else 0
+
+    @property
+    def almoco_fim(self):
+        return self.hm(self.almoco.split("-")[1]) if self.almoco else 0
+
+
+# ================================================================ cliente Odoo
+class OdooErro(Exception):
+    pass
+
+
+class Odoo:
+    """API JSON-2 (Odoo 19+) com volta para a JSON-RPC antiga."""
+
+    def __init__(self, cfg, timeout=60):
+        self.cfg, self.timeout, self.modo, self.uid, self._id = cfg, timeout, None, None, 0
+
+    def _post(self, url, corpo, cab):
+        req = urllib.request.Request(url, data=json.dumps(corpo).encode("utf-8"), method="POST",
+                                     headers={"Content-Type": "application/json", "User-Agent": "MesaQualitas/1.0", **cab})
+        with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            return json.loads(r.read().decode("utf-8") or "null")
+
+    def _rpc(self, servico, metodo, args):
+        self._id += 1
+        r = self._post(f"{self.cfg.url}/jsonrpc", {"jsonrpc": "2.0", "method": "call", "id": self._id,
+                                                   "params": {"service": servico, "method": metodo, "args": args}}, {})
+        if isinstance(r, dict) and r.get("error"):
+            e = r["error"]
+            raise OdooErro((e.get("data") or {}).get("message") or e.get("message") or str(e))
+        return r.get("result") if isinstance(r, dict) else r
+
+    def chamar(self, modelo, metodo, args=None, **kw):
+        """args = argumentos posicionais da API antiga; kw = nomes da JSON-2."""
+        try:
+            if self.modo in (None, "json2"):
+                cab = {"Authorization": f"bearer {self.cfg.chave}"}
+                if self.cfg.banco:
+                    cab["X-Odoo-Database"] = self.cfg.banco
+                try:
+                    r = self._post(f"{self.cfg.url}/json/2/{modelo}/{metodo}", kw, cab)
+                    self.modo = "json2"
+                    return r
+                except urllib.error.HTTPError as e:
+                    texto = e.read().decode("utf-8", "replace")
+                    if e.code == 404 and self.modo is None:
+                        self.modo = "jsonrpc"
+                    elif e.code == 401:
+                        raise OdooErro("O Odoo recusou a chave de API. Gere uma nova e cole no config.ini.") from None
+                    elif e.code == 403:
+                        raise OdooErro(f"Sem permissão para '{modelo}.{metodo}' com este usuário.") from None
+                    else:
+                        try:
+                            msg = json.loads(texto).get("message") or texto
+                        except Exception:
+                            msg = texto
+                        raise OdooErro(f"O Odoo respondeu com erro ({e.code}) em {modelo}.{metodo}: {msg[:300]}") from None
+            if not self.uid:
+                if not self.cfg.login:
+                    raise OdooErro("Este Odoo usa a API antiga: preencha 'login' no config.ini.")
+                self.uid = self._rpc("common", "authenticate", [self.cfg.banco, self.cfg.login, self.cfg.chave, {}])
+                if not self.uid:
+                    raise OdooErro("Login ou chave recusados pelo Odoo.")
+            # na API antiga, ids/vals vão como argumentos posicionais
+            pos = list(args or [])
+            resto = {k: v for k, v in kw.items() if k not in ("ids", "vals", "vals_list")}
+            return self._rpc("object", "execute_kw", [self.cfg.banco, self.uid, self.cfg.chave, modelo, metodo, pos, resto])
+        except urllib.error.URLError as e:
+            raise OdooErro(f"Não consegui falar com {self.cfg.url}: {getattr(e, 'reason', e)}") from None
+
+    # atalhos que funcionam nas duas APIs
+    def ler(self, modelo, dominio, campos, **kw):
+        return self.chamar(modelo, "search_read", domain=dominio, fields=campos, **kw) or []
+
+    def criar(self, modelo, vals_list):
+        r = self.chamar(modelo, "create", args=[vals_list], vals_list=vals_list)
+        return r if isinstance(r, list) else [r]
+
+    def gravar(self, modelo, ids, vals):
+        return self.chamar(modelo, "write", args=[ids, vals], ids=ids, vals=vals)
+
+    def nota(self, modelo, id_, corpo):
+        try:
+            self.chamar(modelo, "message_post", args=[[id_]], ids=[id_], body=corpo, message_type="comment",
+                        subtype_xmlid="mail.mt_note")
+        except OdooErro:
+            pass  # a nota é um extra: não trava a ação
+
+    def meu_uid(self):
+        if self.uid:
+            return self.uid
+        r = self.ler("res.users", [["login", "=", self.cfg.login]], ["id", "name"], limit=1)
+        if not r:
+            raise OdooErro(f"Não achei o usuário com login '{self.cfg.login}'. Confira o login no config.ini.")
+        self.uid = r[0]["id"]
+        return self.uid
+
+
+# ================================================================ a Mesa
+class Mesa:
+    def __init__(self, cfg, odoo, hoje=None):
+        self.cfg, self.odoo = cfg, odoo
+        self.trava = threading.RLock()
+        self.desfazer_pilha = []
+        self.campos = None
+        self._hoje = hoje
+        self.nome_usuario = ""
+        try:
+            with open(ARQ_AJUSTES, encoding="utf-8") as f:
+                self.cfg.aplicar_ajustes(json.load(f))
+        except (OSError, ValueError):
+            pass
+
+    # ---------- tempo (Odoo guarda em UTC)
+    def hoje(self):
+        return self._hoje or (utcnow() + dt.timedelta(hours=self.cfg.fuso)).date()
+
+    def agora_local(self):
+        return utcnow() + dt.timedelta(hours=self.cfg.fuso)
+
+    def para_utc(self, dia, hora):
+        base = dt.datetime.combine(dia, dt.time()) + dt.timedelta(hours=hora)
+        return (base - dt.timedelta(hours=self.cfg.fuso)).strftime("%Y-%m-%d %H:%M:%S")
+
+    def de_utc(self, valor):
+        if not valor:
+            return None
+        s = str(valor)
+        if len(s) == 10:  # campo date
+            return dt.datetime.fromisoformat(s + " 00:00:00")
+        return dt.datetime.fromisoformat(s[:19]) + dt.timedelta(hours=self.cfg.fuso)
+
+    def fer(self):
+        a = self.hoje().year
+        return feriados(range(a - 2, a + 3), self.cfg.feriados_extras)
+
+    def util(self, d, fer=None):
+        return d.weekday() < 5 and d not in (fer or self.fer())
+
+    def proximo_util(self, d, fer=None):
+        fer = fer or self.fer()
+        d += dt.timedelta(days=1)
+        while not self.util(d, fer):
+            d += dt.timedelta(days=1)
+        return d
+
+    # ---------- campos do Odoo
+    def preparar(self):
+        if self.campos:
+            return self.campos
+        f = self.odoo.chamar("project.task", "fields_get", attributes=["string", "type", "selection"])
+        c = {}
+        c["ini"] = "planned_date_begin" if "planned_date_begin" in f else None
+        c["fim"] = "date_deadline" if "date_deadline" in f else ("date_end" if "date_end" in f else None)
+        c["fim_tipo"] = (f.get(c["fim"]) or {}).get("type", "datetime")
+        c["horas"] = "allocated_hours" if "allocated_hours" in f else ("planned_hours" if "planned_hours" in f else None)
+        c["gastas"] = "effective_hours" if "effective_hours" in f else None
+        c["tags"] = "tag_ids" if "tag_ids" in f else None
+        alvo = norm(self.cfg.rot_status)
+        st = self.cfg.rot_status if self.cfg.rot_status in f else None
+        if not st:
+            cand = [n for n, a in f.items() if norm(a.get("string")) == alvo and a.get("type") == "selection"]
+            cand.sort(key=lambda n: (not n.startswith("x_"), n))
+            st = cand[0] if cand else None
+        c["status"] = st
+        c["status_valores"] = {}
+        if st:
+            for valor, rotulo in (f[st].get("selection") or []):
+                c["status_valores"][norm(rotulo)] = valor
+        if not c["fim"]:
+            raise OdooErro("Não achei o campo de prazo/data da tarefa no Odoo.")
+        uid = self.odoo.meu_uid()
+        try:
+            u = self.odoo.ler("res.users", [["id", "=", uid]], ["name"], limit=1)
+            self.nome_usuario = u[0]["name"] if u else ""
+        except OdooErro:
+            pass
+        self.campos = c
+        return c
+
+    def status_val(self, rotulo):
+        return (self.campos or {}).get("status_valores", {}).get(norm(rotulo))
+
+    def vals_status(self, rotulo):
+        c = self.campos
+        v = self.status_val(rotulo)
+        return {c["status"]: v} if c.get("status") and v else {}
+
+    def campos_tarefa(self):
+        c = self.campos
+        cs = ["id", "name", "project_id", "stage_id", "state", "user_ids", c["fim"]]
+        for k in ("ini", "horas", "gastas", "status"):
+            if c.get(k):
+                cs.append(c[k])
+        return cs
+
+    # ---------- horas de uma tarefa
+    def horas(self, t, ini, fim):
+        m = re.search(r"(\d+(?:[.,]\d+)?)\s*H\s*$", t.get("name") or "", re.I)
+        if m:
+            return float(m.group(1).replace(",", "."))
+        c = self.campos
+        if c.get("horas") and t.get(c["horas"]):
+            return float(t[c["horas"]])
+        if ini and fim and fim > ini:
+            h = (fim - ini).total_seconds() / 3600
+            if ini.date() == fim.date():
+                a0, a1 = self.cfg.almoco_ini, self.cfg.almoco_fim
+                hi, hf = ini.hour + ini.minute / 60, fim.hour + fim.minute / 60
+                h -= max(0, min(hf, a1) - max(hi, a0))
+                return round(h, 2)
+        return 0.0
+
+    def simplificar(self, t):
+        c = self.campos
+        ini = self.de_utc(t.get(c["ini"])) if c.get("ini") else None
+        fim = self.de_utc(t.get(c["fim"]))
+        if c["fim_tipo"] == "date" and fim:
+            fim = fim.replace(hour=int(self.cfg.hm(self.cfg.fim)))
+        pid, pnome = m2o(t.get("project_id"))
+        sid, snome = m2o(t.get("stage_id"))
+        codigo = (re.match(r"^\s*(\d{3,5})", pnome or "") or [None, ""])[1]
+        dia = (ini or fim).date().isoformat() if (ini or fim) else None
+        st_val = t.get(c["status"]) if c.get("status") else None
+        st_rot = ""
+        for rot, val in c.get("status_valores", {}).items():
+            if val == st_val:
+                st_rot = rot
+        return {
+            "id": t["id"], "nome": t.get("name") or "", "projeto_id": pid, "projeto": pnome, "codigo": codigo,
+            "estagio": snome, "estagio_id": sid, "estado": t.get("state"),
+            "pessoas_ids": list(t.get("user_ids") or []),
+            "status": st_rot,
+            "dia": dia,
+            "dia_fim": fim.date().isoformat() if fim else None,
+            "ini": ini.strftime("%H:%M") if ini else None,
+            "fim": fim.strftime("%H:%M") if fim else None,
+            "horas": self.horas(t, ini, fim),
+            "gastas": round(float(t.get(c["gastas"]) or 0), 2) if c.get("gastas") else None,
+        }
+
+    # ---------- leitura
+    def ler_intervalo(self, a, b, pessoa=None, projeto=None):
+        """Tarefas com data em [a, b): suas (padrão), de uma pessoa, de todos ('todos') e/ou de um projeto."""
+        c = self.preparar()
+        uid = self.odoo.meu_uid()
+        au, bu = self.para_utc(a, 0), self.para_utc(b, 0)
+        cs = self.campos_tarefa()
+        if pessoa == "todos":
+            eu = []
+        else:
+            eu = [["user_ids", "in", [int(pessoa) if pessoa else uid]]]
+        if projeto:
+            eu = eu + [["project_id", "=", int(projeto)]]
+        vistos, semana = set(), []
+        consultas = []
+        if c.get("ini"):
+            consultas.append(eu + [[c["ini"], "<", bu], [c["fim"], ">=", au]])
+            consultas.append(eu + [[c["ini"], "=", False], [c["fim"], ">=", au], [c["fim"], "<", bu]])
+        else:
+            consultas.append(eu + [[c["fim"], ">=", au], [c["fim"], "<", bu]])
+        for dom in consultas:
+            for t in self.odoo.ler("project.task", dom, cs):
+                if t["id"] not in vistos and t.get("state") != CANCELADO:
+                    vistos.add(t["id"])
+                    semana.append(self.simplificar(t))
+        return semana
+
+    def ler_semana(self, ini):
+        c = self.preparar()
+        uid = self.odoo.meu_uid()
+        cs = self.campos_tarefa()
+        eu = [["user_ids", "in", [uid]]]
+        semana = self.ler_intervalo(ini, ini + dt.timedelta(days=7))
+        abertas = [self.simplificar(t) for t in self.odoo.ler(
+            "project.task", eu + [["state", "not in", [FEITO, CANCELADO]]], cs)]
+        hoje = self.hoje()
+        sem_data = [t for t in abertas if not t["dia_fim"]]
+        pend = [t for t in abertas if t["estado"] == PENDENTE]
+        limite = (hoje - dt.timedelta(days=45)).isoformat()
+        corte = min(ini, hoje).isoformat()
+        atrasadas = [t for t in abertas if t["dia_fim"] and limite <= t["dia_fim"] < corte
+                     and t["estado"] != PENDENTE]
+        antigas = [t for t in abertas if t["dia_fim"] and t["dia_fim"] < corte and t["estado"] != PENDENTE]
+        return {"semana": semana, "sem_data": sem_data, "pendencias": pend,
+                "atrasadas": sorted(atrasadas, key=lambda t: t["dia_fim"], reverse=True)[:40],
+                "n_antigas": len(antigas)}
+
+    def projetos(self):
+        self.preparar()
+        uid = self.odoo.meu_uid()
+        # projetos em que você já teve tarefa (mais recentes primeiro) + todos os ativos
+        meus = {}
+        for t in self.odoo.ler("project.task", [["user_ids", "in", [uid]]], ["project_id"], limit=1500,
+                               order="id desc"):
+            pid, nome = m2o(t.get("project_id"))
+            if pid and pid not in meus:
+                meus[pid] = nome
+        todos = self.odoo.ler("project.project", [], ["id", "name", "stage_id"], limit=3000)
+        saida, vistos = [], set()
+        for p in todos:
+            _, est = m2o(p.get("stage_id"))
+            if norm(est) in ("cancelados", "cancelado") or norm(est).startswith("etapa 9"):
+                if p["id"] not in meus:
+                    continue
+            saida.append({"id": p["id"], "nome": p.get("name") or "", "estagio": est, "meu": p["id"] in meus,
+                          "ordem": list(meus).index(p["id"]) if p["id"] in meus else 99999})
+            vistos.add(p["id"])
+        for pid, nome in meus.items():
+            if pid not in vistos:
+                saida.append({"id": pid, "nome": nome, "estagio": "", "meu": True, "ordem": list(meus).index(pid)})
+        saida.sort(key=lambda p: (p["ordem"], p["nome"]))
+        return saida
+
+    # ---------- agendar tarefas do backlog
+    def plano_agendar(self, ids, inicio, pular=True, cheios=True):
+        brutas = self.ler_brutas(ids)
+        fer = self.fer()
+        carga = {}
+        cursor = dt.date.fromisoformat(inicio)
+        r = []
+        for tid in ids:
+            t = brutas.get(int(tid))
+            if not t:
+                continue
+            s_ = self.simplificar(t)
+            h = s_["horas"] or self.cfg.capacidade
+            d = cursor
+            for _ in range(120):
+                if (not pular or self.util(d, fer)):
+                    if not cheios:
+                        break
+                    if d not in carga:
+                        carga[d] = sum(x["horas"] or 0 for x in self.tarefas_do_dia(d))
+                    if carga[d] + h <= self.cfg.cap(d) + 0.01:
+                        break
+                d += dt.timedelta(days=1)
+            carga[d] = carga.get(d, 0) + h
+            r.append({"id": s_["id"], "nome": s_["nome"], "horas": h, "dia": d.isoformat()})
+            cursor = d
+        return r
+
+    def agendar(self, d):
+        plano = self.plano_agendar([int(i) for i in d.get("ids") or []], d.get("inicio") or self.hoje().isoformat(),
+                                   d.get("pular", True), d.get("pular_cheios", True))
+        if not plano:
+            raise OdooErro("Nada para agendar.")
+        return self.mover([{"id": p["id"], "dia": p["dia"]} for p in plano], "PROJECT (backlog)")
+
+    # ---------- meus projetos
+    def campos_projeto(self):
+        if getattr(self, "_cproj", None):
+            return self._cproj
+        f = self.odoo.chamar("project.project", "fields_get", attributes=["string", "type"])
+
+        def achar(rot):
+            if rot in f:
+                return rot
+            alvo = norm(rot)
+            cand = sorted([n for n, a in f.items() if norm(a.get("string")) == alvo and a.get("type") in ("date", "datetime")],
+                          key=lambda n: (not n.startswith("x_"), n))
+            return cand[0] if cand else None
+        c = {"interno": achar(self.cfg.rot_interno), "oficial": achar(self.cfg.rot_oficial),
+             "tags": "tag_ids" if "tag_ids" in f else None, "cliente": "partner_id" if "partner_id" in f else None}
+        c["lista"] = ["id", "name", "stage_id", "user_id"] + [v for k, v in c.items() if v and k != "lista"]
+        self._cproj = c
+        return c
+
+    @staticmethod
+    def situacao_projeto(est):
+        n = norm(est)
+        cod = codigo_estagio(est)
+        if cod.startswith("etapa 9") or n.startswith("cancelad") or n.startswith("estudo"):
+            return "encerrado"
+        if n.startswith("suspens") or "stand" in n:
+            return "pausado"
+        return "ativo"
+
+    def _proj_simples(self, p, papel, nomes_tags):
+        cp = self.campos_projeto()
+        _, est = m2o(p.get("stage_id"))
+        _, ger = m2o(p.get("user_id"))
+        _, cli = m2o(p.get(cp["cliente"])) if cp["cliente"] else (None, "")
+        nome = p.get("name") or ""
+        return {"id": p["id"], "nome": nome, "codigo": (re.match(r"^\s*(\d{3,5})", nome) or [None, ""])[1],
+                "estagio": est, "situacao": self.situacao_projeto(est), "gerente": ger, "cliente": cli, "papel": papel,
+                "prazo_interno": str(p.get(cp["interno"]))[:10] if cp["interno"] and p.get(cp["interno"]) else None,
+                "prazo_oficial": str(p.get(cp["oficial"]))[:10] if cp["oficial"] and p.get(cp["oficial"]) else None,
+                "tags": [nomes_tags.get(i, "") for i in (p.get(cp["tags"]) or [])] if cp["tags"] else []}
+
+    def meus_projetos(self):
+        c = self.preparar()
+        cp = self.campos_projeto()
+        uid = self.odoo.meu_uid()
+        ger = self.odoo.ler("project.project", [["user_id", "=", uid]], cp["lista"])
+        ids_ger = {p["id"] for p in ger}
+        desde = self.para_utc(self.hoje() - dt.timedelta(days=180), 0)
+        abertas = [self.simplificar(t) for t in self.odoo.ler(
+            "project.task", [["user_ids", "in", [uid]], ["state", "not in", [FEITO, CANCELADO]]], self.campos_tarefa())]
+        ids_colab = {t["projeto_id"] for t in abertas if t["projeto_id"]}
+        for t in self.odoo.ler("project.task", [["user_ids", "in", [uid]], [c["fim"], ">=", desde]], ["project_id"]):
+            pid, _ = m2o(t.get("project_id"))
+            if pid:
+                ids_colab.add(pid)
+        ids_colab -= ids_ger
+        colab = self.odoo.ler("project.project", [["id", "in", sorted(ids_colab)]], cp["lista"]) if ids_colab else []
+        tag_ids = set()
+        for p in ger + colab:
+            tag_ids.update(p.get(cp["tags"]) or [] if cp["tags"] else [])
+        nomes_tags = {}
+        if tag_ids:
+            try:
+                nomes_tags = {t["id"]: t["name"] for t in self.odoo.ler("project.tags", [["id", "in", sorted(tag_ids)]], ["name"])}
+            except OdooErro:
+                pass
+        hoje = self.hoje().isoformat()
+        saida = []
+        for p, papel in [(x, "gerente") for x in ger] + [(x, "colaborador") for x in colab]:
+            r = self._proj_simples(p, papel, nomes_tags)
+            minhas = [t for t in abertas if t["projeto_id"] == p["id"]]
+            futuras = [t for t in minhas if t["dia"] and t["dia"] >= hoje]
+            r.update({"minhas_abertas": len(minhas), "backlog": len([t for t in minhas if not t["dia_fim"]]),
+                      "atrasadas": len([t for t in minhas if t["dia_fim"] and t["dia_fim"] < hoje]),
+                      "horas_futuras": round(sum(t["horas"] or 0 for t in futuras), 2),
+                      "proxima": min([t["dia"] for t in futuras], default=None)})
+            saida.append(r)
+        saida.sort(key=lambda r: ({"ativo": 0, "pausado": 1, "encerrado": 2}[r["situacao"]], r["papel"] != "gerente",
+                                  r["proxima"] or "9999", r["nome"]))
+        return saida
+
+    def projeto_detalhe(self, pid):
+        c = self.preparar()
+        cp = self.campos_projeto()
+        uid = self.odoo.meu_uid()
+        p = self.odoo.ler("project.project", [["id", "=", pid]], cp["lista"])
+        if not p:
+            raise OdooErro("Projeto não encontrado.")
+        p = p[0]
+        gid, _ = m2o(p.get("user_id"))
+        papel = "gerente" if gid == uid else "colaborador"
+        desde = self.para_utc(self.hoje() - dt.timedelta(days=30), 0)
+        dom = [["project_id", "=", pid]] + ([] if papel == "gerente" else [["user_ids", "in", [uid]]])
+        cs = self.campos_tarefa()
+        brutas = self.odoo.ler("project.task", dom + [["state", "not in", [FEITO, CANCELADO]]], cs)
+        brutas += self.odoo.ler("project.task", dom + [["state", "=", FEITO], [c["fim"], ">=", desde]], cs)
+        uids = set()
+        for t in brutas:
+            uids.update(t.get("user_ids") or [])
+        nomes = {}
+        if uids:
+            try:
+                nomes = {u["id"]: u["name"] for u in self.odoo.ler("res.users", [["id", "in", sorted(uids)]], ["name"])}
+            except OdooErro:
+                pass
+        tarefas = []
+        for t in brutas:
+            s_ = self.simplificar(t)
+            s_["pessoas"] = [nomes.get(i, "?") for i in (t.get("user_ids") or [])]
+            s_["minha"] = uid in (t.get("user_ids") or [])
+            tarefas.append(s_)
+        tarefas.sort(key=lambda t: (t["dia"] or "9999", t["ini"] or ""))
+        tags = {}
+        if cp["tags"] and p.get(cp["tags"]):
+            try:
+                tags = {t["id"]: t["name"] for t in self.odoo.ler("project.tags", [["id", "in", p[cp["tags"]]]], ["name"])}
+            except OdooErro:
+                pass
+        return {"projeto": self._proj_simples(p, papel, tags), "tarefas": tarefas, "eu": uid}
+
+    def tarefa(self, tid):
+        self.preparar()
+        t = self.ler_brutas([tid]).get(tid)
+        if not t:
+            raise OdooErro("Tarefa não encontrada (pode ter sido arquivada).")
+        return self.simplificar(t)
+
+    def kanban(self, escritorio=None):
+        cp = self.campos_projeto()
+        try:
+            est = self.odoo.ler("project.project.stage", [], ["id", "name", "sequence", "fold"])
+        except OdooErro:
+            est = []
+        est.sort(key=lambda x: (x.get("sequence") or 0, x["id"]))
+        projs = self.odoo.ler("project.project", [], cp["lista"])
+        tag_ids = set()
+        for p in projs:
+            tag_ids.update((p.get(cp["tags"]) or []) if cp["tags"] else [])
+        nomes_tags = {}
+        if tag_ids:
+            try:
+                nomes_tags = {t["id"]: t["name"] for t in self.odoo.ler("project.tags", [["id", "in", sorted(tag_ids)]], ["name"])}
+            except OdooErro:
+                pass
+        prog = {}
+        if escritorio and escritorio.estado:
+            with escritorio.estado.trava:
+                d = escritorio.estado.dados or {}
+            for p in d.get("projetos", []):
+                prog[p["id"]] = {"feitas": p["feitas"], "total": p["total"], "situacao": p["situacao"], "dias": p["dias"]}
+        uid = self.odoo.meu_uid()
+        lista = []
+        for p in projs:
+            r = self._proj_simples(p, "gerente" if m2o(p.get("user_id"))[0] == uid else "", nomes_tags)
+            r["estagio_id"], _ = m2o(p.get("stage_id"))
+            r["gerente_id"], _ = m2o(p.get("user_id"))
+            r.update(prog.get(p["id"], {}))
+            lista.append(r)
+        lista.sort(key=lambda r: (-(int(r["codigo"]) if r["codigo"].isdigit() else 0), r["nome"]))
+        return {"estagios": [{"id": e["id"], "nome": e["name"], "fold": bool(e.get("fold"))} for e in est],
+                "projetos": lista, "eu": uid, "campos": {"interno": bool(cp["interno"]), "oficial": bool(cp["oficial"])}}
+
+    def editar_projeto(self, pid, d):
+        with self.trava:
+            cp = self.campos_projeto()
+            chaves = ["stage_id", "user_id"] + [x for x in (cp["interno"], cp["oficial"]) if x]
+            antes = self.odoo.ler("project.project", [["id", "=", pid]], ["id"] + chaves)
+            if not antes:
+                raise OdooErro("Projeto não encontrado.")
+            ops = []
+            for op in self.guardar_antes({pid: antes[0]}, chaves):
+                op["modelo"] = "project.project"
+                ops.append(op)
+            v = {}
+            if d.get("estagio_id"):
+                v["stage_id"] = int(d["estagio_id"])
+            if "gerente_id" in d:
+                v["user_id"] = int(d["gerente_id"]) if d["gerente_id"] else False
+            for k, campo in (("prazo_interno", cp["interno"]), ("prazo_oficial", cp["oficial"])):
+                if campo and k in d:
+                    v[campo] = d[k] or False
+            if not v:
+                return {"ok": False, "msg": "Nada mudou"}
+            self.odoo.gravar("project.project", [pid], v)
+            self.empilhar("editar projeto", ops)
+            self.registrar("editar_projeto", {"id": pid, "mudou": list(v)})
+            nome = antes[0].get("name", "")
+            if list(v) == ["stage_id"]:
+                return {"ok": True, "msg": f"Projeto movido de estágio"}
+            return {"ok": True, "msg": "Projeto atualizado"}
+
+    def salvar_ajustes(self, a):
+        with self.trava:
+            novo = {"horas_por_dia": float(str(a.get("horas_por_dia") or self.cfg.capacidade).replace(",", ".")),
+                    "inicio": a.get("inicio") or self.cfg.inicio, "fim": a.get("fim") or self.cfg.fim,
+                    "almoco": a.get("almoco", self.cfg.almoco) or "",
+                    "dias": [None if v in (None, "") else float(str(v).replace(",", ".")) for v in (a.get("dias") or [None] * 7)]}
+            if not 0.5 <= novo["horas_por_dia"] <= 16:
+                raise OdooErro("Horas por dia deve ficar entre 0,5 e 16.")
+            if any(v is not None and not 0 <= v <= 16 for v in novo["dias"]):
+                raise OdooErro("As horas de cada dia devem ficar entre 0 e 16.")
+            self.cfg.aplicar_ajustes(novo)
+            with open(ARQ_AJUSTES, "w", encoding="utf-8") as f:
+                json.dump(novo, f, ensure_ascii=False, indent=1)
+            return {"ok": True, "msg": "Jornada atualizada"}
+
+    def jornada(self):
+        cfg = self.cfg
+        seg = self.hoje() - dt.timedelta(days=self.hoje().weekday())
+        return {"inicio": cfg.inicio, "fim": cfg.fim, "almoco": cfg.almoco, "horas_por_dia": cfg.capacidade,
+                "dias": cfg.horas_dia_semana,
+                "cap": [cfg.cap(seg + dt.timedelta(days=i)) for i in range(7)]}
+
+    def faxina_lista(self, ate, sem_escritorio=True):
+        self.preparar()
+        uid = self.odoo.meu_uid()
+        cs = self.campos_tarefa()
+        r = []
+        for t in self.odoo.ler("project.task", [["user_ids", "in", [uid]], ["state", "not in", [FEITO, CANCELADO, PENDENTE]]], cs):
+            s = self.simplificar(t)
+            if not s["dia_fim"] or s["dia_fim"] >= ate:
+                continue
+            s["escritorio"] = any(e in norm(s["projeto"]) for e in self.cfg.escritorio)
+            r.append(s)
+        r.sort(key=lambda t: t["dia_fim"], reverse=True)
+        return r
+
+    # ---------- horários
+    def encaixe(self, dia, horas, ocupados):
+        """Primeiro horário livre do dia depois do que já está lá (pula o almoço)."""
+        j0, j1 = self.cfg.hm(self.cfg.inicio), self.cfg.hm(self.cfg.fim)
+        a0, a1 = self.cfg.almoco_ini, self.cfg.almoco_fim
+        if horas >= self.cfg.cap(dia) - 0.01:
+            return j0, max(j1, j0 + horas + (a1 - a0 if a0 > j0 else 0))
+        h = max([j0] + [f for f in ocupados if f <= j1])
+        if a0 <= h < a1:
+            h = a1
+        fim = h + horas
+        if h < a0 < fim:
+            fim += a1 - a0
+        if fim > j1 + 0.01:
+            # o dia já está cheio: em vez de jogar para a noite, fica no horário normal
+            # (a Mesa mostra o dia como acima da capacidade e oferece "Empurrar")
+            h = j0
+            fim = j0 + horas + (a1 - a0 if j0 < a0 < j0 + horas else 0)
+            fim = min(fim, 23.99)
+        return h, fim
+
+    def tarefas_do_dia(self, dia, exceto=(), pessoa=None):
+        c = self.preparar()
+        uid = pessoa or self.odoo.meu_uid()
+        a, b = self.para_utc(dia, 0), self.para_utc(dia + dt.timedelta(days=1), 0)
+        campo = c.get("ini") or c["fim"]
+        r = self.odoo.ler("project.task", [["user_ids", "in", [uid]], [campo, ">=", a], [campo, "<", b],
+                                           ["state", "!=", CANCELADO]], self.campos_tarefa())
+        return [self.simplificar(t) for t in r if t["id"] not in exceto]
+
+    def vals_horario(self, dia, h_ini, h_fim):
+        c = self.campos
+        v = {}
+        if c["fim_tipo"] == "date":
+            v[c["fim"]] = dia.isoformat()
+        else:
+            v[c["fim"]] = self.para_utc(dia, h_fim)
+        if c.get("ini"):
+            v[c["ini"]] = self.para_utc(dia, h_ini)
+        return v
+
+    def ler_brutas(self, ids):
+        return {t["id"]: t for t in self.odoo.ler("project.task", [["id", "in", list(ids)]], self.campos_tarefa())}
+
+    def guardar_antes(self, brutas, chaves):
+        ops = []
+        for tid, t in brutas.items():
+            vals = {}
+            for k in chaves:
+                v = t.get(k)
+                if isinstance(v, (list, tuple)) and v and not isinstance(v[0], (list, tuple)) and k.endswith("_id"):
+                    v = v[0]
+                if k.endswith("_ids"):
+                    v = [[6, 0, list(v or [])]]
+                vals[k] = v if v is not None else False
+            ops.append({"tipo": "write", "ids": [tid], "vals": vals})
+        return ops
+
+    def empilhar(self, descricao, ops):
+        self.desfazer_pilha.append({"desc": descricao, "ops": ops})
+        self.desfazer_pilha = self.desfazer_pilha[-30:]
+
+    def registrar(self, acao, detalhe):
+        try:
+            with open(ARQ_HIST, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"quando": self.agora_local().isoformat(timespec="seconds"), "acao": acao,
+                                    **detalhe}, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
+
+    # ---------- ações
+    def mover(self, movimentos, motivo="PROJECT"):
+        """movimentos = [{id, dia: 'AAAA-MM-DD' | None}]"""
+        with self.trava:
+            c = self.preparar()
+            ids = [m["id"] for m in movimentos]
+            brutas = self.ler_brutas(ids)
+            chaves = [k for k in (c.get("ini"), c["fim"], c.get("status")) if k]
+            antes = self.guardar_antes(brutas, chaves)
+            planejado = {}  # dia -> horas finais já usadas pelos movimentos desta mesma ação
+            textos, estrut = [], []
+            for m in movimentos:
+                t = brutas.get(m["id"])
+                if not t:
+                    continue
+                s = self.simplificar(t)
+                if not m.get("dia"):
+                    v = {c["fim"]: False, **({c["ini"]: False} if c.get("ini") else {}), **self.vals_status("Não Alocada")}
+                    self.odoo.gravar("project.task", [t["id"]], v)
+                    textos.append(f"{s['nome']}: sem data")
+                    estrut.append({"id": t["id"], "nome": s["nome"], "de": s["dia"], "para": None})
+                    self.odoo.nota("project.task", t["id"], f"PROJECT: data removida (era {s['dia'] or '—'}).")
+                    continue
+                dia = dt.date.fromisoformat(m["dia"])
+                eu = self.odoo.meu_uid()
+                donos = list(t.get("user_ids") or [])
+                pessoa = eu if (eu in donos or not donos) else donos[0]
+                ocup = [self.cfg.hm(x["fim"]) for x in self.tarefas_do_dia(dia, exceto=ids, pessoa=pessoa) if x["fim"]]
+                ocup += planejado.get(dia, [])
+                h0, h1 = self.encaixe(dia, s["horas"] or self.cfg.capacidade, ocup)
+                planejado.setdefault(dia, []).append(h1)
+                v = {**self.vals_horario(dia, h0, h1), **self.vals_status("Alocada")}
+                self.odoo.gravar("project.task", [t["id"]], v)
+                textos.append(f"{s['nome']}: {s['dia'] or 'sem data'} → {m['dia']}")
+                estrut.append({"id": t["id"], "nome": s["nome"], "de": s["dia"], "para": m["dia"]})
+                self.odoo.nota("project.task", t["id"],
+                               f"{motivo}: movida de {s['dia'] or 'sem data'} {s['ini'] or ''} para {m['dia']} "
+                               f"{int(h0):02d}:{int(round(h0 % 1 * 60)):02d}.")
+            self.empilhar("mover", antes)
+            self.registrar("mover", {"motivo": motivo, "itens": textos, "movidas": estrut})
+            return {"ok": True, "msg": textos[0] if len(textos) == 1 else f"{len(textos)} tarefas movidas"}
+
+    def concluir(self, tid, pendencia=False, nota=""):
+        with self.trava:
+            c = self.preparar()
+            parado = self.parar_crono(se_for=tid)
+            brutas = self.ler_brutas([tid])
+            antes = self.guardar_antes(brutas, ["state"] + ([c["status"]] if c.get("status") else []))
+            if pendencia:
+                v = {"state": PENDENTE, **self.vals_status("Com pendências")}
+            else:
+                v = {"state": FEITO, **self.vals_status("Concluída")}
+            self.odoo.gravar("project.task", [tid], v)
+            if nota.strip():
+                self.odoo.nota("project.task", tid, ("Pendência: " if pendencia else "") + nota.strip())
+            nome = (brutas.get(tid) or {}).get("name", "")
+            self.empilhar("concluir", antes)
+            self.registrar("concluir_com_pendencias" if pendencia else "concluir", {"id": tid, "nome": nome, "nota": nota})
+            extra = f" · {parado} lançadas" if parado else ""
+            return {"ok": True, "msg": (f"“{nome}” ficou com pendências" if pendencia else f"“{nome}” concluída") + extra}
+
+    def reabrir(self, tid):
+        with self.trava:
+            c = self.preparar()
+            brutas = self.ler_brutas([tid])
+            t = brutas.get(tid) or {}
+            antes = self.guardar_antes(brutas, ["state"] + ([c["status"]] if c.get("status") else []))
+            st = "Alocada" if t.get(c["fim"]) else "Não Alocada"
+            self.odoo.gravar("project.task", [tid], {"state": ANDAMENTO, **self.vals_status(st)})
+            self.empilhar("reabrir", antes)
+            self.registrar("reabrir", {"id": tid, "nome": t.get("name")})
+            return {"ok": True, "msg": f"“{t.get('name', '')}” reaberta"}
+
+    def _estagio_para(self, projeto_id):
+        try:
+            p = self.odoo.ler("project.project", [["id", "=", projeto_id]], ["stage_id", "type_ids"], limit=1)
+        except OdooErro:
+            return None
+        if not p:
+            return None
+        _, est = m2o(p[0].get("stage_id"))
+        tipos = p[0].get("type_ids") or []
+        if not est or not tipos:
+            return None
+        alvo = codigo_estagio(est)
+        for s in self.odoo.ler("project.task.type", [["id", "in", tipos]], ["id", "name"]):
+            if codigo_estagio(s["name"]) == alvo:
+                return s["id"]
+        return None
+
+    def estagios_projeto(self, projeto_id):
+        """Estágios de tarefa do projeto, na ordem do Kanban, e qual combina com a etapa atual."""
+        p = self.odoo.ler("project.project", [["id", "=", int(projeto_id)]], ["stage_id", "type_ids"], limit=1)
+        if not p:
+            raise OdooErro("Projeto não encontrado.")
+        tipos = p[0].get("type_ids") or []
+        lst = self.odoo.ler("project.task.type", [["id", "in", tipos]], ["id", "name", "sequence"]) if tipos else []
+        lst.sort(key=lambda x: (x.get("sequence") or 0, x["id"]))
+        _, est = m2o(p[0].get("stage_id"))
+        alvo = codigo_estagio(est) if est else None
+        atual = next((x["id"] for x in lst if alvo and codigo_estagio(x["name"]) == alvo), None)
+        return {"estagios": [{"id": x["id"], "nome": x["name"]} for x in lst], "atual": atual, "etapa_projeto": est}
+
+    def usuarios(self):
+        agora = utcnow()
+        if getattr(self, "_usuarios", None) and (agora - self._usuarios[0]).total_seconds() < 1800:
+            return self._usuarios[1]
+        dom = [["share", "=", False]]
+        try:
+            r = self.odoo.ler("res.users", dom, ["id", "name"])
+        except OdooErro:
+            r = self.odoo.ler("res.users", [], ["id", "name"])
+        lst = sorted([{"id": u["id"], "nome": u["name"]} for u in r if u.get("name")], key=lambda u: norm(u["nome"]))
+        self._usuarios = (agora, lst)
+        return lst
+
+    def estagios_nomes(self):
+        """Nomes de estágio usados nos seus projetos (para os pacotes)."""
+        agora = utcnow()
+        if getattr(self, "_nomes_est", None) and (agora - self._nomes_est[0]).total_seconds() < 600:
+            return self._nomes_est[1]
+        ids = [p["id"] for p in self.projetos() if p.get("meu")][:200]
+        tipos = set()
+        if ids:
+            for p in self.odoo.ler("project.project", [["id", "in", ids]], ["type_ids"]):
+                tipos.update(p.get("type_ids") or [])
+        nomes, vistos = [], set()
+        if tipos:
+            lst = self.odoo.ler("project.task.type", [["id", "in", sorted(tipos)]], ["name", "sequence"])
+            lst.sort(key=lambda x: (x.get("sequence") or 0, x["name"]))
+            for x in lst:
+                k = codigo_estagio(x["name"])
+                if k not in vistos:
+                    vistos.add(k)
+                    nomes.append(x["name"])
+        self._nomes_est = (agora, nomes)
+        return nomes
+
+    def nome_tarefa(self, atividade, i, n, horas, numerar=True):
+        h = int(horas) if float(horas).is_integer() else str(horas).replace(".", ",")
+        parte = f" {i}/{n}" if numerar and n > 1 else ""
+        return f"{atividade.strip().upper()}{parte} - {h}H"
+
+    def plano_seq(self, blocos, inicio, pular=True, cheios=True, sem_data=False):
+        """blocos = [{base, dias, horas, numerar}] -> [{dia, nome, horas}]
+        Partes de um mesmo bloco ficam em dias diferentes; o bloco seguinte
+        pode começar no último dia do anterior se ainda couber."""
+        itens = []
+        if sem_data:
+            for b in blocos:
+                n = max(1, int(b.get("dias") or 1))
+                for i in range(1, n + 1):
+                    itens.append({"dia": None, "horas": float(b["horas"]), "estagio_id": b.get("estagio_id"),
+                                  "nome": self.nome_tarefa(b["base"], i, n, b["horas"], b.get("numerar", True))})
+            return itens
+        fer = self.fer()
+        carga = {}
+
+        def ok(d):
+            return (not pular) or self.util(d, fer)
+
+        def cabe(d, h):
+            if not cheios:
+                return True
+            if d not in carga:
+                carga[d] = sum(x["horas"] or 0 for x in self.tarefas_do_dia(d))
+            return carga[d] + h <= self.cfg.cap(d) + 0.01
+
+        cursor = dt.date.fromisoformat(inicio)
+        for b in blocos:
+            n = max(1, min(60, int(b.get("dias") or 1)))
+            h = float(b.get("horas") or self.cfg.capacidade)
+            ultimo = None
+            for i in range(1, n + 1):
+                d = cursor if ultimo is None else ultimo + dt.timedelta(days=1)
+                for _ in range(120):
+                    if ok(d) and cabe(d, h):
+                        break
+                    d += dt.timedelta(days=1)
+                carga[d] = carga.get(d, 0) + h if cheios else 0
+                itens.append({"dia": d.isoformat(), "horas": h, "estagio_id": b.get("estagio_id"),
+                              "nome": self.nome_tarefa(b["base"], i, n, h, b.get("numerar", True))})
+                ultimo = d
+            cursor = ultimo
+        return itens
+
+    def plano_criacao(self, d):
+        h = float(d.get("horas") or self.cfg.capacidade)
+        bloco = {"base": d.get("atividade") or "", "dias": d.get("dias") or 1, "horas": h, "numerar": d.get("numerar", True),
+                 "estagio_id": int(d["estagio_id"]) if d.get("estagio_id") else None}
+        return self.plano_seq([bloco], d.get("inicio") or self.hoje().isoformat(), d.get("pular", True),
+                              d.get("pular_cheios", True), bool(d.get("sem_data")))
+
+    def criar(self, d):
+        if not d.get("projeto_id") or not (d.get("atividade") or "").strip():
+            raise OdooErro("Escolha o projeto e escreva a atividade.")
+        return self.criar_itens(int(d["projeto_id"]), self.plano_criacao(d), responsaveis=d.get("responsaveis"))
+
+    def criar_itens(self, projeto_id, itens, rotulo="criar", responsaveis=None):
+        with self.trava:
+            c = self.preparar()
+            uid = self.odoo.meu_uid()
+            if not itens:
+                raise OdooErro("Nada para criar.")
+            estagio = self._estagio_para(projeto_id)
+            vals_list, usados = [], {}
+            for it in itens:
+                horas = float(it.get("horas") or self.cfg.capacidade)
+                quem = [int(x) for x in (responsaveis or [])] or [uid]
+                v = {"name": it["nome"], "project_id": projeto_id, "user_ids": [[6, 0, quem]]}
+                if it.get("estagio_id"):
+                    v["stage_id"] = int(it["estagio_id"])
+                elif estagio:
+                    v["stage_id"] = estagio
+                if c.get("horas"):
+                    v[c["horas"]] = horas
+                if it.get("dia"):
+                    dia = dt.date.fromisoformat(it["dia"])
+                    if dia not in usados:
+                        usados[dia] = [self.cfg.hm(x["fim"]) for x in self.tarefas_do_dia(dia) if x["fim"]]
+                    h0, h1 = self.encaixe(dia, horas, usados[dia])
+                    usados[dia].append(h1)
+                    v.update(self.vals_horario(dia, h0, h1))
+                    v.update(self.vals_status("Alocada"))
+                else:
+                    v.update(self.vals_status("Não Alocada"))
+                vals_list.append(v)
+            ids = self.odoo.criar("project.task", vals_list)
+            self.empilhar(rotulo, [{"tipo": "arquivar", "ids": ids}])
+            self.registrar(rotulo, {"ids": ids, "nomes": [v["name"] for v in vals_list]})
+            n = len(ids)
+            msg = f"{n} tarefa{'s' if n > 1 else ''} criada{'s' if n > 1 else ''} no Odoo"
+            if responsaveis and uid not in [int(x) for x in responsaveis]:
+                msg += " (para outra pessoa: não aparece na sua semana)"
+            return {"ok": True, "msg": msg, "ids": ids}
+
+    # ---------- pacotes (ficam no seu computador)
+    def anotacoes(self):
+        try:
+            with open(ARQ_ANOTACOES, encoding="utf-8") as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return []
+
+    def salvar_anotacoes(self, lista_):
+        limpa = []
+        for i in (lista_ or [])[:500]:
+            txt = " ".join(str(i.get("texto") or "").split())[:300]
+            if txt:
+                limpa.append({"id": str(i.get("id") or "")[:40], "texto": txt, "feito": bool(i.get("feito")),
+                              "criada": str(i.get("criada") or "")[:30]})
+        with self.trava:
+            tmp = ARQ_ANOTACOES + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(limpa, f, ensure_ascii=False, indent=1)
+            os.replace(tmp, ARQ_ANOTACOES)
+        return {"ok": True, "lista": limpa}
+
+    def pacotes(self):
+        try:
+            with open(ARQ_PACOTES, encoding="utf-8") as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return []
+
+    def salvar_pacotes(self, lista_):
+        tmp = ARQ_PACOTES + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(lista_, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, ARQ_PACOTES)
+
+    def salvar_pacote(self, p):
+        with self.trava:
+            nome = (p.get("nome") or "").strip()
+            itens = [{"atividade": (i.get("atividade") or "").strip(), "dias": max(1, int(i.get("dias") or 1)),
+                      "estagio": (i.get("estagio") or "").strip(),
+                      "horas": float(str(i.get("horas") or self.cfg.capacidade).replace(",", "."))}
+                     for i in (p.get("itens") or []) if (i.get("atividade") or "").strip()]
+            if not nome or not itens:
+                raise OdooErro("Dê um nome ao pacote e inclua pelo menos uma atividade.")
+            todos = self.pacotes()
+            pid = p.get("id") or ("p" + secrets.token_hex(4))
+            novo = {"id": pid, "nome": nome, "itens": itens}
+            todos = [x for x in todos if x["id"] != pid]
+            todos.append(novo)
+            todos.sort(key=lambda x: norm(x["nome"]))
+            self.salvar_pacotes(todos)
+            return {"ok": True, "msg": f"Pacote “{nome}” salvo", "id": pid}
+
+    def apagar_pacote(self, pid):
+        with self.trava:
+            todos = self.pacotes()
+            fica = [x for x in todos if x["id"] != pid]
+            self.salvar_pacotes(fica)
+            return {"ok": True, "msg": "Pacote removido do PROJECT"}
+
+    def plano_pacote(self, d):
+        pac = next((x for x in self.pacotes() if x["id"] == d.get("pacote_id")), None) or d.get("pacote")
+        if not pac:
+            raise OdooErro("Pacote não encontrado.")
+        pre = (d.get("prefixo") or "").strip().upper()
+        mapa, nomes = {}, {}
+        if d.get("projeto_id"):
+            ep = self.estagios_projeto(int(d["projeto_id"]))
+            for x in ep["estagios"]:
+                mapa[codigo_estagio(x["nome"])] = x["id"]
+                nomes[x["id"]] = x["nome"]
+            nomes[None] = (ep["etapa_projeto"] or "etapa atual") + " (atual)"
+            mapa_atual = ep["atual"]
+        else:
+            mapa_atual = None
+        for i in pac["itens"]:
+            alvo = codigo_estagio(i.get("estagio") or "") if i.get("estagio") else None
+            i["_est"] = mapa.get(alvo) if alvo else mapa_atual
+        blocos = [{"base": f"{pre} - {i['atividade']}" if pre else i["atividade"], "dias": i["dias"], "estagio_id": i.get("_est"),
+                   "horas": i["horas"], "numerar": True} for i in pac["itens"]]
+        return self.plano_seq(blocos, d.get("inicio") or self.hoje().isoformat(), d.get("pular", True),
+                              d.get("pular_cheios", True))
+
+    def previa_pacote(self, d):
+        itens = self.plano_pacote(d)
+        nomes = {}
+        if d.get("projeto_id"):
+            nomes = {x["id"]: x["nome"] for x in self.estagios_projeto(int(d["projeto_id"]))["estagios"]}
+        for it in itens:
+            it["estagio"] = nomes.get(it.get("estagio_id"), "etapa atual do projeto")
+        return itens
+
+    def aplicar_pacote(self, d):
+        if not d.get("projeto_id"):
+            raise OdooErro("Escolha o projeto.")
+        return self.criar_itens(int(d["projeto_id"]), self.plano_pacote(d), rotulo="pacote", responsaveis=d.get("responsaveis"))
+
+    # ---------- histórico previsto × real
+    def historico(self):
+        agora = utcnow()
+        if getattr(self, "_hist", None) and (agora - self._hist[0]).total_seconds() < 600:
+            return self._hist[1]
+        c = self.preparar()
+        uid = self.odoo.meu_uid()
+        desde = self.para_utc(self.hoje() - dt.timedelta(days=365), 0)
+        grupos = {}
+        if c.get("gastas"):
+            for t in self.odoo.ler("project.task", [["user_ids", "in", [uid]], ["state", "=", FEITO],
+                                                    [c["fim"], ">=", desde]], self.campos_tarefa()):
+                s_ = self.simplificar(t)
+                tipo = tipo_atividade(s_["nome"])
+                if not tipo:
+                    continue
+                g = grupos.setdefault((s_["projeto_id"], tipo), {"prev": 0.0, "real": 0.0, "sem": 0})
+                g["prev"] += s_["horas"] or 0
+                g["real"] += s_["gastas"] or 0
+                if not s_["gastas"]:
+                    g["sem"] += 1
+        por_tipo = {}
+        for (pid, tipo), g in grupos.items():
+            if g["sem"] or g["prev"] <= 0:
+                continue  # só conta quando todas as partes têm horas lançadas
+            por_tipo.setdefault(tipo, []).append(g)
+        cap = self.cfg.capacidade
+        r = []
+        for tipo, gs in por_tipo.items():
+            prev = sum(g["prev"] for g in gs) / len(gs) / cap
+            real = sum(g["real"] for g in gs) / len(gs) / cap
+            r.append({"tipo": tipo, "vezes": len(gs), "previsto_dias": round(prev, 2), "real_dias": round(real, 2),
+                      "diferenca": round(real / prev - 1, 3) if prev else 0})
+        r.sort(key=lambda x: (-x["vezes"], x["tipo"]))
+        self._hist = (agora, r)
+        return r
+
+    # ---------- planejar a semana
+    def sobras(self, ini):
+        """O que ficou da semana anterior a 'ini'."""
+        anterior = ini - dt.timedelta(days=7)
+        sem = self.ler_semana(anterior)["semana"]
+        r = []
+        for t in sem:
+            if not t["dia"] or t["dia"] >= ini.isoformat():
+                continue
+            if t["estado"] in (ANDAMENTO,) or t["estado"] not in (FEITO, CANCELADO, PENDENTE):
+                r.append({**t, "motivo": "nao_concluida"})
+            elif t["estado"] == FEITO and t["gastas"] is not None and not t["gastas"]:
+                r.append({**t, "motivo": "sem_horas"})
+        r.sort(key=lambda t: (t["motivo"], t["dia"]))
+        return r
+
+    def lancar_horas(self, tid, horas, dia=None):
+        with self.trava:
+            horas = float(str(horas).replace(",", ".").replace("h", ""))
+            if horas <= 0 or horas > 24:
+                raise OdooErro("Informe as horas (ex.: 7,5).")
+            t = self.ler_brutas([tid]).get(tid) or {}
+            pid, _ = m2o(t.get("project_id"))
+            self.odoo.criar("account.analytic.line", [{"task_id": tid, "project_id": pid, "unit_amount": horas,
+                                                       "name": "PROJECT · lançamento", "date": dia or self.hoje().isoformat()}])
+            self.registrar("horas", {"id": tid, "horas": horas, "dia": dia})
+            return {"ok": True, "msg": f"{str(horas).replace('.', ',').rstrip('0').rstrip(',')}h lançadas em “{t.get('name', '')}”"}
+
+    # ---------- resumo
+    def resumo(self, ini):
+        self.preparar()
+        uid = self.odoo.meu_uid()
+        fim = ini + dt.timedelta(days=7)
+        semana = self.ler_semana(ini)["semana"]
+        try:
+            linhas = self.odoo.ler("account.analytic.line", [["user_id", "=", uid], ["date", ">=", ini.isoformat()],
+                                                             ["date", "<", fim.isoformat()]],
+                                   ["project_id", "task_id", "unit_amount", "date"])
+        except OdooErro:
+            linhas = []
+        por_proj = {}
+        for l_ in linhas:
+            pid, nome = m2o(l_.get("project_id"))
+            p = por_proj.setdefault(pid, {"projeto_id": pid, "projeto": nome, "horas": 0.0})
+            p["horas"] += float(l_.get("unit_amount") or 0)
+        moveu = []
+        try:
+            with open(ARQ_HIST, encoding="utf-8") as f:
+                for linha in f:
+                    try:
+                        e = json.loads(linha)
+                    except ValueError:
+                        continue
+                    for m in e.get("movidas") or []:
+                        if m.get("de") and ini.isoformat() <= m["de"] < fim.isoformat() and \
+                                (not m.get("para") or m["para"] >= fim.isoformat() or m["para"] > m["de"]):
+                            moveu.append({"nome": m["nome"], "de": m["de"], "para": m.get("para")})
+        except OSError:
+            pass
+        hoje = self.hoje().isoformat()
+        abertas = [{"nome": t["nome"], "de": t["dia"], "para": None} for t in semana
+                   if t["dia"] and t["dia"] < hoje and t["estado"] not in (FEITO, CANCELADO)]
+        feitas = [t for t in semana if t["estado"] == FEITO]
+        com_horas = [t for t in feitas if t["gastas"]]
+        certeiras = [t for t in com_horas if t["horas"] and abs(t["gastas"] / t["horas"] - 1) <= 0.10]
+        return {"ini": ini.isoformat(),
+                "planejadas": round(sum(t["horas"] or 0 for t in semana), 2),
+                "lancadas": round(sum(l_.get("unit_amount") or 0 for l_ in linhas), 2),
+                "concluidas": len(feitas),
+                "pendencias": len([t for t in semana if t["estado"] == PENDENTE]),
+                "por_projeto": sorted(por_proj.values(), key=lambda x: -x["horas"]),
+                "escorregaram": moveu[-20:], "ainda_abertas": abertas,
+                "precisao": round(len(certeiras) / len(com_horas), 2) if com_horas else None,
+                "n_com_horas": len(com_horas),
+                "historico": self.historico()}
+
+    def duplicar(self, tid, dia=None):
+        with self.trava:
+            c = self.preparar()
+            brutas = self.ler_brutas([tid])
+            t = brutas.get(tid)
+            if not t:
+                raise OdooErro("Tarefa não encontrada.")
+            s = self.simplificar(t)
+            fer = self.fer()
+            if dia:
+                alvo = dt.date.fromisoformat(dia)
+            else:
+                base = dt.date.fromisoformat(s["dia"]) if s["dia"] else self.hoje()
+                alvo = self.proximo_util(base, fer)
+            v = {"name": t["name"], "project_id": s["projeto_id"], "user_ids": [[6, 0, list(t.get("user_ids") or [])]]}
+            sid, _ = m2o(t.get("stage_id"))
+            if sid:
+                v["stage_id"] = sid
+            if c.get("horas") and t.get(c["horas"]):
+                v[c["horas"]] = t[c["horas"]]
+            ocup = [self.cfg.hm(x["fim"]) for x in self.tarefas_do_dia(alvo) if x["fim"]]
+            h0, h1 = self.encaixe(alvo, s["horas"] or self.cfg.capacidade, ocup)
+            v.update(self.vals_horario(alvo, h0, h1))
+            v.update(self.vals_status("Alocada"))
+            ids = self.odoo.criar("project.task", [v])
+            self.empilhar("duplicar", [{"tipo": "arquivar", "ids": ids}])
+            self.registrar("duplicar", {"de": tid, "para": ids, "dia": alvo.isoformat()})
+            return {"ok": True, "msg": f"Cópia criada em {alvo.strftime('%d/%m')}", "ids": ids}
+
+    def editar(self, tid, d):
+        with self.trava:
+            c = self.preparar()
+            brutas = self.ler_brutas([tid])
+            chaves = ["name", "stage_id", "user_ids"] + [k for k in (c.get("ini"), c["fim"], c.get("horas"), c.get("status")) if k]
+            antes = self.guardar_antes(brutas, chaves)
+            v = {}
+            if d.get("nome", "").strip():
+                v["name"] = d["nome"].strip()
+            if d.get("estagio_id"):
+                v["stage_id"] = int(d["estagio_id"])
+            if isinstance(d.get("responsaveis"), list) and d["responsaveis"]:
+                v["user_ids"] = [[6, 0, [int(x) for x in d["responsaveis"]]]]
+            if c.get("horas") and d.get("horas") not in (None, ""):
+                v[c["horas"]] = float(str(d["horas"]).replace(",", "."))
+            if "dia" in d:
+                if d["dia"]:
+                    dia = dt.date.fromisoformat(d["dia"])
+                    h0 = self.cfg.hm(d.get("ini") or self.cfg.inicio)
+                    h1 = self.cfg.hm(d.get("fim") or self.cfg.fim)
+                    v.update(self.vals_horario(dia, h0, h1))
+                    v.update(self.vals_status("Alocada"))
+                else:
+                    v[c["fim"]] = False
+                    if c.get("ini"):
+                        v[c["ini"]] = False
+                    v.update(self.vals_status("Não Alocada"))
+            if v:
+                self.odoo.gravar("project.task", [tid], v)
+            self.empilhar("editar", antes)
+            self.registrar("editar", {"id": tid, "mudou": list(v)})
+            return {"ok": True, "msg": "Tarefa atualizada"}
+
+    def faxina(self, ids):
+        with self.trava:
+            c = self.preparar()
+            ids = [int(i) for i in ids]
+            feitos = []
+            for i in range(0, len(ids), 100):
+                lote = ids[i:i + 100]
+                self.odoo.gravar("project.task", lote, {"state": FEITO, **self.vals_status("Concluída")})
+                feitos += lote
+            # para desfazer: volta tudo para em andamento + Alocada
+            self.empilhar("faxina", [{"tipo": "write", "ids": feitos,
+                                      "vals": {"state": ANDAMENTO, **self.vals_status("Alocada")}}])
+            self.registrar("faxina", {"ids": feitos})
+            return {"ok": True, "msg": f"{len(feitos)} tarefas marcadas como concluídas"}
+
+    def desfazer(self):
+        with self.trava:
+            if not self.desfazer_pilha:
+                return {"ok": False, "msg": "Nada para desfazer"}
+            item = self.desfazer_pilha.pop()
+            for op in item["ops"]:
+                modelo = op.get("modelo", "project.task")
+                if op["tipo"] == "write":
+                    self.odoo.gravar(modelo, op["ids"], op["vals"])
+                elif op["tipo"] == "arquivar":
+                    self.odoo.gravar(modelo, op["ids"], {"active": False})
+            self.registrar("desfazer", {"acao": item["desc"]})
+            return {"ok": True, "msg": f"Desfeito: {item['desc']}"}
+
+    # ---------- cronômetro (fica salvo no seu computador)
+    def crono(self):
+        try:
+            with open(ARQ_CRONO, encoding="utf-8") as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return None
+
+    def iniciar_crono(self, tid, nome="", projeto_id=None):
+        with self.trava:
+            msg = ""
+            atual = self.crono()
+            if atual and atual.get("id") != tid:
+                msg = self.parar_crono() or ""
+            with open(ARQ_CRONO, "w", encoding="utf-8") as f:
+                json.dump({"id": tid, "nome": nome, "projeto_id": projeto_id,
+                           "inicio": utcnow().isoformat(timespec="seconds")}, f)
+            return {"ok": True, "msg": "Cronômetro ligado" + (f" · {msg} lançadas na anterior" if msg else "")}
+
+    def parar_crono(self, se_for=None):
+        atual = self.crono()
+        if not atual or (se_for is not None and atual.get("id") != se_for):
+            return None
+        ini = dt.datetime.fromisoformat(atual["inicio"])
+        horas = (utcnow() - ini).total_seconds() / 3600
+        try:
+            os.remove(ARQ_CRONO)
+        except OSError:
+            pass
+        if horas < 1 / 60:
+            return None
+        horas = round(horas, 2)
+        pid = atual.get("projeto_id")
+        if not pid:
+            t = self.ler_brutas([atual["id"]]).get(atual["id"]) or {}
+            pid, _ = m2o(t.get("project_id"))
+        self.odoo.criar("account.analytic.line", [{
+            "task_id": atual["id"], "project_id": pid, "unit_amount": horas,
+            "name": "PROJECT · cronômetro", "date": self.hoje().isoformat()}])
+        self.registrar("horas", {"id": atual["id"], "horas": horas})
+        hh, mm = int(horas), int(round(horas % 1 * 60))
+        return f"{hh}h{mm:02d}"
+
+    def pausar_crono(self):
+        with self.trava:
+            r = self.parar_crono()
+            return {"ok": True, "msg": f"{r} lançadas no Odoo" if r else "Cronômetro parado (menos de 1 min, nada lançado)"}
+
+
+# ================================================================ demonstração
+class OdooFalso:
+    """Odoo de mentira, em memória, para --demo e para testes."""
+
+    def __init__(self, hoje):
+        self.uid, self.modo = 2, "demo"
+        self.prox = 5000
+        self.notas, self.horas = [], []
+        self.hoje = hoje
+        self.status = {"criada": "criada", "nao alocada": "nao_alocada", "alocada": "alocada",
+                       "concluida": "concluida", "com pendencias": "pendencias"}
+        P = [(1220, "1220 - EDF_MAR-R-CALHAU", "ETAPA 07: PROJETO EXECUTIVO"),
+             (1261, "1261 - EDF_TORRE-REMODELAGEM", "ETAPA 04: CONCEPÇÃO"),
+             (1266, "1266 - EDF_MARAH", "ETAPA 04: CONCEPÇÃO"),
+             (1176, "1176 - IDIBRA", "ETAPA 7: PROJETO EXECUTIVO"),
+             (1243, "1243 - MIRANTES", "ETAPA 7: PROJETO EXECUTIVO"),
+             (1216, "1216 - RADIER", "ETAPA 8: REVISÃO PRÉ-ENTREGA"),
+             (1260, "1260 - CONCEPT", "ETAPA 06: PRÉ-EXECUTIVO"),
+             (9, "ESCRITÓRIO", "")]
+        ger = {1220: 2, 1261: 2, 1266: 7, 1176: 8, 1243: 7, 1216: 2, 1260: 8, 9: 8}
+        cli = {1220: "MAR CONSTRUÇÕES", 1261: "BTB ENGENHARIA", 1266: "MARAH INC.", 1176: "IDIBRA", 1243: "MIRANTES SPE",
+               1216: "RADIER CONSTRUTORA", 1260: "CONCEPT", 9: ""}
+        tp = {1220: [1, 2], 1261: [1, 3], 1266: [4], 1176: [4], 1243: [1, 2], 1216: [3], 1260: [1, 3], 9: []}
+        self.projetos = [{"id": i, "name": n, "stage_id": [i, e] if e else False, "type_ids": [100 + i],
+                          "user_id": [ger[i], {2: "Você (demonstração)", 7: "Carla Souza", 8: "Pedro Alves"}[ger[i]]],
+                          "partner_id": [500 + i, cli[i]] if cli[i] else False, "tag_ids": tp[i],
+                          "x_studio_prazo_interno": (hoje + dt.timedelta(days=(i * 7) % 60 - 10)).isoformat() if i > 9 else False,
+                          "x_studio_prazo_oficial": (hoje + dt.timedelta(days=(i * 7) % 60 + 5)).isoformat() if i > 9 else False}
+                         for i, n, e in P]
+        self.projetos.append({"id": 1150, "name": "1150 - EDF_ANTIGO-ENTREGUE", "stage_id": [1150, "ETAPA 9: ENTREGA/ENTREGUE"],
+                              "type_ids": [], "user_id": [2, "Você (demonstração)"], "partner_id": False, "tag_ids": [4],
+                              "x_studio_prazo_interno": False, "x_studio_prazo_oficial": False})
+        nomes_p = ["ETAPA 00A: CADASTRAMENTO", "ETAPA 01: LIBERADO", "ETAPA 02: NO SPRINT", "ETAPA 03: LANÇAMENTO",
+                   "ETAPA 04: CONCEPÇÃO", "ETAPA 5A: PRÉ-FORMA", "ETAPA 06: PRÉ-EXECUTIVO", "ETAPA 7: PROJETO EXECUTIVO",
+                   "ETAPA 8: REVISÃO PRÉ-ENTREGA", "ETAPA 9: ENTREGA/ENTREGUE", "SUSPENSOS", "CANCELADOS"]
+        self.est_proj = [{"id": 900 + k, "name": n_, "sequence": k, "fold": n_ in ("SUSPENSOS", "CANCELADOS")}
+                         for k, n_ in enumerate(nomes_p)]
+        for p_ in self.projetos:
+            if p_.get("stage_id"):
+                cod = codigo_estagio(p_["stage_id"][1])
+                e_ = next((x for x in self.est_proj if codigo_estagio(x["name"]) == cod), None)
+                if e_:
+                    p_["stage_id"] = [e_["id"], e_["name"]]
+        self.tags = [{"id": 1, "name": "[TP] CONCRETO ARMADO 5+ PAV"}, {"id": 2, "name": "[TP] ALVENARIA ESTRUTURAL"},
+                     {"id": 3, "name": "[TP] PROTENDIDO"}, {"id": 4, "name": "[TP] PRÉ-MOLDADO"}]
+        self.usuarios = [{"id": 2, "name": "Você (demonstração)", "login": "voce", "share": False},
+                         {"id": 7, "name": "Carla Souza", "login": "b", "share": False},
+                         {"id": 8, "name": "Pedro Alves", "login": "a", "share": False},
+                         {"id": 9, "name": "Marina Costa", "login": "m", "share": False},
+                         {"id": 30, "name": "Cliente Portal", "login": "c", "share": True}]
+        nomes_et = ["ETAPA 01: LIBERADO", "ETAPA 02: NO SPRINT", "ETAPA 03: LANÇAMENTO", "ETAPA 04: CONCEPÇÃO",
+                    "ETAPA 5A: PRÉ-FORMA", "ETAPA 06: PRÉ-EXECUTIVO", "ETAPA 07: PROJETO EXECUTIVO",
+                    "ETAPA 08: REVISÃO PRÉ-ENTREGA", "ETAPA 9: ENTREGUE"]
+        self.tipos = [{"id": 200 + k, "name": n_, "sequence": k} for k, n_ in enumerate(nomes_et)]
+        self.tipos += [{"id": 300, "name": "PLANEJAMENTO", "sequence": 0}, {"id": 301, "name": "REUNIÕES INTERNAS", "sequence": 1}]
+        for p_ in self.projetos:
+            p_["type_ids"] = [300, 301] if p_["id"] == 9 else [200 + k for k in range(len(nomes_et))]
+        self.tarefas = []
+        seg = hoje - dt.timedelta(days=hoje.weekday())
+
+        def add(nome, pid, dia, h0=8, h1=17, horas=8, estado=ANDAMENTO, st="alocada"):
+            self.prox += 1
+            t = {"id": self.prox, "name": nome, "project_id": [pid, dict((p["id"], p["name"]) for p in self.projetos)[pid]],
+                 "stage_id": self.estagio_do(pid), "state": estado, "user_ids": [2], "allocated_hours": horas,
+                 "effective_hours": 0.0, "x_studio_status_da_tarefa": st, "active": True, "tag_ids": []}
+            if dia is None:
+                t["planned_date_begin"] = t["date_deadline"] = False
+            else:
+                t["planned_date_begin"] = (dt.datetime.combine(dia, dt.time()) + dt.timedelta(hours=h0 + 3)).strftime("%Y-%m-%d %H:%M:%S")
+                t["date_deadline"] = (dt.datetime.combine(dia, dt.time()) + dt.timedelta(hours=h1 + 3)).strftime("%Y-%m-%d %H:%M:%S")
+            self.tarefas.append(t)
+            return t
+
+        d = lambda n: seg + dt.timedelta(days=n)
+        add("TORRE - ANÁLISE E REMODELAGEM 3/3 - 8H", 1261, d(0), estado=FEITO, st="concluida")
+        add("CALHAU - ESCADA - 8H", 1220, d(1))
+        add("RADIER - CONFERÊNCIA DE FORMAS - 1H", 1216, d(1), 16, 17, 1)
+        add("MARAH - AJUSTES DE MODELO E PRÉ-FORMA R02 1/2 - 8H", 1266, d(2))
+        add("MARAH - AJUSTES DE MODELO E PRÉ-FORMA R02 2/2 - 8H", 1266, d(3))
+        add("IDIBRA - ARMADURA CISTERNA - 4H", 1176, d(4), 8, 12, 4)
+        add("CALHAU - ESCADA 1/2 - 8H", 1220, d(-3))
+        add("MIRANTES - PISCINA - 4H", 1243, d(-5), 13, 17, 4)
+        add("RADIER - REMODELAGEM BIM 2/2 - 8H", 1216, d(-8), estado=PENDENTE, st="pendencias")
+        add("AJUSTAR PROJETO MODELO", 9, None, horas=1.5, st="nao_alocada")
+        add("CONCEPT - MODELAGEM TORRE", 1260, None, horas=0, st="nao_alocada")
+        nomes = ["MEIRELES - DETALHAMENTO DA ESCADA - 8H", "MIRANTES - LIXEIRA - 4H", "PICI - MODELO BIM 2/3 - 8H",
+                 "ED GARAGEM 1/3 - 8H", "MARAH - AJUSTES DE MODELO E PRÉ-FORMA R01 - 8H", "REUNIÃO DE ALINHAMENTO - 1H"]
+        for k in range(60):
+            dia = seg - dt.timedelta(days=12 + k * 6)
+            while dia.weekday() > 4:
+                dia -= dt.timedelta(days=1)
+            add(nomes[k % len(nomes)], [1243, 1266, 1220, 1176, 1261, 9][k % 6], dia)
+        # tarefas da equipe nos projetos que você gerencia
+        for nome, pid_, dd, quem in [("CALHAU - FUNDAÇÕES - 8H", 1220, 1, 7), ("CALHAU - PILARES 1/2 - 8H", 1220, 2, 8),
+                                     ("CALHAU - PILARES 2/2 - 8H", 1220, 3, 8), ("RADIER - LAJE TÉRREO - 8H", 1216, 2, 7),
+                                     ("CALHAU - CAIXA D'ÁGUA - 8H", 1220, 8, 7)]:
+            t = add(nome, pid_, d(dd))
+            t["user_ids"] = [quem]
+        # histórico já concluído, com horas lançadas (para o previsto x real)
+        fator = {"ESCADA": 1.4, "LIXEIRA": 0.9, "MODELAGEM ESTRUTURAL": 1.13, "AJUSTES DE REVISÃO": 1.6, "ARMADURAS": 1.0}
+        k = 0
+        for tipo, f in fator.items():
+            for rep_ in range(4 + k % 3):
+                dia = seg - dt.timedelta(days=30 + k * 9 + rep_ * 13)
+                while dia.weekday() > 4:
+                    dia -= dt.timedelta(days=1)
+                t = add(f"OBRA{rep_} - {tipo} - 8H", [1243, 1266, 1220, 1176, 1261][rep_ % 5], dia, estado=FEITO, st="concluida")
+                t["effective_hours"] = round(8 * f, 2)
+            k += 1
+        # semana passada: concluídas sem horas e horas lançadas
+        add("MARAH - AJUSTES DE MODELO E PRÉ-FORMA R01 - 8H", 1266, d(-4), estado=FEITO, st="concluida")
+        add("IDIBRA - ARMADURA RESERVATÓRIO - 8H", 1176, d(-6), estado=FEITO, st="concluida")
+        t = add("TORRE - ANÁLISE E REMODELAGEM 2/3 - 8H", 1261, d(-7), estado=FEITO, st="concluida")
+        for pid_, h_, dd in [(1261, 7.5, -7), (1266, 6, -4), (1220, 8, -3), (1243, 4, -5), (9, 2, -6)]:
+            tt = next((x for x in self.tarefas if x["project_id"][0] == pid_ and str(x["planned_date_begin"]).startswith(d(dd).isoformat())),
+                      next(x for x in self.tarefas if x["project_id"][0] == pid_ and x["state"] != FEITO))
+            self.lancar(tt["id"], h_, d(dd).isoformat())
+        self.lancar(self.tarefas[0]["id"], 7.33, d(0).isoformat())
+
+    def estagio_do(self, pid):
+        p_ = next((x for x in self.projetos if x["id"] == pid), None)
+        est = p_["stage_id"][1] if p_ and p_.get("stage_id") else ""
+        alvo = codigo_estagio(est) if est else None
+        for t in self.tipos:
+            if t["id"] in (p_ or {}).get("type_ids", []) and (not alvo or codigo_estagio(t["name"]) == alvo):
+                return [t["id"], t["name"]]
+        return False
+
+    def lancar(self, tid, horas, dia=None):
+        for t in self.tarefas:
+            if t["id"] == tid:
+                t["effective_hours"] = round(t.get("effective_hours", 0) + horas, 2)
+                pnome = t["project_id"]
+                self.horas.append({"id": len(self.horas) + 1, "user_id": [2, "Você"], "task_id": [tid, t["name"]],
+                                   "project_id": pnome, "unit_amount": horas, "date": dia or self.hoje.isoformat(),
+                                   "name": "Mesa", "active": True})
+
+    def _vale(self, r, cond):
+        if cond in ("&", "|"):
+            return True
+        campo, op, val = cond
+        v = r.get(campo)
+        if isinstance(v, list) and v and not isinstance(v[0], int):
+            v = v
+        if campo.endswith("_id") and isinstance(v, list):
+            v = v[0]
+        if op == "in":
+            return bool(set(v) & set(val)) if isinstance(v, list) else v in val
+        if op == "not in":
+            return v not in val
+        if op == "=":
+            return (v or False) == val if val is False else v == val
+        if op == "!=":
+            return v != val
+        if v in (False, None):
+            return False
+        return {"<": v < val, ">": v > val, "<=": v <= val, ">=": v >= val}[op]
+
+    def chamar(self, modelo, metodo, args=None, **kw):
+        if metodo == "fields_get" and modelo == "project.task":
+            sel = [[v, r] for r, v in [("Criada", "criada"), ("Não Alocada", "nao_alocada"), ("Alocada", "alocada"),
+                                       ("Concluída", "concluida"), ("Com pendências", "pendencias")]]
+            return {"project_id": {"string": "Projeto", "type": "many2one"}, "user_ids": {"string": "Responsáveis", "type": "many2many"},
+                    "stage_id": {"string": "Estágio", "type": "many2one"}, "name": {"string": "Título", "type": "char"}, "planned_date_begin": {"string": "Data inicial", "type": "datetime"},
+                    "date_deadline": {"string": "Prazo", "type": "datetime"}, "allocated_hours": {"string": "Tempo alocado", "type": "float"},
+                    "effective_hours": {"string": "Horas gastas", "type": "float"}, "tag_ids": {"string": "Marcadores", "type": "many2many"},
+                    "x_studio_status_da_tarefa": {"string": "Status da Tarefa", "type": "selection", "selection": sel},
+                    "state": {"string": "Estado", "type": "selection"}}
+        if metodo == "fields_get" and modelo == "project.project":
+            return {"name": {"string": "Nome", "type": "char"}, "stage_id": {"string": "Estágio", "type": "many2one"},
+                    "user_id": {"string": "Gerente do Projeto", "type": "many2one"}, "partner_id": {"string": "Cliente", "type": "many2one"},
+                    "tag_ids": {"string": "Marcadores", "type": "many2many"},
+                    "x_studio_prazo_interno": {"string": "Prazo Interno", "type": "date"},
+                    "x_studio_prazo_oficial": {"string": "Prazo Oficial", "type": "date"}}
+        if modelo == "project.project.stage" and metodo == "search_read":
+            return [dict(x) for x in self.est_proj]
+        tabela = {"account.analytic.line": self.horas, "project.task": self.tarefas, "project.project": self.projetos,
+                  "project.task.type": self.tipos, "project.tags": self.tags, "res.users": self.usuarios}.get(modelo)
+        if metodo == "search_read":
+            dom = kw.get("domain") or []
+            r = [x for x in tabela if x.get("active", True) and all(self._vale(x, c) for c in dom)]
+            if kw.get("order") == "id desc":
+                r = sorted(r, key=lambda x: -x["id"])
+            if kw.get("limit"):
+                r = r[:kw["limit"]]
+            return [{k: x.get(k) for k in kw.get("fields", x.keys())} | {"id": x["id"]} for x in r]
+        if metodo == "write":
+            for x in tabela:
+                if x["id"] in kw["ids"]:
+                    x.update(kw["vals"])
+                    if isinstance(x.get("user_ids"), list) and x["user_ids"] and isinstance(x["user_ids"][0], list):
+                        x["user_ids"] = list(x["user_ids"][0][2])
+                    if isinstance(x.get("stage_id"), int) and not isinstance(x.get("stage_id"), bool):
+                        fonte = self.est_proj if modelo == "project.project" else self.tipos
+                        x["stage_id"] = [x["stage_id"], next((t["name"] for t in fonte if t["id"] == x["stage_id"]), "")]
+                    if modelo == "project.project" and isinstance(x.get("user_id"), int) and not isinstance(x.get("user_id"), bool):
+                        x["user_id"] = [x["user_id"], next((u["name"] for u in self.usuarios if u["id"] == x["user_id"]), "")]
+            return True
+        if metodo == "create":
+            ids = []
+            for v in kw["vals_list"]:
+                if modelo == "account.analytic.line":
+                    self.lancar(v["task_id"], v["unit_amount"], v.get("date"))
+                    ids.append(len(self.horas))
+                    continue
+                self.prox += 1
+                pnome = dict((p["id"], p["name"]) for p in self.projetos)[v["project_id"]]
+                t = {"id": self.prox, "active": True, "state": ANDAMENTO, "effective_hours": 0.0,
+                     "planned_date_begin": False, "date_deadline": False, **v,
+                     "project_id": [v["project_id"], pnome], "user_ids": v["user_ids"][0][2],
+                     "stage_id": ([v["stage_id"], next((x["name"] for x in self.tipos if x["id"] == v["stage_id"]), "")]
+                                  if v.get("stage_id") else self.estagio_do(v["project_id"]))}
+                self.tarefas.append(t)
+                ids.append(t["id"])
+            return ids
+        if metodo == "message_post":
+            self.notas.append((kw.get("ids"), kw.get("body")))
+            return 1
+        raise OdooErro(f"demo: {modelo}.{metodo} não simulado")
+
+    def ler(self, modelo, dominio, campos, **kw):
+        return self.chamar(modelo, "search_read", domain=dominio, fields=campos, **kw)
+
+    def criar(self, modelo, vals_list):
+        return self.chamar(modelo, "create", vals_list=vals_list)
+
+    def gravar(self, modelo, ids, vals):
+        return self.chamar(modelo, "write", ids=ids, vals=vals)
+
+    def nota(self, modelo, id_, corpo):
+        self.notas.append(([id_], corpo))
+
+    def meu_uid(self):
+        return 2
+
+
+# ================================================================ servidor web
+class Escritorio:
+    """Dados do Painel (visão do escritório), atualizados em segundo plano."""
+
+    def __init__(self, demo, odoo_demo=None):
+        self.demo = demo
+        self.odoo_demo = odoo_demo
+        self.estado = None
+        self.cfg = None
+        self.erro = None
+        self.parar = threading.Event()
+
+    def encerrar(self):
+        self.parar.set()
+
+    def iniciar(self):
+        try:
+            import painel
+            self.cfg = painel.Config(os.path.join(BASE, "config.ini"))
+            self.estado = painel.Estado()
+            if self.demo and self.odoo_demo is not None:
+                threading.Thread(target=self._laco_demo, daemon=True).start()
+            else:
+                threading.Thread(target=painel.laco_atualizacao, args=(self.cfg, self.estado, self.demo, self.parar), daemon=True).start()
+        except SystemExit as e:
+            self.erro = str(e)
+        except Exception as e:  # noqa: BLE001
+            self.erro = f"{type(e).__name__}: {e}"
+
+    def _coletar_demo(self):
+        import painel
+        dados = painel.coletar(self.cfg, self.odoo_demo, hoje=self.odoo_demo.hoje)
+        with self.estado.trava:
+            self.estado.dados, self.estado.erro, self.estado.historico = dados, None, painel.historico_demo(dados)
+
+    def _laco_demo(self):
+        while not self.parar.is_set():
+            try:
+                self._coletar_demo()
+            except Exception as e:  # noqa: BLE001
+                traceback.print_exc()
+                with self.estado.trava:
+                    self.estado.erro = str(e)
+            self.parar.wait(self.cfg.intervalo)
+
+    def atualizar_ja(self):
+        """Recoleta em segundo plano depois de uma edição (sem travar a resposta)."""
+        if not self.estado:
+            return
+        if self.demo and self.odoo_demo is not None:
+            try:
+                self._coletar_demo()
+            except Exception:  # noqa: BLE001
+                pass
+            return
+
+        def rodar():
+            try:
+                import painel
+                dados = painel.coletar(self.cfg, painel.Odoo(self.cfg))
+                with self.estado.trava:
+                    self.estado.dados, self.estado.erro = dados, None
+            except Exception:  # noqa: BLE001
+                pass
+        threading.Thread(target=rodar, daemon=True).start()
+
+    def resposta(self):
+        if not self.estado:
+            return {"dados": None, "erro": self.erro or "Escritório desligado.", "intervalo": 60, "historico": None,
+                    "demo": self.demo}
+        with self.estado.trava:
+            return {"dados": self.estado.dados, "erro": self.estado.erro, "intervalo": self.cfg.intervalo,
+                    "historico": self.estado.historico, "demo": self.demo}
+
+
+# ================================================================ configuração do Odoo (assistente)
+ARQ_CONFIG = os.path.join(BASE, "config.ini")
+REINICIAR = threading.Event()
+
+
+def configurado(cfg):
+    return bool(cfg.url) and bool(cfg.login) and "COLE" not in cfg.login.upper() and cfg.chave_ok()
+
+
+def config_publica(cfg, erro=None):
+    """O que o assistente mostra. A chave nunca sai do computador nem volta para a página."""
+    return {"url": cfg.url, "banco": cfg.banco,
+            "login": "" if "COLE" in cfg.login.upper() else cfg.login,
+            "tem_chave": cfg.chave_ok(),
+            "final_chave": cfg.chave[-4:] if cfg.chave_ok() else "",
+            "erro_inicial": erro}
+
+
+def _cfg_com(dados, base):
+    """Cópia da configuração atual com os campos do formulário."""
+    c = Config(ARQ_CONFIG)
+    url = (dados.get("url") or "").strip().rstrip("/")
+    if url and not re.match(r"^https?://", url, re.I):
+        url = "https://" + url
+    url = re.sub(r"/(odoo|web)(/.*)?$", "", url)
+    c.url = url
+    c.login = (dados.get("login") or "").strip()
+    chave = (dados.get("chave") or "").strip()
+    c.chave = chave or (base.chave if base.chave_ok() else "")
+    banco = (dados.get("banco") or "").strip()
+    if not banco:
+        m = re.match(r"^https?://([^./]+)\.odoo\.com$", url, re.I)
+        banco = m.group(1) if m else ""
+    c.banco = banco
+    return c
+
+
+def testar_conexao(dados):
+    base = Config(ARQ_CONFIG)
+    c = _cfg_com(dados, base)
+    if not c.url:
+        return {"ok": False, "campo": "url", "msg": "Informe o endereço do Odoo."}
+    if not c.login:
+        return {"ok": False, "campo": "login", "msg": "Informe o e-mail com que você entra no Odoo."}
+    if not c.chave_ok():
+        return {"ok": False, "campo": "chave", "msg": "Cole a sua chave de API."}
+    try:
+        o = Odoo(c, timeout=25)
+        m = Mesa(c, o)
+        prep = m.preparar()
+        return {"ok": True, "usuario": m.nome_usuario or c.login, "api": "nova (JSON-2)" if o.modo == "json2" else "antiga (JSON-RPC)",
+                "banco": c.banco, "url": c.url, "status": bool(prep.get("status")),
+                "msg": f"Conectado como {m.nome_usuario or c.login}."}
+    except OdooErro as e:
+        t = str(e).replace(" e cole no config.ini", " e cole aqui").replace(" Confira o login no config.ini.", " Confira o e-mail.")
+        campo = "chave" if re.search(r"chave|401|recus", t, re.I) else ("login" if "login" in t.lower() else "url")
+        return {"ok": False, "campo": campo, "msg": t}
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "campo": "url", "msg": f"Não consegui falar com {c.url}: {e}"}
+
+
+def gravar_config_odoo(c):
+    """Troca só as linhas do [odoo] no config.ini, mantendo comentários e o resto."""
+    with open(ARQ_CONFIG, encoding="utf-8") as f:
+        linhas = f.read().splitlines()
+    novos = {"url": c.url, "banco": c.banco, "login": c.login, "chave_api": c.chave}
+    secao, vistos, saida = None, set(), []
+    for ln in linhas:
+        m = re.match(r"^\s*\[([^\]]+)\]", ln)
+        if m:
+            if secao == "odoo":
+                saida.extend(f"{k} = {v}" for k, v in novos.items() if k not in vistos)
+            secao = m.group(1).strip().lower()
+        else:
+            m2 = re.match(r"^\s*([A-Za-z_]+)\s*=", ln)
+            if secao == "odoo" and m2 and m2.group(1) in novos:
+                k = m2.group(1); vistos.add(k)
+                saida.append(f"{k} = {novos[k]}")
+                continue
+        saida.append(ln)
+    if secao == "odoo":
+        saida.extend(f"{k} = {v}" for k, v in novos.items() if k not in vistos)
+    if "odoo" not in {re.match(r"^\s*\[([^\]]+)\]", x).group(1).strip().lower() for x in saida if re.match(r"^\s*\[([^\]]+)\]", x)}:
+        saida = ["[odoo]"] + [f"{k} = {v}" for k, v in novos.items()] + [""] + saida
+    tmp = ARQ_CONFIG + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\r\n" if os.name == "nt" else "\n") as f:
+        f.write("\n".join(saida) + "\n")
+    os.replace(tmp, ARQ_CONFIG)
+
+
+def salvar_conexao(dados):
+    r = testar_conexao(dados)
+    if not r.get("ok"):
+        return r
+    gravar_config_odoo(_cfg_com(dados, Config(ARQ_CONFIG)))
+    threading.Timer(0.4, REINICIAR.set).start()
+    return {**r, "msg": "Configuração salva. Abrindo o PROJECT…", "reiniciando": True}
+
+
+def abrir_externo(url):
+    """Abre um link no navegador do computador (só endereços http/https)."""
+    if not re.match(r"^https?://[^\s]+$", url or ""):
+        return {"ok": False, "msg": "Endereço inválido."}
+    webbrowser.open(url)
+    return {"ok": True}
+
+
+def criar_handler_config(token, erro=None):
+    """Servidor mínimo do assistente de configuração (quando ainda não há conexão com o Odoo)."""
+    tipos = {".png": "image/png", ".ico": "image/x-icon", ".svg": "image/svg+xml"}
+    inst = secrets.token_hex(4)
+
+    class HC(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def enviar(self, cod, corpo, tipo="application/json; charset=utf-8"):
+            if not isinstance(corpo, bytes):
+                corpo = json.dumps(corpo, ensure_ascii=False).encode("utf-8")
+            self.send_response(cod)
+            self.send_header("Content-Type", tipo)
+            self.send_header("Content-Length", str(len(corpo)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(corpo)
+
+        def host_ok(self):
+            return (self.headers.get("Host") or "").split(":")[0] in ("127.0.0.1", "localhost")
+
+        def do_GET(self):
+            if not self.host_ok():
+                return self.enviar(403, {"erro": "host"})
+            u = urllib.parse.urlparse(self.path)
+            if u.path == "/api/ping":
+                return self.enviar(200, {"app": "PROJECT", "modo": "config", "inst": inst})
+            if u.path == "/api/config":
+                return self.enviar(200, config_publica(Config(ARQ_CONFIG), erro))
+            ext = os.path.splitext(u.path)[1].lower()
+            if ext in tipos:
+                arq = os.path.join(PASTA_PAGINA, os.path.basename(u.path))
+                if os.path.isfile(arq):
+                    with open(arq, "rb") as f:
+                        return self.enviar(200, f.read(), tipos[ext])
+                return self.enviar(404, {"erro": "não encontrado"})
+            with open(os.path.join(PASTA_PAGINA, "configurar.html"), "rb") as f:
+                html = f.read().replace(b"__MESA_TOKEN__", token.encode())
+            return self.enviar(200, html, "text/html; charset=utf-8")
+
+        def do_POST(self):
+            if not self.host_ok() or self.headers.get("X-Mesa") != token:
+                return self.enviar(403, {"erro": "Recarregue a página."})
+            n = int(self.headers.get("Content-Length") or 0)
+            d = json.loads(self.rfile.read(n).decode("utf-8") or "{}")
+            a = urllib.parse.urlparse(self.path).path.rsplit("/", 1)[-1]
+            if a == "config_testar":
+                return self.enviar(200, testar_conexao(d))
+            if a == "config_salvar":
+                return self.enviar(200, salvar_conexao(d))
+            if a == "abrir_externo":
+                return self.enviar(200, abrir_externo(d.get("url")))
+            if a == "reconectar":
+                threading.Timer(0.3, REINICIAR.set).start()
+                return self.enviar(200, {"ok": True})
+            return self.enviar(404, {"erro": "ação desconhecida"})
+
+    return HC
+
+
+def criar_handler(cfg, mesa, token, demo, escritorio=None):
+    tipos = {".html": "text/html; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml",
+             ".js": "application/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".ico": "image/x-icon"}
+    inst = secrets.token_hex(4)
+
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def enviar(self, cod, corpo, tipo="application/json; charset=utf-8"):
+            if not isinstance(corpo, bytes):
+                corpo = json.dumps(corpo, ensure_ascii=False).encode("utf-8")
+            self.send_response(cod)
+            self.send_header("Content-Type", tipo)
+            self.send_header("Content-Length", str(len(corpo)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(corpo)
+
+        def host_ok(self):
+            h = (self.headers.get("Host") or "").split(":")[0]
+            return h in ("127.0.0.1", "localhost")
+
+        def do_GET(self):
+            if not self.host_ok():
+                return self.enviar(403, {"erro": "host"})
+            u = urllib.parse.urlparse(self.path)
+            q = dict(urllib.parse.parse_qsl(u.query))
+            try:
+                if u.path in ("/", "/index.html"):
+                    with open(os.path.join(PASTA_PAGINA, "index.html"), "rb") as f:
+                        html = f.read().replace(b"__MESA_TOKEN__", token.encode())
+                    return self.enviar(200, html, tipos[".html"])
+                if u.path == "/api/ping":
+                    return self.enviar(200, {"app": "PROJECT", "modo": "demo" if demo else "normal", "inst": inst})
+                if u.path in ("/configurar", "/configurar.html"):
+                    with open(os.path.join(PASTA_PAGINA, "configurar.html"), "rb") as f:
+                        return self.enviar(200, f.read().replace(b"__MESA_TOKEN__", token.encode()), tipos[".html"])
+                if u.path == "/api/config":
+                    return self.enviar(200, {**config_publica(cfg), "demo": demo})
+                if u.path == "/api/dados":
+                    return self.enviar(200, escritorio.resposta() if escritorio else {"dados": None, "erro": "Escritório desligado."})
+                if u.path in ("/escritorio", "/escritorio/", "/escritorio/index.html"):
+                    with open(os.path.join(PASTA_PAGINA, "escritorio", "index.html"), "rb") as f:
+                        return self.enviar(200, f.read(), tipos[".html"])
+                if u.path.startswith("/escritorio/"):
+                    nome = os.path.basename(u.path)
+                    ext = os.path.splitext(nome)[1].lower()
+                    arq = os.path.join(PASTA_PAGINA, "escritorio", nome)
+                    if re.fullmatch(r"[\w.-]+", nome or "") and ext in tipos and os.path.isfile(arq):
+                        with open(arq, "rb") as f:
+                            return self.enviar(200, f.read(), tipos[ext])
+                    return self.enviar(404, {"erro": "não encontrado"})
+                if u.path == "/api/semana":
+                    ini = dt.date.fromisoformat(q.get("ini") or (mesa.hoje() - dt.timedelta(days=mesa.hoje().weekday())).isoformat())
+                    d = mesa.ler_semana(ini)
+                    fer = sorted(x.isoformat() for x in mesa.fer())
+                    return self.enviar(200, {**d, "hoje": mesa.hoje().isoformat(), "feriados": fer, "crono": mesa.crono(),
+                                             "capacidade": cfg.capacidade, "jornada": [cfg.inicio, cfg.fim],
+                                             "ajustes": mesa.jornada(),
+                                             "usuario": mesa.nome_usuario, "demo": demo,
+                                             "tem_status": bool(mesa.campos.get("status")),
+                                             "agora_utc": utcnow().isoformat(timespec="seconds"),
+                                             "pode_desfazer": mesa.desfazer_pilha[-1]["desc"] if mesa.desfazer_pilha else None})
+                if u.path == "/api/projetos":
+                    return self.enviar(200, mesa.projetos())
+                if u.path == "/api/mes":
+                    a = dt.date.fromisoformat(q["ini"])
+                    b = dt.date.fromisoformat(q["fim"])
+                    return self.enviar(200, {"tarefas": mesa.ler_intervalo(a, b, q.get("pessoa") or None, q.get("projeto") or None)})
+                if u.path == "/api/tarefa":
+                    return self.enviar(200, mesa.tarefa(int(q["id"])))
+                if u.path == "/api/kanban":
+                    return self.enviar(200, mesa.kanban(escritorio))
+                if u.path == "/api/meus_projetos":
+                    return self.enviar(200, mesa.meus_projetos())
+                if u.path == "/api/projeto":
+                    return self.enviar(200, mesa.projeto_detalhe(int(q["id"])))
+                if u.path == "/api/estagios":
+                    return self.enviar(200, mesa.estagios_projeto(int(q["projeto_id"])))
+                if u.path == "/api/usuarios":
+                    return self.enviar(200, {"eu": mesa.odoo.meu_uid(), "lista": mesa.usuarios()})
+                if u.path == "/api/estagios_nomes":
+                    return self.enviar(200, mesa.estagios_nomes())
+                if u.path == "/api/pacotes":
+                    return self.enviar(200, mesa.pacotes())
+                if u.path == "/api/anotacoes":
+                    return self.enviar(200, mesa.anotacoes())
+                if u.path == "/api/historico":
+                    return self.enviar(200, mesa.historico())
+                if u.path == "/api/planejar":
+                    ini = dt.date.fromisoformat(q.get("ini") or (mesa.hoje() - dt.timedelta(days=mesa.hoje().weekday())).isoformat())
+                    return self.enviar(200, mesa.sobras(ini))
+                if u.path == "/api/resumo":
+                    ini = dt.date.fromisoformat(q.get("ini") or (mesa.hoje() - dt.timedelta(days=mesa.hoje().weekday())).isoformat())
+                    return self.enviar(200, mesa.resumo(ini))
+                if u.path == "/api/faxina":
+                    return self.enviar(200, mesa.faxina_lista(q.get("ate") or mesa.hoje().isoformat()))
+                nome = os.path.basename(u.path)
+                ext = os.path.splitext(nome)[1].lower()
+                if re.fullmatch(r"[\w.-]+", nome or "") and ext in tipos and os.path.exists(os.path.join(PASTA_PAGINA, nome)):
+                    with open(os.path.join(PASTA_PAGINA, nome), "rb") as f:
+                        return self.enviar(200, f.read(), tipos[ext])
+                return self.enviar(404, {"erro": "não encontrado"})
+            except OdooErro as e:
+                return self.enviar(502, {"erro": str(e)})
+            except Exception as e:
+                traceback.print_exc()
+                return self.enviar(500, {"erro": f"Erro inesperado: {e}"})
+
+        def do_POST(self):
+            if not self.host_ok() or self.headers.get("X-Mesa") != token:
+                return self.enviar(403, {"erro": "Recarregue a página do PROJECT."})
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                d = json.loads(self.rfile.read(n).decode("utf-8") or "{}")
+                a = urllib.parse.urlparse(self.path).path.rsplit("/", 1)[-1]
+                if a == "config_testar":
+                    r = testar_conexao(d)
+                elif a == "config_salvar":
+                    r = {"ok": False, "msg": "No modo demonstração nada é salvo."} if demo else salvar_conexao(d)
+                elif a == "abrir_externo":
+                    r = abrir_externo(d.get("url"))
+                elif a == "mover":
+                    r = mesa.mover(d["movimentos"], d.get("motivo") or "PROJECT")
+                elif a == "concluir":
+                    r = mesa.concluir(int(d["id"]), bool(d.get("pendencia")), d.get("nota") or "")
+                elif a == "reabrir":
+                    r = mesa.reabrir(int(d["id"]))
+                elif a == "previa":
+                    r = {"ok": True, "itens": mesa.plano_criacao(d)}
+                elif a == "criar":
+                    r = mesa.criar(d)
+                elif a == "duplicar":
+                    r = mesa.duplicar(int(d["id"]), d.get("dia"))
+                elif a == "editar":
+                    r = mesa.editar(int(d["id"]), d)
+                elif a == "faxina":
+                    r = mesa.faxina(d["ids"])
+                elif a == "desfazer":
+                    r = mesa.desfazer()
+                elif a == "crono_iniciar":
+                    r = mesa.iniciar_crono(int(d["id"]), d.get("nome") or "", d.get("projeto_id"))
+                elif a == "salvar_anotacoes":
+                    r = mesa.salvar_anotacoes(d.get("lista"))
+                elif a == "salvar_pacote":
+                    r = mesa.salvar_pacote(d.get("pacote") or {})
+                elif a == "apagar_pacote":
+                    r = mesa.apagar_pacote(d.get("id"))
+                elif a == "previa_pacote":
+                    r = {"ok": True, "itens": mesa.previa_pacote(d)}
+                elif a == "aplicar_pacote":
+                    r = mesa.aplicar_pacote(d)
+                elif a == "editar_projeto":
+                    r = mesa.editar_projeto(int(d["id"]), d)
+                    if escritorio:
+                        escritorio.atualizar_ja()
+                elif a == "salvar_ajustes":
+                    r = mesa.salvar_ajustes(d)
+                elif a == "previa_agendar":
+                    r = {"ok": True, "itens": mesa.plano_agendar([int(i) for i in d.get("ids") or []],
+                                                                 d.get("inicio") or mesa.hoje().isoformat(),
+                                                                 d.get("pular", True), d.get("pular_cheios", True))}
+                elif a == "agendar":
+                    r = mesa.agendar(d)
+                elif a == "lancar_horas":
+                    r = mesa.lancar_horas(int(d["id"]), d.get("horas"), d.get("dia"))
+                elif a == "crono_pausar":
+                    r = mesa.pausar_crono()
+                else:
+                    return self.enviar(404, {"erro": "ação desconhecida"})
+                if escritorio and a in ("mover", "concluir", "reabrir", "criar", "duplicar", "editar", "faxina", "desfazer",
+                                        "aplicar_pacote", "agendar"):
+                    escritorio.atualizar_ja()
+                return self.enviar(200, r)
+            except OdooErro as e:
+                return self.enviar(502, {"ok": False, "erro": str(e)})
+            except Exception as e:
+                traceback.print_exc()
+                return self.enviar(500, {"ok": False, "erro": f"Erro inesperado: {e}"})
+    return H
+
+
+def teste(cfg):
+    print("Testando a conexão (nada será gravado)…")
+    o = Odoo(cfg)
+    m = Mesa(cfg, o)
+    c = m.preparar()
+    print(f"  API: {o.modo} · usuário: {m.nome_usuario} (id {o.meu_uid()})")
+    print(f"  Início planejado: {c.get('ini') or '—'} · Fim/prazo: {c['fim']} ({c['fim_tipo']})")
+    print(f"  Horas alocadas: {c.get('horas') or '—'} · Horas gastas: {c.get('gastas') or '—'}")
+    if c.get("status"):
+        print(f"  Status da Tarefa: {c['status']} -> {', '.join(c['status_valores'])}")
+        for r in ("Não Alocada", "Alocada", "Concluída", "Com pendências"):
+            print(f"     {r:15s} {'ok' if m.status_val(r) else 'NÃO ENCONTRADO'}")
+    else:
+        print("  ATENÇÃO: não achei o campo 'Status da Tarefa'. Confira o nome em [campos] no config.ini.")
+    hoje = m.hoje()
+    d = m.ler_semana(hoje - dt.timedelta(days=hoje.weekday()))
+    print(f"  Esta semana: {len(d['semana'])} tarefas · sem data: {len(d['sem_data'])} · "
+          f"com pendências: {len(d['pendencias'])} · abertas antigas: {d['n_antigas']}")
+    try:
+        import painel
+        pc = painel.Config(os.path.join(BASE, "config.ini"))
+        dd = painel.coletar(pc, painel.Odoo(pc))
+        print(f"  Escritório: {sum(1 for p in dd['projetos'] if not p['concluido'])} projetos em andamento, "
+              f"{len(dd['pessoas'])} pessoas com tarefas")
+        for av in dd["avisos"]:
+            print("  AVISO (Escritório):", av)
+    except Exception as e:  # noqa: BLE001
+        print("  ATENÇÃO: o Escritório não carregou:", e)
+    print(f"  Pessoas disponíveis para atribuir: {len(m.usuarios())}")
+    print("Tudo certo.")
+
+
+def preparar_servidor(demo=False, porta=None):
+    """Monta o servidor certo para o momento: o PROJECT normal ou o assistente de configuração.
+    Devolve (servidor, url, modo, escritorio)."""
+    cfg = Config(ARQ_CONFIG)
+    porta = porta or cfg.porta
+    token = secrets.token_urlsafe(24)
+    if demo:
+        global ARQ_CRONO, ARQ_HIST
+        hoje = (utcnow() + dt.timedelta(hours=cfg.fuso)).date()
+        mesa = Mesa(cfg, OdooFalso(hoje))
+        ARQ_CRONO = os.path.join(BASE, "demo-cronometro.json")
+        ARQ_HIST = os.path.join(BASE, "demo-historico.jsonl")
+    else:
+        erro = None
+        if configurado(cfg):
+            mesa = Mesa(cfg, Odoo(cfg))
+            try:
+                mesa.preparar()
+            except Exception as e:  # noqa: BLE001
+                erro = f"Não consegui conectar ao Odoo: {e}"
+        else:
+            erro = ""
+        if erro is not None:
+            srv = ThreadingHTTPServer(("127.0.0.1", porta), criar_handler_config(token, erro or None))
+            return srv, f"http://localhost:{porta}", "config", None
+    escritorio = Escritorio(demo, mesa.odoo if demo else None)
+    escritorio.iniciar()
+    srv = ThreadingHTTPServer(("127.0.0.1", porta), criar_handler(cfg, mesa, token, demo, escritorio))
+    return srv, f"http://localhost:{porta}", "demo" if demo else "normal", escritorio
+
+
+def executar(demo=False, porta=None, ao_iniciar=None):
+    """Roda o servidor; quando a configuração do Odoo é salva, recomeça já conectado."""
+    while True:
+        REINICIAR.clear()
+        srv, url, modo, esc = preparar_servidor(demo, porta)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        if ao_iniciar:
+            ao_iniciar(url, modo)
+        try:
+            while not REINICIAR.wait(0.5):
+                pass
+        except KeyboardInterrupt:
+            srv.shutdown()
+            return
+        srv.shutdown()
+        srv.server_close()
+        if esc:
+            esc.encerrar()
+
+
+def main():
+    demo = "--demo" in sys.argv
+    cfg = Config(ARQ_CONFIG)
+    if "--teste" in sys.argv:
+        try:
+            teste(cfg)
+        except OdooErro as e:
+            print("ERRO:", e)
+        return
+    primeira = [True]
+
+    def ao_iniciar(url, modo):
+        if modo == "config":
+            print(f"PROJECT: configure a conexão com o Odoo em {url}")
+        else:
+            print(f"PROJECT {'(DEMONSTRAÇÃO, nada vai para o Odoo) ' if demo else ''}em {url}")
+        print("Deixe esta janela aberta enquanto usa. Para sair, feche-a ou aperte Ctrl+C.")
+        if primeira[0] and cfg.abrir_navegador:
+            threading.Timer(1.0, lambda: webbrowser.open(url)).start()
+        primeira[0] = False
+
+    executar(demo, ao_iniciar=ao_iniciar)
+
+
+if __name__ == "__main__":
+    main()

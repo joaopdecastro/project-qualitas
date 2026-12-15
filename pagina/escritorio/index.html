@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escritório · PROJECT</title>
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#121A33;--navy2:#26315A;--ac:#C9502A;--acl:#FBEFE8;--bg:#F4F1EA;--card:#fff;--ink:#18203A;--mut:#6A6557;--line:#E7E2D8;--line2:#EFEBE3;--mut2:#A8A295;--title:#121A33;--h1:#F6E2D6;--h2:#EDB89C;--h3:#DE875F;--h4:#C9502A;--h5:#7A2E14;--hf1:#18203A;--hf3:#2A1206;--hf4:#fff;--hf5:#fff;--v1:#F6CEC6;--v2:#E8907F;--v3:#C2412F;--vf1:#8E1F17;--vf3:#fff;--soft:#F7F5F0;
+--ok:#3C8D5A;--okb:#E3F2E8;--okf:#1C5E36;--okl:#CDE6D5;--wa:#D99A1E;--wab:#FFF2D9;--waf:#7A4A00;--wal:#F6DFAE;
+--la:#C2412F;--lab:#FBE7E4;--laf:#8E1F17;--lal:#F3C9C3;--no:#9AA0A6;--nob:#EEEFF2;--nof:#4A4F57;--nol:#DDE0E5;--sw:232px}
+html.noite{--navy:#2A3765;--navy2:#26315A;--ac:#E2683C;--acl:#3A231C;--bg:#0F1426;--card:#182038;--ink:#E4E7EF;--mut:#9AA1B5;--mut2:#6F7790;--line:#2A3352;--line2:#242D49;--soft:#1F2843;
+--okb:#163326;--okf:#7FD8A4;--okl:#24553B;--wab:#3A3018;--waf:#F0C567;--wal:#6B5420;--lab:#3A1D19;--laf:#FF9A8A;--lal:#6B2F27;--nob:#232B44;--nof:#B8BED0;--nol:#39425F;--title:#EEF0F6;--h1:#3A2A26;--h2:#5A3326;--h3:#8A4428;--h4:#C9502A;--h5:#F08A63;--hf1:#F3D2C3;--hf3:#FBE3D8;--hf4:#fff;--hf5:#1E0B03;--v1:#3A1D19;--v2:#6B2F27;--v3:#C2412F;--vf1:#FF9A8A;--vf3:#fff;color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);font-family:Inter,system-ui,sans-serif;color:var(--ink);font-size:14px}
+button,select,input{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:var(--sw) minmax(0,1fr);height:100vh;transition:grid-template-columns .25s}
+.app.mini{--sw:72px}.app.tv{grid-template-columns:minmax(0,1fr)}.app.tv .side{display:none}
+/* menu lateral */
+.side{background:var(--navy);color:#fff;display:flex;flex-direction:column;gap:6px;padding:20px 12px;overflow:hidden;min-width:0}
+.side .logo{display:flex;align-items:center;justify-content:center;height:64px;margin:0 4px 18px}
+.side .logo img{max-width:100%;max-height:64px}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav button,.side .foot button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#C9CFE6;cursor:pointer;font-size:15px;font-family:Jost,Inter,sans-serif;font-weight:500;letter-spacing:.01em;white-space:nowrap;text-align:left}
+.nav button:hover,.side .foot button:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav button[aria-current=page]{background:var(--card);color:var(--title);font-weight:600}
+.nav svg,.side .foot svg{flex:none;width:20px;height:20px}
+.nav .n{margin-left:auto;font-size:12px;font-family:Inter,sans-serif;font-weight:600;opacity:.75}
+.app.mini .nav span,.app.mini .side .foot span{display:none}
+.side .foot{margin-top:auto;display:flex;flex-direction:column;gap:4px;border-top:1px solid rgba(255,255,255,.12);padding-top:10px}
+.side .live{font-size:12px;color:#AEB6D6;padding:8px 12px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.app.mini .side .live span{display:none}
+/* área principal */
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 22px 10px}
+.top h1{margin:0;font-family:Jost,Inter,sans-serif;font-size:24px;font-weight:600;color:var(--title);margin-right:auto;letter-spacing:.08em;text-transform:uppercase}
+.content{flex:1;min-height:0;padding:4px 22px 18px;overflow:auto}
+.fill{height:100%;min-height:0}
+h2{margin:0;font-family:Jost,Inter,sans-serif;font-size:15px;font-weight:600;color:var(--title);letter-spacing:.07em;text-transform:uppercase}
+.num{font-family:Jost,Inter,sans-serif;font-size:34px;font-weight:600;line-height:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;min-width:0;min-height:0}
+.pad{padding:14px 16px}
+.col{display:flex;flex-direction:column;min-height:0}
+.mut{color:var(--mut)}
+.hdr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:3px;padding:3px;background:var(--line2);border-radius:11px}
+.seg button{font-size:13px;min-height:34px;padding:0 11px;border-radius:8px;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;background:transparent;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgba(10,19,56,.15);font-weight:600;color:var(--title)}
+.seg .c{font-size:11px;font-weight:600;color:var(--mut)}
+.btn{font-size:13px;min-height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--card);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:#AEB5C8}
+.btn.pri{background:var(--navy);border-color:var(--title);color:#fff}
+select,input[type=search]{font-size:13px;min-height:36px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--card)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.av{width:28px;height:28px;border-radius:50%;color:#fff;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.scroll{overflow:auto;min-height:0}
+.lnk{background:none;border:0;padding:0;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:1px;min-width:0}
+.lnk:hover b{color:var(--ac);text-decoration:underline}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vazio{padding:22px;color:var(--mut);font-size:13px;text-align:center}
+.erro{background:var(--lab);color:var(--laf);border:1px solid #F1C6C0;border-radius:10px;padding:10px 14px;font-size:13px;margin:0 22px 8px}
+.aviso{background:var(--wab);color:var(--waf);border:1px solid #F0D49C;border-radius:10px;padding:10px 14px;font-size:13px;margin:0 22px 8px}
+/* tabelas */
+.t{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+.t th{text-align:left;font-weight:600;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--soft);position:sticky;top:0;z-index:1}
+.t td,.t tbody th{padding:8px 12px;border-bottom:1px solid var(--line2);vertical-align:middle;text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink);background:inherit;position:static}
+.t tbody tr:hover td,.t tbody tr:hover th{background:var(--soft)}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:none}
+.bar{height:5px;border-radius:3px;background:var(--line2)}.bar>div{height:5px;border-radius:3px;background:var(--ac)}
+/* indicadores */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.kpi{padding:12px 16px;display:flex;flex-direction:column;gap:6px;border-radius:14px;border:1px solid var(--line);background:var(--card);min-width:0}
+.kpi .l{font-size:13px;color:var(--mut)}
+.kpi .s{font-size:12px;color:var(--mut)}
+/* visão geral */
+.vg{display:grid;grid-template-rows:auto minmax(0,1fr);gap:12px;height:100%}
+.vg3{display:grid;grid-template-columns:minmax(290px,1fr) minmax(360px,1.25fr) minmax(320px,1.15fr);gap:12px;min-height:0}
+.bub{border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;width:56px;transition:opacity .2s}
+.bub .c{position:relative;width:44px;height:44px;border-radius:50%;color:#fff;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--line);transition:box-shadow .2s,transform .2s;font-family:Jost,Inter,sans-serif}
+.bub:hover .c{transform:translateY(-2px)}
+.bub[aria-pressed=true] .c{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--navy)}
+.bub .b{position:absolute;top:-6px;right:-10px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--card);color:var(--ink);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.2);font-family:Inter,sans-serif}
+.bub .x{position:absolute;bottom:-3px;right:-3px;width:14px;height:14px;border-radius:50%;border:2px solid #fff}
+.bub.mi{width:38px}.bub.mi .c{width:32px;height:32px;font-size:11px}.bub.mi .b{min-width:18px;height:18px;font-size:10px;top:-7px;right:-9px}.bub.mi .x{width:11px;height:11px}.bub.mi .nm{display:none}
+.bub .nm{font-size:11px;color:var(--mut);max-width:56px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow{display:flex;align-items:center;gap:10px;width:100%;padding:7px 8px;border:0;border-radius:8px;background:none;cursor:pointer;text-align:left}
+.prow:hover{background:var(--soft)}
+.fd{display:inline-flex;gap:3px;align-items:center}.fd i{width:6px;height:6px;border-radius:50%;background:var(--line)}.fd i.on{background:var(--ac)}
+.tag{font-size:11px;font-weight:600;color:var(--title);background:var(--acl);border-radius:5px;padding:1px 6px;white-space:nowrap}
+.grp{border:0;background:none;width:100%;display:flex;align-items:center;gap:10px;padding:8px 6px;cursor:pointer;border-radius:8px;text-align:left;min-height:40px}
+.grp:hover{background:var(--soft)}
+/* cronograma */
+.cr{position:relative}
+.cr-row{display:flex;height:38px;align-items:stretch}
+.cr-lab{position:sticky;left:0;z-index:2;flex:0 0 260px;background:var(--card);border-right:1px solid var(--line);display:flex;align-items:center;padding:0 10px;min-width:0}
+.cr-row:hover .cr-lab{background:var(--soft)}
+.cr-trk{position:relative;flex:none}
+.cr-head{position:sticky;top:0;z-index:3;background:var(--card);border-bottom:1px solid var(--line)}
+.cr-head .cr-lab{z-index:4}
+.cr-bar{position:absolute;top:12px;height:14px;border-radius:7px;overflow:hidden;cursor:pointer;border:0;padding:0}
+.cr-mk{position:absolute;pointer-events:none}
+/* equipe */
+.hm td.c{text-align:center;font-weight:600;font-size:12px;padding:0;height:36px;min-width:54px;cursor:pointer;border-left:2px solid #fff}
+.hm td.c:hover{outline:2px solid var(--navy);outline-offset:-2px}
+.ag-grid{display:grid;gap:8px;min-height:0}
+.ag-col{background:var(--card);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:0;min-width:0}
+.ag-col.hoje{border-color:var(--title);box-shadow:inset 0 3px 0 var(--navy)}
+.ag-col.fds{background:var(--soft)}
+.tk{display:flex;flex-direction:column;gap:3px;padding:7px 9px;border-radius:8px;background:var(--soft);border-left:4px solid var(--ac);font-size:12px;cursor:pointer;border-top:0;border-right:0;border-bottom:0;text-align:left;width:100%}
+.tk:hover{background:var(--soft)}
+.mcell{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 6px;display:flex;flex-direction:column;gap:3px;min-height:0;overflow:hidden;min-width:0}
+.mcell.fora{background:var(--soft);color:var(--mut2)}
+.mcell.hoje{border-color:var(--title);box-shadow:inset 0 3px 0 var(--navy)}
+.mchip{font-size:11px;padding:2px 6px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;text-align:left;cursor:pointer;min-height:20px}
+/* gaveta e dica */
+.veu{position:fixed;inset:0;background:rgba(10,19,56,.35);z-index:40;animation:fade .2s ease-out}
+.gaveta{position:fixed;top:0;right:0;bottom:0;width:min(620px,100vw);background:var(--card);z-index:41;box-shadow:-12px 0 40px rgba(0,0,0,.18);display:flex;flex-direction:column;animation:slide .28s cubic-bezier(.2,.8,.2,1)}
+#tip{position:fixed;z-index:60;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;line-height:1.45;padding:7px 10px;border-radius:8px;white-space:pre-line;max-width:320px;box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;transition:opacity .12s}
+.tvbar{height:3px;background:rgba(10,19,56,.12);position:relative;overflow:hidden;border-radius:2px;flex:1;min-width:120px;max-width:260px}
+.tvbar>div{position:absolute;inset:0;background:var(--navy);transform-origin:left;animation:tv 30s linear both}
+@keyframes tv{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.anim .grow{transform-origin:left center;animation:grow .9s cubic-bezier(.2,.8,.2,1) both}
+.anim .rise{animation:rise .5s ease-out both}
+.anim .draw{animation:draw 1.1s cubic-bezier(.2,.8,.2,1) both}
+.pulse{animation:pulse 1.8s ease-out infinite}
+.blink{animation:blink 2s ease-in-out infinite}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(120,220,160,.6)}100%{box-shadow:0 0 0 9px rgba(120,220,160,0)}}
+@keyframes draw{from{stroke-dasharray:0 400}}
+@keyframes blink{50%{opacity:.35}}
+@keyframes fade{from{opacity:0}}
+@keyframes slide{from{transform:translateX(40px);opacity:0}}
+.hb .ch{opacity:0}.hb:hover .ch{opacity:1}
+@media (prefers-reduced-motion:reduce){.grow,.rise,.draw,.pulse,.blink,.tvbar>div{animation:none!important}}
+@media (max-width:1180px){.app{--sw:72px}.app .nav span,.app .side .foot span,.app .side .live span{display:none}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.vg,.vg3{display:flex;flex-direction:column;height:auto}.fill{height:auto}}
+@media (max-width:700px){.app{grid-template-columns:1fr}.side{display:none}.kpis{grid-template-columns:1fr 1fr}.content{padding:4px 12px 16px}}
+.maisdia{width:20px;height:20px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ac);font-weight:700;font-size:14px;line-height:1;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center;opacity:.55}
+.ag-col:hover .maisdia,.mcell:hover .maisdia,.maisdia:focus{opacity:1}
+.maisdia:hover{background:var(--ac);color:#fff;border-color:var(--ac)}
+[data-arrasta]{cursor:grab}
+.soltar-sobre{outline:2px dashed var(--ac);outline-offset:-2px;background:var(--acl) !important}
+.arrastando{opacity:.45}
+</style>
+<style id="mesa-embed">
+html.embed .side{display:none!important}
+html.embed .app{grid-template-columns:minmax(0,1fr)!important}
+html.noite .nav button[aria-current=page]{background:var(--card);color:var(--ink)}
+</style>
+<script>
+(function(){
+  var em = window.parent !== window; if (em) document.documentElement.classList.add("embed");
+  function tema(){ var e = null; try { e = localStorage.getItem("mesa_escuro"); } catch(x){}
+    if (e===null) e = (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) ? "1" : "0";
+    document.documentElement.classList.toggle("noite", e==="1"); }
+  tema(); window.addEventListener("storage", tema);
+  window.addEventListener("hashchange", function(){ try { var a = location.hash.slice(1); if (a && typeof trocaAba==="function"){ try { ui.drawer = false; } catch(y){} trocaAba(a); render(); } } catch(x){} });
+})();
+</script>
+</head>
+<body>
+<div id="raiz"><div class="vazio" style="padding-top:40vh">Carregando dados do Odoo…</div></div>
+<div id="tip" role="tooltip"></div>
+<script>
+"use strict";
+// ======================================================================= base
+const S = {
+  ok:  {label:"No prazo",          bar:"var(--ok)", bg:"var(--okb)", fg:"var(--okf)", light:"var(--okl)", row:"#fff"},
+  warn:{label:"Passou do interno", bar:"var(--wa)", bg:"var(--wab)", fg:"var(--waf)", light:"var(--wal)", row:"#FFFDF7"},
+  late:{label:"Atrasado",          bar:"var(--la)", bg:"var(--lab)", fg:"var(--laf)", light:"var(--lal)", row:"#FFF8F7"},
+  none:{label:"Sem prazo",         bar:"var(--no)", bg:"var(--nob)", fg:"var(--nof)", light:"var(--nol)", row:"#fff"},
+  done:{label:"Entregue",          bar:"var(--ac)", bg:"var(--acl)", fg:"var(--title)", light:"#CBD5EE", row:"var(--card)"}
+};
+const CORES = ["var(--ac)","#7A4A9E","#1F7A8C","#A34A1C","#2F6B3A","#8C3B5B","#4A5A8C","#6B5A1F"];
+const DIAS = ["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
+const MESES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const MESESL = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const ABAS = [
+  ["cron","Cronograma",'<path d="M4 6h9M7 12h11M4 18h7"/><path d="M3 3v18"/>'],
+  ["visao","Visão geral",'<rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/>'],
+  ["proj","Projetos",'<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>'],
+  ["equipe","Equipe",'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>'],
+  ["cal","Calendário",'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'],
+  ["hist","Histórico",'<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>']
+];
+const TV_ABAS = ["cron","visao","equipe","cal"], TV_SEG = 30;
+const ui = {aba: ABAS.some(a => a[0] === location.hash.slice(1)) ? location.hash.slice(1) : "cron",
+  mini:false, tv:false, filtro:"todos", gers:[], sel:null, drawer:false,
+  faseCron:null, zoom:"mes", irHoje:true, busca:"", faseTab:"", pagina:1, porPagina:15, atencao:"prazo7",
+  pessoa:null, aModo:"semana", aRef:null, aProjs:[], cModo:"semana", cRef:null, cProjs:[], cPess:[], cBusca:"", cMenu:false, cFeitas:false};
+let dados = null, hist = [], demo = false, erro = null, animar = true, tvTimer = null;
+const MESA = (window.parent !== window && window.parent.editarTarefaId) ? window.parent : null;
+function recarregarDados(){ carregar(); setTimeout(carregar, 4000); setTimeout(carregar, 10000); }
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const D = s => s ? new Date(s + "T12:00:00") : null;
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const addD = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const seg2 = d => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
+const dias = (a, b) => Math.round((b - a) / 864e5);
+const fmt = s => { if (!s) return "—"; const [y, m, d] = s.split("-"); return `${d}/${m}` + (+y !== new Date().getFullYear() ? `/${y.slice(2)}` : ""); };
+const ini = n => { const p = String(n).trim().split(/\s+/); return ((p[0] || "")[0] + (p.length > 1 ? p[p.length - 1][0] : (p[0] || "")[1] || "")).toUpperCase(); };
+const cor = n => { let h = 0; for (const c of String(n)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return CORES[h % CORES.length]; };
+const av = (n, sz) => `<span class="av" style="background:${cor(n)}${sz ? `;width:${sz}px;height:${sz}px;font-size:${Math.round(sz * .38)}px` : ""}" aria-hidden="true">${esc(ini(n))}</span>`;
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+const semAcento = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const recentes = (a, b) => (b.inicio || "").localeCompare(a.inicio || "") || String(b.codigo).localeCompare(String(a.codigo), "pt", {numeric: true});
+const ico = (p, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const pl = (n, s, p) => `${n} ${n === 1 ? s : (p || s + "s")}`;
+const faseDots = p => { const i = dados.fases.indexOf(p.fase); return `<span class="fd" aria-hidden="true">${dados.fases.map((_, k) => `<i class="${k <= i ? "on" : ""}"></i>`).join("")}</span>`; };
+const etapa = p => (p.estagio_cod ? p.estagio_cod + " · " : "") + p.estagio;
+const tipProj = p => `${p.codigo} · ${p.nome}\n${p.cliente}\nGerente: ${p.resp}\nEtapa: ${etapa(p)} (${p.fase})\nInício ${fmt(p.inicio)} · Interno ${fmt(p.interno)} · Oficial ${fmt(p.oficial)}\nTarefas: ${p.feitas} de ${p.total} feitas\nSituação: ${S[p.situacao].label}${p.dias ? ` (${p.dias} dias)` : ""}`;
+
+// ======================================================================= dados
+async function carregar() {
+  try {
+    const r = await fetch("/api/dados", {cache: "no-store"});
+    const j = await r.json();
+    erro = j.erro; demo = !!j.demo; if (j.dados) dados = j.dados; if (j.historico) hist = j.historico;
+    setTimeout(carregar, (j.dados ? (j.intervalo || 60) : 5) * 1000);
+  } catch (e) {
+    erro = "O servidor do painel não está respondendo. A janela do programa foi fechada?";
+    setTimeout(carregar, 10000);
+  }
+  render();
+}
+
+// ======================================================================= telas
+function render() {
+  const raiz = document.getElementById("raiz");
+  document.getElementById("tip").style.opacity = 0;
+  if (!dados) { raiz.innerHTML = erro ? `<div class="erro" style="margin:40px"><b>Não consegui ler o Odoo.</b><br>${esc(erro)}</div>` : `<div class="vazio" style="padding-top:40vh">Carregando dados do Odoo…</div>`; return; }
+
+  const C = {};                                   // contexto compartilhado
+  C.hoje = D(dados.hoje);
+  C.geral = dados.projetos.filter(p => !p.concluido);
+  C.todosGer = [...new Set(C.geral.map(p => p.resp))].sort((a, b) => a.localeCompare(b, "pt"));
+  ui.gers = ui.gers.filter(g => C.todosGer.includes(g));
+  C.todos = ui.gers.length ? C.geral.filter(p => ui.gers.includes(p.resp)) : C.geral;
+  C.P = C.todos.filter(p => ui.filtro === "todos" || p.situacao === ui.filtro).sort(recentes);
+  C.cont = k => C.todos.filter(p => p.situacao === k).length;
+  C.tarefas = C.todos.flatMap(p => p.tarefas.filter(t => !t.feita).map(t => Object.assign({}, t, {proj: p})));
+  if (ui.faseCron === null) ui.faseCron = dados.fases.includes("Executivo") ? "Executivo" : "";
+
+  const at = new Date(dados.atualizado);
+  const hora = at.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
+  const nomeAba = ABAS.find(a => a[0] === ui.aba)[1];
+  const contAba = {cron: C.P.filter(p => !ui.faseCron || p.fase === ui.faseCron).length, proj: C.P.length};
+
+  // ------- menu lateral
+  let h = `<div class="app ${ui.mini ? "mini" : ""} ${ui.tv ? "tv" : ""}">
+  <aside class="side" aria-label="Menu">
+    <div class="logo">${ui.mini ? `<img src="/escudo.png" alt="Qualitas Estrutural">` : `<img src="/logo.png" alt="Qualitas Estrutural">`}</div>
+    <nav class="nav" aria-label="Seções">${ABAS.map(([k, l, i]) => `<button type="button" data-act="aba" data-v="${k}" ${ui.aba === k ? 'aria-current="page"' : ""} title="${l}">${ico(i)}<span>${l}</span>${contAba[k] !== undefined ? `<span class="n">${contAba[k]}</span>` : ""}</button>`).join("")}</nav>
+    <div class="foot">
+      <button type="button" data-act="tv" title="Modo TV">${ico('<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>')}<span>Modo TV</span></button>
+      <button type="button" data-act="mini" title="${ui.mini ? "Expandir menu" : "Recolher menu"}">${ico(ui.mini ? '<path d="m9 18 6-6-6-6"/>' : '<path d="m15 18-6-6 6-6"/>')}<span>Recolher menu</span></button>
+      <div class="live"><span class="dot ${erro ? "" : "pulse"}" style="background:${erro ? "#FF8A7A" : "#5FD38D"}"></span><span>${erro ? "Sem conexão · " : demo ? "Demonstração · " : "Ao vivo · "}${hora}</span></div>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="top">
+      <h1>${ui.tv ? `<span style="font-size:15px;font-weight:500;color:var(--mut);margin-right:10px">Qualitas Estrutural</span>` : ""}${nomeAba}</h1>
+      ${ui.tv ? `<span class="mut" style="font-size:12px">próxima tela</span><div class="tvbar"><div></div></div><button type="button" class="btn" data-act="tv">Sair do modo TV</button>` : ""}
+      ${["cron", "proj", "cal"].includes(ui.aba) ? `<div class="seg" role="group" aria-label="Filtrar por situação">
+        ${[["todos","Todos",C.todos.length,"var(--no)"],["late","Atrasados",C.cont("late"),"var(--la)"],["warn","Passou do interno",C.cont("warn"),"var(--wa)"],["ok","No prazo",C.cont("ok"),"var(--ok)"]]
+          .map(([k, l, n, c]) => `<button type="button" data-act="filtro" data-v="${k}" aria-pressed="${ui.filtro === k}"><span class="dot" style="background:${c}"></span>${l} <span class="c">${n}</span></button>`).join("")}</div>` : ""}
+      ${ui.gers.length ? `<button type="button" class="btn" data-act="limpager" style="border-color:var(--title);color:var(--title);font-weight:600" title="Gerentes escolhidos: ${esc(ui.gers.join(", "))}">${ui.gers.length === 1 ? esc(ui.gers[0]) : ui.gers.length + " gerentes"} ✕</button>` : ""}
+      ${!ui.tv ? `<span class="mut" style="font-size:12px">${demo ? "dados de demonstração · " : ""}atualizado às ${hora}</span>` : ""}
+    </div>
+    ${erro ? `<div class="erro"><b>Última leitura falhou:</b> ${esc(erro)}</div>` : ""}
+    ${(dados.avisos || []).map(a => `<div class="aviso">${esc(a)}</div>`).join("")}
+    ${dados.projetos.length && !dados.projetos.some(p => "concluido" in p) ? `<div class="aviso"><b>O servidor.py ainda é a versão antiga.</b> Troque o arquivo e reinicie o programa.</div>` : ""}
+    <div class="content ${animar ? "anim" : ""}" data-keep="content">${({cron: telaCron, visao: telaVisao, proj: telaProj, equipe: telaEquipe, cal: telaCal, hist: telaHist})[ui.aba](C)}</div>
+  </main></div>`;
+  h += telaGaveta(C);
+
+  // ------- desenha preservando rolagens e foco
+  const rol = {}; document.querySelectorAll("[data-keep]").forEach(e => rol[e.dataset.keep] = [e.scrollTop, e.scrollLeft]);
+  const ae = document.activeElement, focoId = ae && ["busca", "cbusca"].includes(ae.id) ? ae.id : null, foco = focoId ? [ae.selectionStart, ae.selectionEnd] : null;
+  raiz.innerHTML = h;
+  document.querySelectorAll("[data-keep]").forEach(e => { const r = rol[e.dataset.keep]; if (r) { e.scrollTop = r[0]; e.scrollLeft = r[1]; } });
+  if (foco) { const b = document.getElementById(focoId); if (b) { b.focus(); b.setSelectionRange(foco[0], foco[1]); } }
+  if (ui.cMenu && !foco) { const b = document.getElementById("cbusca"); if (b && document.activeElement !== b) b.focus(); }
+  if (ui.aba === "cron" && ui.irHoje) { const sc = document.querySelector("[data-keep=cron]"); if (sc) { sc.scrollLeft = Math.max(0, +sc.dataset.hoje - (sc.clientWidth - 260) * .3); } ui.irHoje = false; }
+  animar = false;
+}
+
+// ----------------------------------------------------------------------- bolhas de gerentes (visão geral e cronograma)
+function bolhasGer(C, mini) {
+  const stats = nome => C.geral.filter(p => p.resp === nome).reduce((g, p) => { g.total++; g[p.situacao]++; return g; }, {nome, total: 0, ok: 0, warn: 0, late: 0, none: 0});
+  const SG = C.todosGer.map(stats).sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt"));
+  const piorG = g => g.late ? "var(--la)" : g.warn ? "var(--wa)" : g.none === g.total ? "var(--no)" : "var(--ok)";
+  const cls = mini ? "bub mi" : "bub";
+  return `<div role="group" aria-label="Escolher gerentes" style="display:flex;flex-wrap:wrap;gap:${mini ? "10px 6px" : "14px 8px"};padding:${mini ? "6px 2px 0" : "6px 2px 0"};align-items:center">
+      <button type="button" class="${cls}" data-act="limpager" aria-pressed="${!ui.gers.length}" aria-label="Todos os gerentes" data-tip="Todos os gerentes\n${C.geral.length} projetos"><span class="c" style="background:var(--line2);color:var(--title);font-size:${mini ? 9 : 12}px">Todos<span class="b">${C.geral.length}</span></span><span class="nm">Todos</span></button>
+      ${SG.map(g => { const on = ui.gers.includes(g.nome); return `<button type="button" class="${cls}" data-act="ger" data-v="${esc(g.nome)}" aria-pressed="${on}" aria-label="${esc(g.nome)}" data-tip="${esc(g.nome)}\n${pl(g.total, "projeto")}${g.late ? `\n${g.late} atrasado(s)` : ""}${g.warn ? `\n${g.warn} passou do interno` : ""}${g.none ? `\n${g.none} sem prazo` : ""}" style="opacity:${ui.gers.length && !on ? .45 : 1}">
+        <span class="c" style="background:${cor(g.nome)}">${esc(ini(g.nome))}<span class="b">${g.total}</span><span class="x" style="background:${piorG(g)}"></span></span><span class="nm">${esc(g.nome.split(" ")[0])}</span></button>`; }).join("")}
+    </div>`;
+}
+
+// ----------------------------------------------------------------------- cronograma
+function telaCron(C) {
+  const fase = ui.faseCron;
+  const L = C.P.filter(p => !fase || p.fase === fase);
+  const ppd = {semana: 26, mes: 7, tri: 2.6}[ui.zoom];
+  const ds = L.flatMap(p => [p.inicio, p.interno, p.oficial]).filter(Boolean).map(D);
+  let a = new Date(Math.min(addD(C.hoje, -21), ...ds)); a = seg2(new Date(a.getFullYear(), a.getMonth(), 1, 12));
+  let b = new Date(Math.max(addD(C.hoje, 60), ...ds)); b = addD(new Date(b.getFullYear(), b.getMonth() + 1, 1, 12), 7);
+  const nd = dias(a, b), W = nd * ppd, X = d => dias(a, d) * ppd, LAB = 260;
+  const xh = X(C.hoje);
+  // cabeçalho: meses
+  let meses = "", sub = "", linhas = "";
+  for (let m = new Date(a.getFullYear(), a.getMonth(), 1, 12); m < b; m = new Date(m.getFullYear(), m.getMonth() + 1, 1, 12)) {
+    const x0 = Math.max(0, X(m)), x1 = Math.min(W, X(new Date(m.getFullYear(), m.getMonth() + 1, 1, 12)));
+    if (x1 <= x0) continue;
+    const nome = ui.zoom === "tri" ? MESES[m.getMonth()] + (m.getMonth() === 0 || x0 === 0 ? " " + String(m.getFullYear()).slice(2) : "") : MESESL[m.getMonth()] + " " + m.getFullYear();
+    meses += `<div style="position:absolute;left:${x0}px;width:${x1 - x0}px;top:0;height:22px;border-left:1px solid var(--line);padding:3px 8px;font-size:12px;font-weight:600;color:var(--title);text-transform:capitalize;overflow:hidden;white-space:nowrap">${nome}</div>`;
+    if (X(m) > 0) linhas += `<div style="position:absolute;left:${LAB + X(m)}px;top:0;bottom:0;width:1px;background:var(--line)"></div>`;
+  }
+  if (ui.zoom === "semana") {
+    for (let d = new Date(a), i = 0; d < b; d = addD(d, 1), i++) { const wd = (d.getDay() + 6) % 7, hj = iso(d) === dados.hoje;
+      sub += `<div style="position:absolute;left:${i * ppd}px;width:${ppd}px;top:22px;height:22px;text-align:center;font-size:11px;line-height:22px;${hj ? "background:var(--navy);color:#fff;border-radius:5px;font-weight:700" : wd > 4 ? "color:var(--mut2)" : "color:var(--mut)"}">${d.getDate()}</div>`; }
+  } else {
+    for (let d = new Date(a); d < b; d = addD(d, 7)) { const x = X(d);
+      sub += `<div style="position:absolute;left:${x}px;top:22px;height:22px;border-left:1px solid var(--line2);padding-left:4px;font-size:11px;line-height:22px;color:var(--mut);white-space:nowrap">${ui.zoom === "mes" ? `${pad(d.getDate())}/${pad(d.getMonth() + 1)}` : ""}</div>`; }
+  }
+  const fundo = ui.zoom === "semana" ? `background-image:repeating-linear-gradient(to right,transparent 0 ${5 * ppd}px,var(--soft) ${5 * ppd}px ${7 * ppd}px);background-position:${LAB}px 0;` : "";
+  const rows = L.map((p, i) => {
+    const s = S[p.situacao], i0 = p.inicio || p.interno || p.oficial, i1 = p.oficial || p.interno || i0;
+    let trk = "";
+    if (i0) { const x0 = X(D(i0)), x1 = X(D(i1)) + ppd, g = pct(p.feitas, p.total);
+      trk += `<button type="button" class="cr-bar grow" data-act="sel" data-v="${p.id}" data-tip="${esc(tipProj(p))}" style="left:${x0}px;width:${Math.max(x1 - x0, 6)}px;background:${s.light};animation-delay:${(Math.min(i, 25) * .03).toFixed(2)}s" aria-label="${esc(p.codigo + " " + p.nome)}"><span style="display:block;width:${g}%;height:100%;background:${s.bar}"></span></button>`;
+      if (p.oficial) trk += `<div class="cr-mk" style="left:${X(D(p.oficial)) + ppd - 1}px;top:7px;width:3px;height:24px;background:var(--navy);border-radius:2px"></div>`;
+      if (p.interno) trk += `<div class="cr-mk" style="left:${X(D(p.interno)) + ppd / 2 - 6}px;top:13px;width:12px;height:12px;transform:rotate(45deg);background:var(--navy);border:2px solid #fff"></div>`;
+    } else trk = `<div class="mut" style="position:absolute;left:${xh + 12}px;top:11px;font-size:12px">sem datas cadastradas</div>`;
+    return `<div class="cr-row ${animar ? "rise" : ""}" style="width:${LAB + W}px;${animar ? `animation-delay:${(Math.min(i, 25) * .02).toFixed(2)}s` : ""}">
+      <div class="cr-lab"><button type="button" class="lnk" data-act="sel" data-v="${p.id}" style="width:100%"><b class="ell" style="font-size:13px">${esc(p.codigo)} · ${esc(p.nome)}</b><span class="mut ell" style="font-size:11px">${esc(p.resp)} · ${esc(etapa(p))}</span></button></div>
+      <div class="cr-trk" style="width:${W}px">${trk}</div></div>`;
+  }).join("");
+  const fases = [["", "Todas", C.P.length]].concat(dados.fases.map(f => [f, f, C.P.filter(p => p.fase === f).length]));
+  return `<section class="card col fill">
+    <div class="pad" style="padding-bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px">
+      <span class="mut" style="font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase">Gerentes</span>
+      ${bolhasGer(C, true)}
+      ${ui.gers.length ? `<span class="mut" style="font-size:12px">${esc(ui.gers.map(g => g.split(" ")[0]).join(", "))}</span>` : `<span class="mut" style="font-size:12px">clique para escolher, pode marcar vários</span>`}
+    </div>
+    <div class="hdr pad" style="padding-bottom:10px">
+      <div class="seg" role="group" aria-label="Fase">${fases.map(([k, l, n]) => `<button type="button" data-act="fasecron" data-v="${esc(k)}" aria-pressed="${fase === k}">${esc(l)} <span class="c">${n}</span></button>`).join("")}</div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+        <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12px" class="mut">
+          <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:9px;height:9px;transform:rotate(45deg);background:var(--navy)"></span>Prazo interno</span>
+          <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:3px;height:13px;background:var(--navy)"></span>Prazo oficial</span>
+          <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:2px;height:13px;background:var(--la)"></span>Hoje</span>
+          <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:16px;height:7px;border-radius:4px;background:linear-gradient(to right,var(--ok) 50%,var(--okl) 50%)"></span>Tarefas feitas</span></div>
+        <div class="seg" role="group" aria-label="Zoom">${[["semana","Semana"],["mes","Mês"],["tri","Trimestre"]].map(([k, l]) => `<button type="button" data-act="zoom" data-v="${k}" aria-pressed="${ui.zoom === k}">${l}</button>`).join("")}</div>
+        <button type="button" class="btn pri" data-act="hoje">${ico('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 16)} Ir para hoje</button>
+      </div>
+    </div>
+    <div class="scroll" data-keep="cron" data-hoje="${xh}" style="flex:1;border-top:1px solid var(--line);border-radius:0 0 14px 14px">
+      <div class="cr" style="width:${LAB + W}px;${fundo}">
+        <div class="cr-row cr-head" style="height:44px;width:${LAB + W}px"><div class="cr-lab" style="font-size:11px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.05em">${pl(L.length, "projeto")} · mais recentes primeiro</div>
+          <div class="cr-trk" style="width:${W}px">${meses}${sub}<div style="position:absolute;left:${xh + ppd / 2 - 1}px;top:22px;bottom:0;width:2px;background:var(--la)"></div></div></div>
+        ${linhas}
+        <div style="position:absolute;left:${LAB + xh + ppd / 2 - 1}px;top:44px;bottom:0;width:2px;background:var(--la);opacity:.75;z-index:1;pointer-events:none"></div>
+        ${rows || `<div class="vazio" style="position:sticky;left:0;width:min(100%,600px)">Nenhum projeto nesta fase com esses filtros.</div>`}
+      </div>
+    </div></section>`;
+}
+
+// ----------------------------------------------------------------------- visão geral
+function telaVisao(C) {
+  const T = C.todos, nOk = C.cont("ok"), nWa = C.cont("warn"), nLa = C.cont("late"), nNo = C.cont("none");
+  const janela = addD(C.hoje, dados.janela_entregas || 15);
+  const entregas = T.filter(p => p.oficial && D(p.oficial) >= C.hoje && D(p.oficial) <= janela).sort((a, b) => a.oficial.localeCompare(b.oficial));
+  const feitas = T.reduce((s, p) => s + p.feitas, 0), total = T.reduce((s, p) => s + p.total, 0), pg = pct(feitas, total);
+  const pior = T.filter(p => p.situacao === "late").sort((a, b) => b.dias - a.dias)[0];
+  const seg = (n, c, d) => n ? `<div class="grow" style="flex:${n};background:${c};animation-delay:${d}s"></div>` : "";
+  const kpis = `<section class="kpis" aria-label="Indicadores">
+    <div class="kpi rise"><div class="l">Projetos em andamento</div><div class="num">${T.length}</div>
+      <div style="display:flex;height:6px;border-radius:3px;overflow:hidden;gap:2px;background:var(--line2)" role="img" aria-label="${nOk} no prazo, ${nWa} passaram do interno, ${nLa} atrasados, ${nNo} sem prazo">${seg(nOk,"var(--ok)",0)}${seg(nWa,"var(--wa)",.1)}${seg(nLa,"var(--la)",.2)}${seg(nNo,"var(--no)",.3)}</div></div>
+    <div class="kpi rise" style="background:var(--lab);border-color:#F1C6C0;animation-delay:.06s"><div class="l" style="color:var(--laf);display:flex;align-items:center;gap:7px"><span class="dot ${nLa ? "blink" : ""}" style="background:var(--la)"></span>Atrasados no oficial</div><div class="num" style="color:var(--laf)">${nLa}</div><div class="s" style="color:var(--laf)">${pior ? `pior: ${esc(pior.codigo)} · ${pl(pior.dias, "dia")}` : "nenhum"}</div></div>
+    <div class="kpi rise" style="background:var(--wab);border-color:#F0D49C;animation-delay:.12s"><div class="l" style="color:var(--waf)">Passaram do interno</div><div class="num" style="color:var(--waf)">${nWa}</div><div class="s" style="color:var(--waf)">ainda dentro do oficial</div></div>
+    <div class="kpi rise" style="animation-delay:.18s"><div class="l">Entregas em ${dados.janela_entregas || 15} dias</div><div class="num">${entregas.length}</div><div class="s ell">${entregas.slice(0, 3).map(p => `${esc(p.codigo)} ${fmt(p.oficial)}`).join(" · ") || "nenhuma"}</div></div>
+    <div class="kpi rise" style="flex-direction:row;align-items:center;gap:12px;animation-delay:.24s">
+      <svg width="58" height="58" viewBox="0 0 60 60" role="img" aria-label="${pg}% das tarefas concluídas" style="flex:none"><circle cx="30" cy="30" r="23" fill="none" stroke="var(--line2)" stroke-width="7"/>
+      <circle class="draw" cx="30" cy="30" r="23" fill="none" stroke="var(--ac)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(144.5 * pg / 100).toFixed(1)} 400" transform="rotate(-90 30 30)"/>
+      <text x="30" y="34" text-anchor="middle" font-family="Jost,sans-serif" font-size="13" font-weight="600" fill="var(--ink)">${pg}%</text></svg>
+      <div style="display:flex;flex-direction:column;gap:3px;min-width:0"><div class="l">Tarefas concluídas</div><div style="font-weight:600">${feitas} de ${total}</div></div></div>
+  </section>`;
+
+  // rosca
+  const Cc = 339.3, n = T.length || 1; let off = 0, arcos = "";
+  [[nOk,"var(--ok)"],[nWa,"var(--wa)"],[nLa,"var(--la)"],[nNo,"var(--no)"]].forEach(([v, c], i) => { if (!v) return; const L = Cc * v / n;
+    arcos += `<circle class="draw" cx="70" cy="70" r="54" fill="none" stroke="${c}" stroke-width="18" stroke-dasharray="${Math.max(L - 2, .5).toFixed(1)} 400" stroke-dashoffset="${(-off).toFixed(1)}" style="animation-delay:${i * .2}s"/>`; off += L; });
+  const leg = (k, c, l, v) => `<button type="button" class="prow" data-act="irfiltro" data-v="${k}" style="padding:4px 6px"><span style="width:11px;height:11px;border-radius:3px;background:${c};flex:none"></span><span style="flex:1">${l}</span><b>${v}</b></button>`;
+  const carteira = `<section class="card pad col" style="gap:8px" aria-label="Situação da carteira">
+    <h2>Situação da carteira</h2>
+    <div style="display:flex;align-items:center;gap:14px">
+      <svg width="104" height="104" viewBox="0 0 140 140" role="img" aria-label="${nOk} no prazo, ${nWa} passaram do interno, ${nLa} atrasados" style="flex:none">
+        <g transform="rotate(-90 70 70)"><circle cx="70" cy="70" r="54" fill="none" stroke="var(--line2)" stroke-width="18"/>${arcos}</g>
+        <text x="70" y="74" text-anchor="middle" font-family="Jost,sans-serif" font-size="32" font-weight="600" fill="var(--title)">${T.length}</text>
+        <text x="70" y="93" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--mut)">projetos</text></svg>
+      <div style="flex:1;display:flex;flex-direction:column;gap:1px;font-size:13px;min-width:0">${leg("ok","var(--ok)","No prazo",nOk)}${leg("warn","var(--wa)","Passou do interno",nWa)}${leg("late","var(--la)","Atrasado",nLa)}${nNo ? leg("none","var(--no)","Sem prazo",nNo) : ""}</div>
+    </div></section>`;
+
+  // precisa de atenção
+  const em7 = addD(C.hoje, 7), ha7 = addD(C.hoje, -7);
+  const naJanela = d => d && D(d) >= C.hoje && D(d) <= em7;
+  const G = [
+    ["prazo7", "Prazos nos próximos 7 dias", "var(--wa)", T.filter(p => naJanela(p.interno) || naJanela(p.oficial)).sort((a, b) => (a.interno || a.oficial).localeCompare(b.interno || b.oficial)),
+      p => [naJanela(p.interno) && `interno ${fmt(p.interno)}`, naJanela(p.oficial) && `oficial ${fmt(p.oficial)}`].filter(Boolean).join(" · ")],
+    ["venc7", "Tarefas vencidas há mais de 7 dias", "var(--la)", T.filter(p => p.tarefas.some(t => !t.feita && t.prazo && D(t.prazo) < ha7)),
+      p => pl(p.tarefas.filter(t => !t.feita && t.prazo && D(t.prazo) < ha7).length, "tarefa")],
+    ["semresp", "Tarefas sem responsável", "var(--la)", T.filter(p => p.tarefas.some(t => !t.feita && t.resp.includes("Sem atribuição"))),
+      p => pl(p.tarefas.filter(t => !t.feita && t.resp.includes("Sem atribuição")).length, "tarefa")],
+    ["semprazo", "Projetos sem prazo cadastrado", "var(--no)", T.filter(p => !p.interno || !p.oficial),
+      p => !p.interno && !p.oficial ? "sem os dois prazos" : !p.interno ? "sem prazo interno" : "sem prazo oficial"],
+    ["semtar", "Projetos sem tarefas", "var(--no)", T.filter(p => !p.total), () => "nenhuma tarefa no Odoo"]
+  ];
+  const atencao = `<section class="card pad col" style="gap:4px;flex:0 1 auto;max-height:46%" aria-label="Precisa de atenção">
+    <h2 style="display:flex;align-items:center;gap:8px">${ico('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>', 18)}Precisa de atenção</h2>
+    <div class="scroll" data-keep="atencao" style="flex:1;margin:0 -6px">${G.map(([k, l, c, L, det]) => `
+      <button type="button" class="grp" data-act="atencao" data-v="${k}" aria-expanded="${ui.atencao === k}"><span class="dot" style="background:${L.length ? c : "var(--line)"}"></span><span style="flex:1;font-size:13px;${L.length ? "" : "color:var(--mut)"}">${l}</span><span class="chip" style="background:${L.length ? "var(--acl)" : "var(--nob)"};color:${L.length ? "var(--title)" : "var(--mut)"}">${L.length}</span>${ico(ui.atencao === k ? '<path d="m18 15-6-6-6 6"/>' : '<path d="m6 9 6 6 6-6"/>', 14)}</button>
+      ${ui.atencao === k && L.length ? `<div style="padding:0 4px 6px 22px">${L.slice(0, 60).map(p => `<button type="button" class="prow" data-act="sel" data-v="${p.id}" style="padding:5px 6px"><span class="dot" style="background:${S[p.situacao].bar}"></span><span class="ell" style="flex:1;font-size:12px"><b>${esc(p.codigo)}</b> ${esc(p.nome)}</span><span class="mut" style="font-size:11px;white-space:nowrap">${esc(det(p))}</span></button>`).join("")}${L.length > 60 ? `<div class="mut" style="font-size:12px;padding:4px 6px">+ ${L.length - 60} projetos</div>` : ""}</div>` : ""}`).join("")}
+    </div></section>`;
+
+  // gerentes
+  const porFase = dados.fases.map(f => [f, T.filter(p => p.fase === f)]);
+  const maxF = Math.max(1, ...porFase.map(x => x[1].length));
+  const gerentes = `<section class="card pad col" style="gap:10px;flex:0 0 auto" aria-label="Projetos por gerente">
+    <div><h2>Projetos por gerente</h2><div class="mut" style="font-size:12px">${pl(C.geral.length, "projeto")} · ${pl(C.todosGer.length, "gerente")} · clique para escolher (pode marcar vários)</div></div>
+    ${bolhasGer(C, false)}
+    <div class="col" style="gap:5px;border-top:1px solid var(--line2);padding-top:10px">
+      <div class="hdr"><b style="font-size:13px">Por fase</b><span class="mut" style="font-size:12px">${pl(T.length, "projeto")}</span></div>
+      ${porFase.map(([f, L], i) => { const sit = k => L.filter(p => p.situacao === k).length;
+        return `<button type="button" class="prow" data-act="vercron" data-v="${esc(f)}" style="display:grid;grid-template-columns:96px 1fr 34px;gap:10px;padding:4px 6px" data-tip="${esc(f)}: ${pl(L.length, "projeto")}\n${sit("ok")} no prazo · ${sit("warn")} passou do interno · ${sit("late")} atrasado(s)${sit("none") ? ` · ${sit("none")} sem prazo` : ""}\nClique para ver no cronograma">
+        <span style="font-size:12px">${esc(f)}</span>
+        <div style="height:10px;border-radius:5px;background:var(--line2)"><div class="grow" style="width:${(L.length / maxF * 100).toFixed(1)}%;height:10px;border-radius:5px;display:flex;gap:2px;overflow:hidden;animation-delay:${(i * .06).toFixed(2)}s">
+          ${[["ok","var(--ok)"],["warn","var(--wa)"],["late","var(--la)"],["none","var(--no)"]].map(([k, c]) => sit(k) ? `<div style="flex:${sit(k)};background:${c}"></div>` : "").join("")}</div></div>
+        <b style="text-align:right;font-size:13px">${L.length}</b></button>`; }).join("")}
+    </div></section>`;
+
+  // próximas entregas (45 dias), em linha do tempo
+  const lim45 = addD(C.hoje, 45);
+  const marcos = [];
+  T.forEach(p => { [["interno", p.interno], ["oficial", p.oficial]].forEach(([k, d]) => { if (d && D(d) >= addD(C.hoje, -7) && D(d) <= lim45) marcos.push({p, k, d}); }); });
+  marcos.sort((a, b) => a.d.localeCompare(b.d));
+  const semanasM = Array.from({length: 7}, (_, i) => addD(seg2(C.hoje), i * 7));
+  const porSem = semanasM.map(w => marcos.filter(m => D(m.d) >= w && D(m.d) < addD(w, 7)));
+  const maxS = Math.max(1, ...porSem.map(x => x.length));
+  const entregasCard = `<section class="card pad col" style="flex:1;gap:8px;min-height:0" aria-label="Próximos prazos">
+    <div class="hdr"><h2>Próximos prazos</h2><span class="mut" style="font-size:12px">${pl(marcos.length, "marco")} · 6 semanas</span></div>
+    <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:74px" role="img" aria-label="Prazos por semana">
+      ${porSem.map((L, i) => { const ofi = L.filter(m => m.k === "oficial").length, int = L.length - ofi; const w = semanasM[i];
+        return `<div style="display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end" data-tip="Semana de ${fmt(iso(w))}\n${ofi} prazo(s) oficial · ${int} interno(s)">
+          <b style="font-size:11px">${L.length || ""}</b>
+          <div style="width:100%;display:flex;flex-direction:column;border-radius:5px 5px 0 0;overflow:hidden;height:${(L.length / maxS * 46).toFixed(0)}px;min-height:${L.length ? 4 : 0}px">
+            <div style="flex:${ofi};background:var(--la)"></div><div style="flex:${int};background:var(--wa)"></div></div>
+          <span class="mut" style="font-size:10px;white-space:nowrap">${i === 0 ? "esta" : fmt(iso(w))}</span></div>`; }).join("")}
+    </div>
+    <div style="display:flex;gap:12px;font-size:11px" class="mut"><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--la)"></i> oficial</span><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--wa)"></i> interno</span></div>
+    <div class="scroll" style="flex:1;margin:0 -6px;border-top:1px solid var(--line2);padding-top:4px">
+      ${marcos.length ? marcos.map(m => { const n = dias(C.hoje, D(m.d)); return `<button type="button" class="prow" data-act="sel" data-v="${m.p.id}" style="padding:5px 6px">
+        <span class="chip" style="background:${m.k === "oficial" ? "var(--lab)" : "var(--wab)"};color:${m.k === "oficial" ? "var(--laf)" : "var(--waf)"};min-width:52px;justify-content:center">${fmt(m.d)}</span>
+        <span class="ell" style="flex:1;font-size:12px"><b>${esc(m.p.codigo)}</b> ${esc(m.p.nome)}</span>
+        <span class="mut" style="font-size:11px;white-space:nowrap">${m.k} · ${n < 0 ? `${-n}d atrás` : n === 0 ? "hoje" : `em ${n}d`}</span></button>`; }).join("") : `<div class="vazio">Nenhum prazo nas próximas semanas.</div>`}
+    </div></section>`;
+
+  // carga da equipe nas próximas 2 semanas
+  const lim14 = addD(C.hoje, 14), carga = {};
+  T.forEach(p => p.tarefas.forEach(t => { if (t.feita) return; const venc = t.prazo && D(t.prazo) < C.hoje, prox = t.prazo && D(t.prazo) >= C.hoje && D(t.prazo) <= lim14;
+    if (!venc && !prox) return; t.resp.forEach(r => { const c = carga[r] = carga[r] || {v: 0, p: 0}; if (venc) c.v++; else c.p++; }); }));
+  const CL = Object.entries(carga).sort((a, b) => (b[1].v + b[1].p) - (a[1].v + a[1].p));
+  const maxC = Math.max(1, ...CL.map(([, c]) => c.v + c.p));
+  const cargaCard = `<section class="card pad col" style="flex:1;gap:8px;min-height:0" aria-label="Carga da equipe">
+    <div class="hdr"><h2>Carga da equipe</h2><span class="mut" style="font-size:12px">tarefas vencidas e dos próximos 14 dias</span></div>
+    <div class="scroll" style="flex:1;margin:0 -6px">${CL.length ? CL.map(([r, c]) => `<button type="button" class="prow" data-act="pessoa" data-v="${esc(r)}" style="display:grid;grid-template-columns:24px minmax(0,110px) 1fr 30px;gap:8px;padding:4px 6px">
+      ${av(r, 22)}<span class="ell" style="font-size:12px">${esc(r)}</span>
+      <div style="height:12px;border-radius:6px;background:var(--line2);display:flex;overflow:hidden"><div class="grow" style="width:${(c.v / maxC * 100).toFixed(1)}%;background:var(--la)"></div><div class="grow" style="width:${(c.p / maxC * 100).toFixed(1)}%;background:var(--ac);animation-delay:.1s"></div></div>
+      <b style="font-size:12px;text-align:right">${c.v + c.p}</b></button>`).join("") : `<div class="vazio">Ninguém com tarefas nesse período.</div>`}</div>
+    <div style="display:flex;gap:12px;font-size:11px" class="mut"><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--la)"></i> vencidas</span><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--ac)"></i> próximas 2 semanas</span><span style="margin-left:auto">clique para abrir a agenda</span></div>
+  </section>`;
+
+  // lista de projetos
+  const LP = [...T].sort(recentes);
+  const nomes = ui.gers.length ? ui.gers.map(g => g.split(" ")[0]).join(", ") : "todos os gerentes";
+  const lista = `<section class="card col" aria-label="Projetos dos gerentes">
+    <div class="pad" style="padding-bottom:8px"><h2>Projetos</h2><div class="mut ell" style="font-size:12px">${esc(nomes)} · ${pl(LP.length, "projeto")} · mais recentes primeiro</div></div>
+    <div class="scroll" data-keep="listaproj" style="flex:1;padding:0 8px 8px">
+      ${LP.map(p => `<button type="button" class="prow" data-act="sel" data-v="${p.id}" data-tip="${esc(tipProj(p))}">
+        <span class="dot" style="background:${S[p.situacao].bar}" aria-label="${S[p.situacao].label}"></span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><b class="ell" style="font-size:13px">${esc(p.codigo)} · ${esc(p.nome)}</b><span class="mut ell" style="font-size:11px">${esc(p.cliente || "—")}${ui.gers.length === 1 ? "" : " · " + esc(p.resp.split(" ")[0])}</span></span>
+        <span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none"><span class="tag">${esc(p.estagio_cod || p.fase)}</span>${faseDots(p)}</span></button>`).join("") || `<div class="vazio">Nenhum projeto.</div>`}
+    </div></section>`;
+
+  return `<div class="vg">${kpis}<div class="vg3"><div class="col" style="gap:12px;min-height:0">${carteira}${atencao}${entregasCard}</div><div class="col" style="gap:12px;min-height:0">${gerentes}${cargaCard}</div>${lista}</div></div>`;
+}
+
+// ----------------------------------------------------------------------- projetos
+function telaProj(C) {
+  const termo = semAcento(ui.busca.trim());
+  const PT = C.P.filter(p => (!ui.faseTab || p.fase === ui.faseTab) && (!termo || semAcento([p.codigo, p.nome, p.cliente, p.resp, p.estagio, p.fase].join(" ")).includes(termo)));
+  const pags = Math.max(1, Math.ceil(PT.length / ui.porPagina)); ui.pagina = Math.min(Math.max(1, ui.pagina), pags);
+  const i0 = (ui.pagina - 1) * ui.porPagina, PP = PT.slice(i0, i0 + ui.porPagina);
+  const nums = []; for (let k = 1; k <= pags; k++) if (k === 1 || k === pags || Math.abs(k - ui.pagina) <= 1) nums.push(k); else if (nums[nums.length - 1] !== "…") nums.push("…");
+  const pb = (k, l, dis, cur) => `<button type="button" class="btn" ${dis ? "disabled" : `data-act="pagina" data-v="${k}"`} ${cur ? 'aria-current="page"' : ""} aria-label="${typeof l === "number" ? "Página " + l : l === "‹" ? "Anterior" : "Próxima"}" style="min-width:36px;justify-content:center;${cur ? "background:var(--navy);color:#fff;border-color:var(--title);font-weight:600" : dis ? "color:#B5BAC8;cursor:default" : ""}">${l}</button>`;
+  return `<section class="card col fill">
+    <div class="pad" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+      <label style="flex:1 1 300px;display:flex;align-items:center;gap:8px;position:relative">
+        <span style="position:absolute;left:10px;top:9px;color:var(--mut)">${ico('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', 16)}</span>
+        <input id="busca" type="search" value="${esc(ui.busca)}" aria-label="Buscar projeto" placeholder="Buscar por código, nome, cliente, gerente ou etapa" style="width:100%;padding-left:34px"></label>
+      <label class="mut" style="font-size:12px;display:flex;align-items:center;gap:6px">Fase <select id="faseTab"><option value="">Todas</option>${dados.fases.map(f => `<option ${f === ui.faseTab ? "selected" : ""}>${esc(f)}</option>`).join("")}</select></label>
+      <label class="mut" style="font-size:12px;display:flex;align-items:center;gap:6px">Por página <select id="porPagina">${[15, 30, 50, 100].map(n => `<option ${n === ui.porPagina ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+    </div>
+    <div class="scroll" data-keep="tabela" style="flex:1;border-top:1px solid var(--line)"><table class="t" style="min-width:1000px"><thead><tr>
+      <th scope="col" style="width:30%">Projeto</th><th scope="col" style="width:17%">Etapa</th><th scope="col" style="width:14%">Gerente</th>
+      <th scope="col" style="width:8%">Interno</th><th scope="col" style="width:8%">Oficial</th><th scope="col" style="width:12%">Situação</th><th scope="col" style="width:11%">Tarefas</th></tr></thead><tbody>
+      ${PP.map(p => { const s = S[p.situacao], g = pct(p.feitas, p.total);
+        return `<tr style="background:${s.row}">
+        <th scope="row" style="font-weight:400"><button type="button" class="lnk" data-act="sel" data-v="${p.id}"><b>${esc(p.codigo)} · ${esc(p.nome)}</b><span class="mut" style="font-size:12px">${esc(p.cliente)}</span></button></th>
+        <td><div style="display:flex;flex-direction:column;gap:4px"><span>${esc(etapa(p))}</span><span style="display:flex;align-items:center;gap:6px">${faseDots(p)}<span class="mut" style="font-size:11px">${esc(p.fase)}</span></span></div></td>
+        <td><div style="display:flex;align-items:center;gap:8px">${av(p.resp, 26)}<span class="ell">${esc(p.resp)}</span></div></td>
+        <td style="${p.situacao === "warn" || p.situacao === "late" ? `color:${s.fg};font-weight:600` : ""}">${fmt(p.interno)}</td>
+        <td style="${p.situacao === "late" ? `color:${s.fg};font-weight:600` : ""}">${fmt(p.oficial)}</td>
+        <td><span class="chip" style="background:${s.bg};color:${s.fg}"><span class="dot" style="width:6px;height:6px;background:${s.bar}"></span>${s.label}${p.dias ? ` · ${p.dias}d` : ""}</span></td>
+        <td><div style="display:flex;flex-direction:column;gap:5px"><span style="font-size:12px">${p.feitas} de ${p.total} · ${g}%</span><div class="bar"><div style="width:${g}%"></div></div></div></td></tr>`; }).join("") || `<tr><td colspan="7"><div class="vazio">Nenhum projeto encontrado.</div></td></tr>`}
+    </tbody></table></div>
+    <div class="hdr" style="padding:10px 16px;border-top:1px solid var(--line)">
+      <span class="mut" style="font-size:12px">${PT.length ? `Mostrando ${i0 + 1}–${i0 + PP.length} de ${pl(PT.length, "projeto")} · mais recentes primeiro` : "0 projetos"}</span>
+      <nav aria-label="Paginação" style="display:flex;gap:5px;flex-wrap:wrap">${pb(ui.pagina - 1, "‹", ui.pagina === 1)}${nums.map(k => k === "…" ? `<span class="mut" style="align-self:center;padding:0 4px">…</span>` : pb(k, k, false, k === ui.pagina)).join("")}${pb(ui.pagina + 1, "›", ui.pagina === pags)}</nav>
+    </div></section>`;
+}
+
+// ----------------------------------------------------------------------- equipe
+const RAMPA = [[0,"var(--soft)","var(--mut2)"],[1,"var(--h1)","var(--hf1)"],[3,"var(--h2)","var(--hf1)"],[6,"var(--h3)","var(--hf3)"],[10,"var(--h4)","var(--hf4)"],[15,"var(--h5)","var(--hf5)"]];
+const rampa = n => { let r = RAMPA[0]; for (const x of RAMPA) if (n >= x[0]) r = x; return r; };
+function telaEquipe(C) {
+  if (ui.pessoa) return telaAgenda(C);
+  const w0 = seg2(C.hoje), NW = 8;
+  const P = {};
+  for (const t of C.tarefas) for (const r of t.resp) {
+    const u = P[r] || (P[r] = {nome: r, venc: 0, sem: 0, w: Array(NW).fill(0), depois: 0, total: 0, projs: new Set()});
+    u.total++; u.projs.add(t.proj.id);
+    if (!t.prazo) u.sem++; else { const d = D(t.prazo); if (d < C.hoje) u.venc++; else { const k = Math.floor(dias(w0, d) / 7); if (k < NW) u.w[k]++; else u.depois++; } }
+  }
+  const L = Object.values(P).sort((a, b) => (a.nome === "Sem atribuição") - (b.nome === "Sem atribuição") || b.venc - a.venc || b.total - a.total);
+  const cab = Array.from({length: NW}, (_, k) => { const d = addD(w0, k * 7); return [k === 0 ? "Esta semana" : k === 1 ? "Próxima" : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`, d]; });
+  const cel = (u, n, rot, ref, venc) => { const [_, bg, fg] = venc ? (n ? [0, n >= 6 ? "var(--v3)" : n >= 3 ? "var(--v2)" : "var(--v1)", n >= 6 ? "var(--vf3)" : "var(--vf1)"] : RAMPA[0]) : rampa(n);
+    return `<td class="c" style="background:${bg};color:${fg}" data-act="pessoa" data-v="${esc(u.nome)}" data-ref="${ref || ""}" data-tip="${esc(u.nome)}\n${rot}: ${pl(n, "tarefa aberta", "tarefas abertas")}\nClique para abrir a agenda">${n || "·"}</td>`; };
+  return `<section class="card col fill">
+    <div class="hdr pad"><div><h2>Carga da equipe</h2><div class="mut" style="font-size:12px">tarefas abertas por semana do prazo · ${pl(L.length, "pessoa")} · clique numa pessoa ou célula para abrir a agenda</div></div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:11px" class="mut" aria-label="Escala">Menos ${RAMPA.map(r => `<span style="width:22px;height:14px;border-radius:3px;background:${r[1]};border:1px solid var(--line)" title="${r[0]}+"></span>`).join("")} Mais</div></div>
+    <div class="scroll" data-keep="heat" style="flex:1;border-top:1px solid var(--line)">
+      <table class="t hm" style="min-width:${300 + (NW + 3) * 60}px"><thead><tr>
+        <th scope="col" style="width:230px">Pessoa</th><th scope="col" style="text-align:center;color:var(--laf)">Vencidas</th>
+        ${cab.map(([l]) => `<th scope="col" style="text-align:center">${l}</th>`).join("")}<th scope="col" style="text-align:center">Depois</th><th scope="col" style="text-align:center">Sem prazo</th><th scope="col" style="text-align:center">Total</th></tr></thead><tbody>
+      ${L.map(u => `<tr><th scope="row" style="font-weight:500;padding:4px 12px"><button type="button" class="prow" data-act="pessoa" data-v="${esc(u.nome)}" style="padding:4px 2px">${av(u.nome, 28)}<span style="display:flex;flex-direction:column;min-width:0"><b class="ell" style="font-size:13px">${esc(u.nome)}</b><span class="mut" style="font-size:11px">${pl(u.projs.size, "projeto")}</span></span></button></th>
+        ${cel(u, u.venc, "Vencidas", "", true)}${u.w.map((n, k) => cel(u, n, cab[k][0], iso(cab[k][1]))).join("")}${cel(u, u.depois, "Depois de 8 semanas", "")}
+        <td class="c" style="background:var(--card);color:var(--mut)" data-act="pessoa" data-v="${esc(u.nome)}">${u.sem || "·"}</td>
+        <td class="c" style="background:var(--card);font-size:13px" data-act="pessoa" data-v="${esc(u.nome)}">${u.total}</td></tr>`).join("") || `<tr><td colspan="${NW + 5}"><div class="vazio">Nenhuma tarefa aberta.</div></td></tr>`}
+      </tbody></table></div></section>`;
+}
+// visão de tarefas por semana / mês (usada na agenda da pessoa e no calendário)
+function vistaTarefas(C, T, modo, ref, diaAct, comResp) {
+  const porDia = {}; for (const t of T) if (t.prazo) (porDia[t.prazo] = porDia[t.prazo] || []).push(t);
+  for (const k in porDia) porDia[k].sort((a, b) => a.feita - b.feita || String(a.proj.codigo).localeCompare(String(b.proj.codigo)));
+  const vencida = t => !t.feita && !!t.prazo && D(t.prazo) < C.hoje;
+  const dica = t => `${t.nome}\n${t.proj.codigo} · ${t.proj.nome}\nPrazo ${fmt(t.prazo)}${vencida(t) ? " (vencida)" : t.feita ? " (concluída)" : ""}\nResponsável: ${t.resp.join(", ")}\nEtapa: ${t.etapa || "—"}`;
+  const tk = (t, comPrazo) => { const v = vencida(t);
+    return `<button type="button" class="tk" data-act="${MESA ? "tarefa" : "sel"}" data-v="${MESA ? t.id : t.proj.id}"${MESA && !t.feita ? ` draggable="true" data-arrasta="${t.id}"` : ""} style="border-left-color:${cor(t.proj.codigo)};${v ? "background:var(--lab);" : ""}${t.feita ? "opacity:.6;" : ""}" data-tip="${esc(dica(t))}">
+      <b style="font-size:12px;line-height:1.3;${t.feita ? "text-decoration:line-through" : ""}">${esc(t.nome)}</b>${comPrazo && t.prazo ? `<span class="mut" style="font-size:11px">prazo ${fmt(t.prazo)}</span>` : ""}
+      <span class="mut ell" style="font-size:11px">${esc(t.proj.codigo)} · ${esc(t.proj.nome)}</span>
+      ${comResp || v || t.feita ? `<span style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">${comResp ? t.resp.map(r => av(r, 18)).join("") : ""}${v ? `<span style="color:var(--laf);font-size:11px;font-weight:600;margin-left:auto">Vencida</span>` : t.feita ? `<span style="color:var(--okf);font-size:11px;font-weight:600;margin-left:auto">Concluída</span>` : ""}</span>` : ""}</button>`; };
+  let corpo, titulo;
+  if (modo === "semana") {
+    const w = seg2(ref); titulo = `${fmt(iso(w))} a ${fmt(iso(addD(w, 6)))}`;
+    const larg = Array.from({length: 7}, (_, k) => k > 4 && !(porDia[iso(addD(w, k))] || []).length ? "minmax(0,.45fr)" : "minmax(0,1fr)").join(" ");
+    corpo = `<div class="ag-grid" style="grid-template-columns:${larg};height:100%">${Array.from({length: 7}, (_, k) => { const d = addD(w, k), ts = porDia[iso(d)] || [], hj = iso(d) === dados.hoje;
+      return `<div class="ag-col ${hj ? "hoje" : ""} ${k > 4 ? "fds" : ""}"${MESA ? ` data-soltar="${iso(d)}"` : ""}><div style="padding:8px 10px;border-bottom:1px solid var(--line2);display:flex;justify-content:space-between;align-items:baseline;gap:6px"><b style="font-family:Jost,Inter,sans-serif;font-size:14px;color:var(--title);white-space:nowrap">${DIAS[k]} ${d.getDate()}</b><span style="display:flex;align-items:center;gap:6px"><span class="mut" style="font-size:11px;white-space:nowrap">${ts.length ? pl(ts.length, "tarefa") : ""}</span>${MESA ? `<button type="button" class="maisdia" data-act="novadia" data-v="${iso(d)}" title="Nova tarefa em ${fmt(iso(d))}" aria-label="Nova tarefa em ${fmt(iso(d))}">+</button>` : ""}</span></div>
+        <div class="scroll" data-keep="dia${k}" style="flex:1;padding:8px;display:flex;flex-direction:column;gap:6px">${ts.map(t => tk(t)).join("") || `<span class="mut" style="font-size:11px;text-align:center;padding-top:10px">—</span>`}</div></div>`; }).join("")}</div>`;
+  } else {
+    const m0 = new Date(ref.getFullYear(), ref.getMonth(), 1, 12), g0 = seg2(m0); titulo = `${MESESL[m0.getMonth()]} ${m0.getFullYear()}`;
+    corpo = `<div style="display:flex;flex-direction:column;height:100%;gap:6px"><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">${DIAS.map(d => `<div class="mut" style="font-size:11px;font-weight:600;text-transform:uppercase;padding-left:4px">${d}</div>`).join("")}</div>
+      <div style="flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:6px;min-height:0">${Array.from({length: 42}, (_, k) => { const d = addD(g0, k), ts = porDia[iso(d)] || [], fora = d.getMonth() !== m0.getMonth(), hj = iso(d) === dados.hoje;
+        const nv = ts.filter(vencida).length;
+        return `<div class="mcell ${fora ? "fora" : ""} ${hj ? "hoje" : ""}"${MESA ? ` data-soltar="${iso(d)}"` : ""}><div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:11px"><b style="display:flex;align-items:center;gap:4px">${d.getDate()}${MESA ? `<button type="button" class="maisdia" data-act="novadia" data-v="${iso(d)}" title="Nova tarefa em ${fmt(iso(d))}" aria-label="Nova tarefa em ${fmt(iso(d))}">+</button>` : ""}</b>${ts.length ? `<button type="button" data-act="${diaAct}" data-v="${iso(d)}" style="border:0;background:none;padding:0;cursor:pointer;font-size:11px;color:${nv ? "var(--laf)" : "var(--mut)"};font-weight:600" data-tip="${pl(ts.length, "tarefa")}${nv ? ` · ${nv} vencida(s)` : ""}\nClique para ver a semana">${ts.length}</button>` : ""}</div>
+          ${ts.slice(0, 3).map(t => `<button type="button" class="mchip" data-act="${MESA ? 'tarefa' : 'sel'}" data-v="${MESA ? t.id : t.proj.id}"${MESA && !t.feita ? ` draggable="true" data-arrasta="${t.id}"` : ""} style="background:${vencida(t) ? "#FBE7E4" : t.feita ? "var(--okb)" : "var(--soft)"};border-left:3px solid ${cor(t.proj.codigo)};${t.feita ? "text-decoration:line-through;opacity:.7" : ""}" data-tip="${esc(dica(t))}">${comResp ? `<b>${esc(ini(t.resp[0]))}</b> ` : ""}${esc(t.proj.codigo)} ${esc(t.nome)}</button>`).join("")}
+          ${ts.length > 3 ? `<button type="button" class="mchip" data-act="${diaAct}" data-v="${iso(d)}" style="background:none;color:var(--ac);font-weight:600">+${ts.length - 3} mais</button>` : ""}</div>`; }).join("")}</div></div>`;
+  }
+  const venc = T.filter(vencida).sort((a, b) => a.prazo.localeCompare(b.prazo)), sem = T.filter(t => !t.prazo && !t.feita);
+  const lista = (tit, L, c, k) => `<div class="col" style="min-height:0;flex:1"><div style="display:flex;justify-content:space-between;align-items:center;padding:4px 2px 6px"><b style="font-size:12px;color:${c};letter-spacing:.06em;text-transform:uppercase">${tit}</b><span class="chip" style="background:var(--nob)">${L.length}</span></div>
+    <div class="scroll" data-keep="${k}" style="flex:1;display:flex;flex-direction:column;gap:6px">${L.slice(0, 150).map(t => tk(t, true)).join("") || `<span class="mut" style="font-size:12px">nenhuma</span>`}${L.length > 150 ? `<span class="mut" style="font-size:12px">+ ${L.length - 150}</span>` : ""}</div></div>`;
+  return {titulo, corpo, venc, sem, lado: `<div class="col" style="gap:12px;min-height:0">${lista("Vencidas", venc, "var(--laf)", "lvenc")}${lista("Sem prazo", sem, "var(--mut)", "lsem")}</div>`};
+}
+const navPeriodo = (act, modo, ref, titulo) => `<div class="seg" role="group" aria-label="Visualização">${[["semana","Semana"],["mes","Mês"]].map(([k, l]) => `<button type="button" data-act="${act}modo" data-v="${k}" aria-pressed="${modo === k}">${l}</button>`).join("")}</div>
+  <button type="button" class="btn" data-act="${act}nav" data-v="-1" aria-label="Anterior">‹</button><button type="button" class="btn" data-act="${act}nav" data-v="0">Hoje</button><button type="button" class="btn" data-act="${act}nav" data-v="1" aria-label="Próximo">›</button>
+  <b style="font-family:Jost,Inter,sans-serif;font-size:16px;color:var(--title);min-width:150px;text-align:center;letter-spacing:.04em">${titulo}</b>`;
+
+function telaAgenda(C) {
+  const nome = ui.pessoa;
+  const minhas = C.tarefas.filter(t => t.resp.includes(nome));
+  const projs = [...new Map(minhas.map(t => [t.proj.id, t.proj])).values()].sort(recentes);
+  ui.aProjs = ui.aProjs.filter(id => projs.some(p => p.id === id));
+  const T = minhas.filter(t => !ui.aProjs.length || ui.aProjs.includes(t.proj.id));
+  const V = vistaTarefas(C, T, ui.aModo, D(ui.aRef) || C.hoje, "adia", false);
+  return `<section class="card col fill">
+    <div class="pad" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;border-bottom:1px solid var(--line)">
+      <button type="button" class="btn" data-act="voltar">${ico('<path d="m15 18-6-6 6-6"/>', 16)} Equipe</button>
+      ${av(nome, 36)}<div style="display:flex;flex-direction:column"><h2>${esc(nome)}</h2><span class="mut" style="font-size:12px">${pl(T.length, "tarefa aberta", "tarefas abertas")} · ${V.venc.length} vencidas · ${pl(projs.length, "projeto")}</span></div>
+      <div style="margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px">${MESA ? `<button type="button" class="btn" data-act="novatarefa" data-pessoa="${esc(nome)}" style="background:var(--ac);color:#fff;border-color:var(--ac)">+ Tarefa para ${esc(nome.split(" ")[0])}</button>` : ""}${navPeriodo("a", ui.aModo, D(ui.aRef) || C.hoje, V.titulo)}</div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line2);max-height:96px;overflow:auto">
+      <span class="mut" style="font-size:12px;margin-right:4px">Projetos</span>
+      <button type="button" class="chip" data-act="aproj" data-v="" style="border:1px solid ${!ui.aProjs.length ? "var(--navy)" : "var(--line)"};background:${!ui.aProjs.length ? "var(--navy)" : "#fff"};color:${!ui.aProjs.length ? "#fff" : "var(--ink)"};cursor:pointer;min-height:28px">Todos ${projs.length}</button>
+      ${projs.map(p => { const on = ui.aProjs.includes(p.id), n = minhas.filter(t => t.proj.id === p.id).length;
+        return `<button type="button" class="chip" data-act="aproj" data-v="${p.id}" aria-pressed="${on}" data-tip="${esc(p.codigo + " · " + p.nome)}\n${pl(n, "tarefa")}" style="border:1px solid ${on ? cor(p.codigo) : "var(--line)"};background:${on ? cor(p.codigo) : "#fff"};color:${on ? "#fff" : "var(--ink)"};cursor:pointer;min-height:28px;font-weight:500"><span class="dot" style="background:${on ? "#fff" : cor(p.codigo)}"></span>${esc(p.codigo)} <span style="opacity:.7">${n}</span></button>`; }).join("")}
+    </div>
+    <div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px;padding:12px 16px;min-height:0">
+      <div style="min-height:0">${V.corpo}</div>${V.lado}
+    </div></section>`;
+}
+
+// ----------------------------------------------------------------------- calendário de tarefas
+function telaCal(C) {
+  const base = C.P.flatMap(p => p.tarefas.filter(t => ui.cFeitas || !t.feita).map(t => Object.assign({}, t, {proj: p})));
+  const pessoas = [...new Set(base.flatMap(t => t.resp))].sort((a, b) => (a === "Sem atribuição") - (b === "Sem atribuição") || a.localeCompare(b, "pt"));
+  ui.cPess = ui.cPess.filter(n => pessoas.includes(n));
+  const porPessoa = n => base.filter(t => t.resp.includes(n)).length;
+  const daPessoa = base.filter(t => !ui.cPess.length || t.resp.some(r => ui.cPess.includes(r)));
+  const projs = [...new Map(daPessoa.map(t => [t.proj.id, t.proj])).values()].sort(recentes);
+  const projsSel = ui.cProjs.map(id => C.P.find(p => p.id === id)).filter(Boolean);
+  const T = daPessoa.filter(t => !ui.cProjs.length || ui.cProjs.includes(t.proj.id));
+  const V = vistaTarefas(C, T, ui.cModo, D(ui.cRef) || C.hoje, "cdia", true);
+  const termo = semAcento(ui.cBusca.trim());
+  const opcoes = projs.filter(p => !termo || semAcento(p.codigo + " " + p.nome + " " + p.cliente).includes(termo));
+  const chipP = (on, c) => `border:1px solid ${on ? c : "var(--line)"};background:${on ? c : "var(--card)"};color:${on ? "#fff" : "var(--ink)"};cursor:pointer;min-height:30px;font-weight:500`;
+  return `<section class="card col fill">
+    <div class="pad" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;border-bottom:1px solid var(--line)">
+      <div style="display:flex;flex-direction:column"><h2>Tarefas</h2><span class="mut" style="font-size:12px">${pl(T.filter(t => !t.feita).length, "tarefa aberta", "tarefas abertas")} · ${V.venc.length} vencidas${ui.cFeitas ? ` · ${T.filter(t => t.feita).length} concluídas` : ""} · pelo prazo de cada tarefa</span></div>
+      <button type="button" class="btn" data-act="cfeitas" aria-pressed="${ui.cFeitas}" style="${ui.cFeitas ? "border-color:var(--title);color:var(--title);font-weight:600" : ""}">${ico(ui.cFeitas ? '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>' : '<rect x="3" y="3" width="18" height="18" rx="3"/>', 16)} Mostrar concluídas</button>
+      <div style="margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px">${navPeriodo("c", ui.cModo, D(ui.cRef) || C.hoje, V.titulo)}</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line2)">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-height:70px;overflow:auto">
+        <span class="mut" style="font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;width:124px;flex:none">Colaboradores</span>
+        <button type="button" class="chip" data-act="cpess" data-v="" style="${chipP(!ui.cPess.length, "var(--navy)")}">Todos ${pessoas.length}</button>
+        ${pessoas.map(n => { const on = ui.cPess.includes(n); return `<button type="button" class="chip" data-act="cpess" data-v="${esc(n)}" aria-pressed="${on}" data-tip="${esc(n)}\n${pl(porPessoa(n), "tarefa")}" style="${chipP(on, "var(--navy)")};padding:2px 10px 2px 3px">${av(n, 22)}${esc(n.split(" ")[0])} <span style="opacity:.65">${porPessoa(n)}</span></button>`; }).join("")}
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+        <span class="mut" style="font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;width:124px;flex:none">Projetos</span>
+        <div id="cmenu" style="position:relative">
+          <button type="button" class="btn" data-act="cmenu" aria-expanded="${ui.cMenu}">${ico('<path d="M12 5v14M5 12h14"/>', 14)} ${ui.cProjs.length ? "Escolher mais" : "Escolher projetos"}</button>
+          ${ui.cMenu ? `<div style="position:absolute;left:0;top:calc(100% + 6px);z-index:30;width:380px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(10,19,56,.18);padding:8px;display:flex;flex-direction:column;gap:6px">
+            <input id="cbusca" type="search" value="${esc(ui.cBusca)}" placeholder="Buscar projeto por código, nome ou cliente" aria-label="Buscar projeto" style="width:100%">
+            <div class="scroll" data-keep="cmenu" style="max-height:300px;display:flex;flex-direction:column">${opcoes.slice(0, 200).map(p => { const on = ui.cProjs.includes(p.id), n = daPessoa.filter(t => t.proj.id === p.id).length;
+              return `<button type="button" class="prow" data-act="cproj" data-v="${p.id}" aria-pressed="${on}" style="padding:6px 8px;${on ? "background:var(--acl)" : ""}"><span style="width:16px;height:16px;border-radius:4px;border:2px solid ${on ? "var(--navy)" : "#C3C8D6"};background:${on ? "var(--navy)" : "#fff"};flex:none;display:flex;align-items:center;justify-content:center;color:#fff">${on ? ico('<path d="m5 12 5 5 9-10"/>', 11) : ""}</span><span class="dot" style="background:${cor(p.codigo)}"></span><span class="ell" style="flex:1;font-size:12px"><b>${esc(p.codigo)}</b> ${esc(p.nome)}</span><span class="mut" style="font-size:11px">${n}</span></button>`; }).join("") || `<div class="vazio">Nenhum projeto.</div>`}${opcoes.length > 200 ? `<div class="mut" style="font-size:12px;padding:6px">Mostrando 200 de ${opcoes.length}. Refine a busca.</div>` : ""}</div>
+            <div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line2);padding-top:6px"><button type="button" class="btn" data-act="cproj" data-v="">Limpar</button><button type="button" class="btn pri" data-act="cmenu">Pronto</button></div>
+          </div>` : ""}
+        </div>
+        ${projsSel.length ? projsSel.map(p => `<button type="button" class="chip" data-act="cproj" data-v="${p.id}" aria-label="Remover ${esc(p.codigo)}" data-tip="${esc(p.codigo + " · " + p.nome)}" style="${chipP(true, cor(p.codigo))}">${esc(p.codigo)} · <span class="ell" style="max-width:160px">${esc(p.nome)}</span> ✕</button>`).join("") : `<span class="mut" style="font-size:12px">todos os projetos${ui.cPess.length ? " dos colaboradores escolhidos" : ""} (${projs.length})</span>`}
+      </div>
+    </div>
+    <div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px;padding:12px 16px;min-height:0">
+      <div style="min-height:0">${V.corpo}</div>${V.lado}
+    </div></section>`;
+}
+
+// ----------------------------------------------------------------------- histórico
+function grafLinhas(H, series, alt) {
+  const Wd = 560, Hd = 230, ml = 30, mr = 104, mt = 14, mb = 26, pw = Wd - ml - mr, ph = Hd - mt - mb;
+  const max = Math.max(1, ...series.flatMap(s => H.map(h => h[s.k] || 0)));
+  const passo = max <= 5 ? 1 : max <= 12 ? 2 : max <= 30 ? 5 : max <= 60 ? 10 : max <= 150 ? 25 : Math.ceil(max / 5 / 50) * 50;
+  const top = Math.ceil(max / passo) * passo, n = H.length;
+  const x = i => ml + (n === 1 ? pw / 2 : i / (n - 1) * pw), y = v => mt + ph - v / top * ph;
+  let g = "";
+  for (let v = 0; v <= top; v += passo) g += `<line x1="${ml}" x2="${ml + pw}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line2)"/><text x="${ml - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--mut)">${v}</text>`;
+  const marcas = []; let ultMes = -1; H.forEach((h, i) => { const d = D(h.data); if (d.getMonth() !== ultMes) { marcas.push(i); ultMes = d.getMonth(); } });
+  marcas.forEach(i => { const d = D(H[i].data); g += `<text x="${x(i)}" y="${Hd - 8}" text-anchor="${i === 0 ? "start" : "middle"}" font-size="11" fill="var(--mut)">${MESES[d.getMonth()]}${d.getMonth() === 0 ? " " + String(d.getFullYear()).slice(2) : ""}</text>`; });
+  const ys = series.map(s => y(H[n - 1][s.k] || 0)); const ord = ys.map((v, i) => i).sort((a, b) => ys[a] - ys[b]); const ly = [...ys];
+  ord.forEach((k, j) => { if (j && ly[k] - ly[ord[j - 1]] < 14) ly[k] = ly[ord[j - 1]] + 14; });
+  const linhas = series.map((s, si) => `<path d="${H.map((h, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(h[s.k] || 0).toFixed(1)}`).join("")}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${x(n - 1)}" cy="${y(H[n - 1][s.k] || 0)}" r="4" fill="${s.c}" stroke="#fff" stroke-width="2"/><text x="${x(n - 1) + 9}" y="${ly[si] + 4}" font-size="12" fill="var(--ink)" font-weight="600">${H[n - 1][s.k] || 0} ${s.l}</text>`).join("");
+  const bw = pw / Math.max(1, n - 1);
+  const hov = H.map((h, i) => `<g class="hb" data-tip="${fmt(h.data)}\n${series.map(s => `${s.l}: ${h[s.k] || 0}`).join("\n")}"><rect x="${(x(i) - bw / 2).toFixed(1)}" y="${mt}" width="${Math.max(bw, 4).toFixed(1)}" height="${ph}" fill="transparent"/><line class="ch" x1="${x(i)}" x2="${x(i)}" y1="${mt}" y2="${mt + ph}" stroke="var(--title)" stroke-dasharray="3 3"/></g>`).join("");
+  return `<svg viewBox="0 0 ${Wd} ${Hd}" width="100%" role="img" aria-label="${esc(alt)}" style="display:block;max-height:100%">${g}${linhas}${hov}</svg>`;
+}
+function telaHist(C) {
+  if (!hist || hist.length < 2) return `<section class="card pad fill col" style="justify-content:center;align-items:center;gap:10px;text-align:center">
+    ${ico('<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>', 40)}<h2>O histórico começou a ser gravado hoje</h2>
+    <p class="mut" style="max-width:520px;margin:0">O programa tira uma "foto" da carteira por dia enquanto estiver aberto. Em alguns dias aparecem aqui os gráficos de atrasos, entregas por mês e tarefas vencidas.</p></section>`;
+  const H = hist;
+  const meses = {}; H.forEach(h => { if (h.entregues === null || h.entregues === undefined) return; const k = h.data.slice(0, 7); meses[k] = (meses[k] || 0) + h.entregues; });
+  const MK = Object.keys(meses).sort().slice(-12), maxM = Math.max(1, ...MK.map(k => meses[k]));
+  const Wd = 560, Hd = 230, ml = 20, mb = 26, mt = 20, ph = Hd - mt - mb, bw = (Wd - ml * 2) / Math.max(MK.length, 1);
+  const barras = MK.map((k, i) => { const v = meses[k], hgt = v / maxM * ph, x0 = ml + i * bw + bw * .2, w = bw * .6, [yy, mm] = k.split("-");
+    return `<g data-tip="${MESESL[+mm - 1]} ${yy}\n${pl(v, "projeto entregue", "projetos entregues")}"><rect x="${x0}" y="${mt}" width="${w}" height="${ph}" fill="transparent"/>${v ? `<path d="M${x0},${mt + ph} V${mt + ph - hgt + 4} q0,-4 4,-4 h${w - 8} q4,0 4,4 V${mt + ph} Z" fill="var(--ac)"/>` : ""}<text x="${x0 + w / 2}" y="${mt + ph - hgt - 6}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${v}</text><text x="${x0 + w / 2}" y="${Hd - 8}" text-anchor="middle" font-size="11" fill="var(--mut)">${MESES[+mm - 1]}</text></g>`; }).join("");
+  const card = (tit, sub, svg) => `<section class="card pad col" style="gap:6px;min-height:0"><div><h2>${tit}</h2><div class="mut" style="font-size:12px">${sub}</div></div><div style="flex:1;min-height:0;display:flex;align-items:center">${svg}</div></section>`;
+  const leg2 = `<span style="display:inline-flex;gap:12px;margin-left:6px"><span style="display:inline-flex;align-items:center;gap:4px"><span style="width:14px;height:2px;background:var(--la)"></span>Atrasados</span><span style="display:inline-flex;align-items:center;gap:4px"><span style="width:14px;height:2px;background:var(--wa)"></span>Passou do interno</span></span>`;
+  return `<div class="col fill" style="gap:12px">
+    <div class="mut" style="font-size:12px">${demo ? `<span class="chip" style="background:var(--wab);color:var(--waf)">dados simulados · demonstração</span> ` : ""}Uma foto por dia desde ${fmt(H[0].data)}/${H[0].data.slice(2, 4)} · ${pl(H.length, "registro")} · passe o mouse nos gráficos para ver os valores</div>
+    <div style="flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px;min-height:0">
+      ${card("Atrasos ao longo do tempo", `projetos por situação, toda a carteira ·${leg2}`, grafLinhas(H, [{k: "late", l: "atrasados", c: "#C2412F"}, {k: "warn", l: "passou interno", c: "#D99A1E"}], "Projetos atrasados e que passaram do prazo interno por dia"))}
+      ${card("Entregas por mês", "projetos que chegaram ao estágio Entregue", MK.length ? `<svg viewBox="0 0 ${Wd} ${Hd}" width="100%" role="img" aria-label="Projetos entregues por mês" style="display:block;max-height:100%">${barras}<line x1="${ml}" x2="${Wd - ml}" y1="${mt + ph}" y2="${mt + ph}" stroke="var(--line)"/></svg>` : `<div class="vazio">As entregas aparecem a partir do segundo dia de histórico.</div>`)}
+      ${card("Tarefas vencidas", "tarefas abertas com prazo já passado", grafLinhas(H, [{k: "vencidas", l: "vencidas", c: "#C2412F"}], "Tarefas vencidas por dia"))}
+      ${card("Projetos em andamento", "tamanho da carteira ativa", grafLinhas(H, [{k: "andamento", l: "projetos", c: "var(--ac)"}], "Projetos em andamento por dia"))}
+    </div></div>`;
+}
+
+// ----------------------------------------------------------------------- gaveta de atividades
+function telaGaveta(C) {
+  const sp = ui.drawer && !ui.tv ? dados.projetos.find(p => p.id === ui.sel) : null;
+  if (!sp) return "";
+  const ss = S[sp.situacao];
+  const abertas = sp.tarefas.filter(t => !t.feita).length;
+  return `<div class="veu" data-act="fecha"></div>
+    <aside class="gaveta" role="dialog" aria-modal="true" aria-label="Projeto ${esc(sp.codigo)}">
+      <div style="padding:18px 20px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start;background:var(--navy);color:#fff">
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+          <div style="font-size:12px;opacity:.75">Projeto ${esc(sp.codigo)} · ${esc(sp.cliente)}</div>
+          <h2 style="font-size:20px;color:#fff">${esc(sp.nome)}</h2>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px">
+            <span class="chip" style="background:${ss.bg};color:${ss.fg}">${ss.label}${sp.dias ? ` · ${pl(sp.dias, "dia")}` : ""}</span>
+            <span style="opacity:.85">Gerente: ${esc(sp.resp)}</span></div>
+        </div>
+        ${MESA ? `<div style="display:flex;gap:6px;flex:none"><button type="button" class="btn" data-act="editproj" data-v="${sp.id}" style="height:40px;background:transparent;color:#fff;border-color:rgba(255,255,255,.35)">Editar projeto</button><button type="button" class="btn" data-act="novatarefa" data-proj="${sp.id}" style="height:40px;background:#fff;color:#121A33;border-color:#fff">+ Tarefa</button></div>` : ""}
+        <button type="button" data-act="fecha" aria-label="Fechar" style="font-size:18px;width:40px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;cursor:pointer;flex:none">✕</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)">
+        ${[["Etapa", etapa(sp)], ["Prazo interno", fmt(sp.interno)], ["Prazo oficial", fmt(sp.oficial)], ["Tarefas", `${sp.feitas}/${sp.total} · ${abertas} abertas`]].map(([l, v]) => `<div style="background:var(--card);padding:10px 14px"><div class="mut" style="font-size:11px">${l}</div><b style="font-size:13px">${esc(v)}</b></div>`).join("")}
+      </div>
+      <div style="padding:10px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)">${faseDots(sp)}<span class="mut" style="font-size:12px">${esc(sp.fase)} · fase ${dados.fases.indexOf(sp.fase) + 1} de ${dados.fases.length}</span>
+        <div class="bar" style="flex:1"><div style="width:${pct(sp.feitas, sp.total)}%"></div></div><b style="font-size:12px">${pct(sp.feitas, sp.total)}%</b></div>
+      <div class="scroll" style="flex:1"><table class="t"><thead><tr><th scope="col" style="width:44%">Atividade</th><th scope="col" style="width:26%">Atribuída a</th><th scope="col" style="width:12%">Prazo</th><th scope="col" style="width:18%">Etapa</th></tr></thead><tbody>
+      ${sp.tarefas.length ? sp.tarefas.map(t => { const v = t.vencida && !sp.concluido, st = t.feita ? ["Concluída","var(--okb)","var(--okf)"] : v ? ["Vencida","var(--lab)","var(--laf)"] : [t.etapa || "Aberta","var(--acl)","var(--navy)"];
+        return `<tr><th scope="row" style="font-weight:500">${MESA && !t.feita ? `<button type="button" class="lnk" data-act="tarefa" data-v="${t.id}" title="Editar na Mesa" style="text-align:left">${esc(t.nome)} <span class="mut" style="font-size:11px">✎</span></button>` : esc(t.nome)}</th>
+        <td><div style="display:flex;flex-direction:column;gap:4px">${t.resp.map(r => `<button type="button" class="prow" data-act="pessoa" data-v="${esc(r)}" style="padding:2px;gap:6px">${av(r, 22)}<span class="ell" style="font-size:12px">${esc(r)}</span></button>`).join("")}</div></td>
+        <td style="${v ? "color:var(--laf);font-weight:600" : ""}">${fmt(t.prazo)}</td>
+        <td><span class="chip" style="background:${st[1]};color:${st[2]}">${esc(st[0])}</span></td></tr>`; }).join("") : `<tr><td colspan="4"><div class="vazio">Sem tarefas neste projeto.</div></td></tr>`}
+      </tbody></table></div></aside>`;
+}
+
+// ======================================================================= ações
+function trocaAba(a) { ui.aba = a; history.replaceState(null, "", "#" + a); animar = true; if (a === "cron") ui.irHoje = true; }
+function modoTV(liga) {
+  ui.tv = liga; ui.drawer = false; clearInterval(tvTimer);
+  if (liga) {
+    if (!TV_ABAS.includes(ui.aba)) trocaAba(TV_ABAS[0]);
+    if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+    tvTimer = setInterval(() => { trocaAba(TV_ABAS[(TV_ABAS.indexOf(ui.aba) + 1) % TV_ABAS.length]); render(); }, TV_SEG * 1000);
+  } else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && ui.tv) { modoTV(false); render(); } });
+// arrastar tarefas para outro dia (só dentro da Mesa)
+let arrastaId = null;
+document.addEventListener("dragstart", e => { const el = e.target.closest && e.target.closest("[data-arrasta]"); if (!el || !MESA) return; arrastaId = +el.dataset.arrasta; el.classList.add("arrastando"); e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", String(arrastaId)); } catch (_) {} });
+document.addEventListener("dragend", () => { arrastaId = null; document.querySelectorAll(".arrastando,.soltar-sobre").forEach(x => x.classList.remove("arrastando", "soltar-sobre")); });
+document.addEventListener("dragover", e => { if (!arrastaId) return; const z = e.target.closest("[data-soltar]"); if (!z) return; e.preventDefault(); document.querySelectorAll(".soltar-sobre").forEach(x => x !== z && x.classList.remove("soltar-sobre")); z.classList.add("soltar-sobre"); });
+document.addEventListener("drop", e => { if (!arrastaId) return; const z = e.target.closest("[data-soltar]"); if (!z) return; e.preventDefault(); const id = arrastaId, dia = z.dataset.soltar; arrastaId = null;
+  document.querySelectorAll(".arrastando,.soltar-sobre").forEach(x => x.classList.remove("arrastando", "soltar-sobre"));
+  MESA.acao("mover", {movimentos: [{id, dia}], motivo: "PROJECT (calendário)"}).catch(() => {}); });
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-act]");
+  if (ui.cMenu && !e.target.closest("#cmenu")) { ui.cMenu = false; if (!el) { render(); return; } }
+  if (!el) return;
+  const v = el.dataset.v, hoje = D(dados.hoje);
+  switch (el.dataset.act) {
+    case "aba": trocaAba(v); break;
+    case "mini": ui.mini = !ui.mini; break;
+    case "tv": modoTV(!ui.tv); break;
+    case "filtro": ui.filtro = v; ui.pagina = 1; break;
+    case "irfiltro": ui.filtro = v === "none" ? "todos" : v; trocaAba("proj"); break;
+    case "ger": ui.gers = ui.gers.includes(v) ? ui.gers.filter(g => g !== v) : [...ui.gers, v]; ui.pagina = 1; animar = true; break;
+    case "limpager": ui.gers = []; ui.pagina = 1; animar = true; break;
+    case "sel": ui.sel = +v; ui.drawer = true; break;
+    case "tarefa": if (MESA) MESA.editarTarefaId(+v); return;
+    case "editproj": if (MESA) { ui.drawer = false; render(); MESA.modalProjeto(+v); } return;
+    case "novadia": if (MESA) { const pes = ui.aba === "equipe" ? (ui.pessoa || "") : (ui.cPess.length === 1 ? ui.cPess[0] : "");
+      MESA.novaTarefaPara(pes === "Sem atribuição" ? "" : pes, ui.aba === "cal" && ui.cProjs.length === 1 ? ui.cProjs[0] : null, el.dataset.v); } return;
+    case "novatarefa": if (MESA) MESA.novaTarefaPara(el.dataset.pessoa || "", el.dataset.proj ? +el.dataset.proj : null); return;
+    case "fecha": ui.drawer = false; break;
+    case "fasecron": ui.faseCron = v; ui.irHoje = true; animar = true; break;
+    case "vercron": ui.faseCron = v; trocaAba("cron"); break;
+    case "zoom": ui.zoom = v; ui.irHoje = true; break;
+    case "hoje": ui.irHoje = true; break;
+    case "pagina": ui.pagina = +v; break;
+    case "atencao": ui.atencao = ui.atencao === v ? "" : v; break;
+    case "pessoa": ui.pessoa = v; ui.aProjs = []; ui.aRef = el.dataset.ref || dados.hoje; ui.aModo = "semana"; ui.drawer = false; if (ui.aba !== "equipe") trocaAba("equipe"); animar = true; break;
+    case "voltar": ui.pessoa = null; animar = true; break;
+    case "amodo": ui.aModo = v; break;
+    case "cmodo": ui.cModo = v; break;
+    case "cnav": { const r = D(ui.cRef) || hoje; ui.cRef = +v === 0 ? dados.hoje : iso(ui.cModo === "semana" ? addD(r, 7 * v) : new Date(r.getFullYear(), r.getMonth() + +v, 1, 12)); break; }
+    case "cdia": ui.cRef = v; ui.cModo = "semana"; break;
+    case "cpess": if (!v) ui.cPess = []; else ui.cPess = ui.cPess.includes(v) ? ui.cPess.filter(x => x !== v) : [...ui.cPess, v]; break;
+    case "cproj": if (!v) ui.cProjs = []; else { const id = +v; ui.cProjs = ui.cProjs.includes(id) ? ui.cProjs.filter(x => x !== id) : [...ui.cProjs, id]; } break;
+    case "cmenu": ui.cMenu = !ui.cMenu; if (ui.cMenu) ui.cBusca = ""; break;
+    case "cfeitas": ui.cFeitas = !ui.cFeitas; break;
+    case "anav": { const r = D(ui.aRef) || hoje; ui.aRef = +v === 0 ? dados.hoje : iso(ui.aModo === "semana" ? addD(r, 7 * v) : new Date(r.getFullYear(), r.getMonth() + +v, 1, 12)); break; }
+    case "adia": ui.aRef = v; ui.aModo = "semana"; break;
+    case "aproj": if (!v) ui.aProjs = []; else { const id = +v; ui.aProjs = ui.aProjs.includes(id) ? ui.aProjs.filter(x => x !== id) : [...ui.aProjs, id]; } break;
+    default: return;
+  }
+  render();
+});
+document.addEventListener("change", e => {
+  if (e.target.id === "faseTab") { ui.faseTab = e.target.value; ui.pagina = 1; render(); }
+  if (e.target.id === "porPagina") { ui.porPagina = +e.target.value; ui.pagina = 1; render(); }
+});
+document.addEventListener("input", e => { if (e.target.id === "busca") { ui.busca = e.target.value; ui.pagina = 1; render(); } if (e.target.id === "cbusca") { ui.cBusca = e.target.value; render(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if (ui.cMenu) { ui.cMenu = false; render(); } else if (ui.drawer) { ui.drawer = false; render(); } else if (ui.tv) { modoTV(false); render(); } } });
+// dica flutuante
+const tip = document.getElementById("tip");
+document.addEventListener("mousemove", e => {
+  const el = e.target.closest && e.target.closest("[data-tip]");
+  if (!el) { tip.style.opacity = 0; return; }
+  tip.textContent = el.getAttribute("data-tip"); tip.style.opacity = 1;
+  const r = tip.getBoundingClientRect();
+  let x = e.clientX + 14, y = e.clientY + 16;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 12;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+});
+document.addEventListener("scroll", () => tip.style.opacity = 0, true);
+carregar();
+</script>
+</body>
+</html>

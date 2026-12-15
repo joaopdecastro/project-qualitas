@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROJECT · Conexão com o Odoo</title>
+<link rel="icon" href="/favicon.png">
+<style>
+:root{--navy:#121A33;--navy2:#26315A;--bg:#F4F1EA;--surface:#fff;--line:#E7E2D8;--line2:#EFEBE3;--ink:#18203A;--ink2:#4A4538;--muted:#6A6557;--coral:#C9502A;--coral-d:#B8461F;--coral-l:#FBEFE8;--ok:#2F7A4D;--ok-l:#E6EFE8;--ok-b:#BFD9C7;--warn:#8E2F10;--soft:#F7F5F0;--amber-l:#FFF5DC;--amber-b:#F0D59A;--amber-ink:#7A5200;color-scheme:light}
+html.noite{--bg:#0F1426;--surface:#182038;--line:#2A3352;--line2:#242D49;--ink:#E4E7EF;--ink2:#C3C8D6;--muted:#9AA1B5;--coral:#D9603A;--coral-d:#F08A63;--coral-l:#3A231C;--ok:#6FCF97;--ok-l:#163326;--ok-b:#2E6B48;--warn:#F2A27E;--soft:#1F2843;--amber-l:#3A3018;--amber-b:#6B5420;--amber-ink:#F0C567;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",system-ui,sans-serif;font-size:14px;min-height:100vh;display:flex}
+.lado{width:340px;flex:none;background:var(--navy);color:#DDE0EA;padding:40px 32px;display:flex;flex-direction:column;gap:22px}
+.marca{display:flex;align-items:center;gap:14px}
+.marca img{width:56px;height:56px;border-radius:14px}
+.marca .nome{font-family:Jost,"Segoe UI",sans-serif;font-size:26px;letter-spacing:.18em;color:#fff}
+.marca .nome b{font-weight:800}.marca .nome span{font-weight:300}
+.lado p{margin:0;line-height:1.55;color:#B9BFD2}
+.passos{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.passos li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;color:#9AA1B5}
+.passos li .n{width:26px;height:26px;border-radius:50%;border:1.5px solid #4A5478;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none}
+.passos li.on{background:rgba(255,255,255,.07);color:#fff}
+.passos li.on .n{background:var(--coral);border-color:var(--coral);color:#fff}
+.passos li.ok .n{background:#2F7A4D;border-color:#2F7A4D;color:#fff}
+.lado .rodape{margin-top:auto;font-size:12px;color:#7D85A0;line-height:1.5}
+main{flex:1;display:flex;justify-content:center;padding:40px 32px;overflow:auto}
+.caixa{width:100%;max-width:640px;display:flex;flex-direction:column;gap:18px}
+.eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--coral);font-weight:700}
+h1{margin:2px 0 0;font-family:Jost,"Segoe UI",sans-serif;font-size:30px;color:var(--ink);font-weight:600}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.card h2{margin:0;font-size:15px;display:flex;align-items:center;gap:10px}
+.card h2 .n{width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;flex:none}
+html.noite .card h2 .n{background:#3A4677}
+label{font-size:12px;font-weight:600;color:var(--ink2)}
+.fld{display:flex;flex-direction:column;gap:6px}
+.in{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:0 14px;font-size:14px;font-family:inherit;width:100%}
+.in:focus{outline:2px solid var(--coral);outline-offset:1px;border-color:transparent}
+.in.erro{border-color:var(--coral);background:var(--coral-l)}
+.linha{display:flex;gap:10px;align-items:flex-end}
+.dica{font-size:12.5px;color:var(--muted);line-height:1.55;margin:0}
+ol.como{margin:0;padding-left:20px;line-height:1.75;color:var(--ink2)}
+ol.como b{color:var(--ink)}
+.btn{height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn:hover{border-color:var(--ink2)}
+.btn.pri{background:var(--coral);border-color:var(--coral);color:#fff}
+.btn.pri:hover{background:var(--coral-d);border-color:var(--coral-d)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.peq{height:34px;font-size:12.5px;padding:0 12px}
+.olho{position:absolute;right:6px;top:6px;height:32px;border:0;background:none;color:var(--muted);cursor:pointer;font-size:12px;font-weight:600;font-family:inherit;padding:0 8px}
+.res{border-radius:14px;padding:14px 16px;font-size:13.5px;line-height:1.5;display:none}
+.res.ok{display:block;background:var(--ok-l);border:1px solid var(--ok-b);color:var(--ink)}
+.res.ok b{color:var(--ok)}
+.res.erro{display:block;background:var(--coral-l);border:1px solid var(--coral);color:var(--ink)}
+.res.aviso{display:block;background:var(--amber-l);border:1px solid var(--amber-b);color:var(--ink)}
+.acoes{display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
+.acoes .sub{margin-right:auto;font-size:12px;color:var(--muted)}
+details summary{cursor:pointer;font-size:12.5px;color:var(--muted);font-weight:600}
+details[open] summary{margin-bottom:10px}
+.girando{width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:g 0.8s linear infinite}
+@keyframes g{to{transform:rotate(360deg)}}
+.oculto{display:none !important}
+@media (max-width:860px){body{flex-direction:column}.lado{width:auto;padding:24px}.passos{display:none}}
+</style>
+</head>
+<body>
+<aside class="lado">
+<div class="marca"><img src="/icone.png" alt=""><div class="nome"><b>PRO</b><span>JECT</span></div></div>
+<p>Vamos conectar o PROJECT ao Odoo do escritório. Leva uns 2 minutos e só precisa ser feito uma vez.</p>
+<ol class="passos" aria-label="Etapas">
+<li id="p1" class="on"><span class="n">1</span>Endereço do Odoo</li>
+<li id="p2"><span class="n">2</span>Seu login</li>
+<li id="p3"><span class="n">3</span>Chave de API</li>
+<li id="p4"><span class="n">4</span>Testar e salvar</li>
+</ol>
+<div class="rodape">A chave fica guardada só neste computador, no arquivo config.ini da pasta do PROJECT. Ela não é enviada para nenhum outro lugar além do próprio Odoo.</div>
+</aside>
+<main>
+<form class="caixa" id="form" autocomplete="off" novalidate>
+<div style="display:flex;align-items:flex-end;gap:12px"><div style="margin-right:auto"><div class="eyebrow">Configuração</div><h1>Conexão com o Odoo</h1></div><a href="/" class="btn peq oculto" id="voltar" style="text-decoration:none">← Voltar ao PROJECT</a></div>
+<div class="res" id="avisoIni"></div>
+
+<section class="card">
+<h2><span class="n">1</span>Endereço do Odoo</h2>
+<div class="fld"><label for="url">Endereço (o mesmo que você usa no navegador)</label>
+<input class="in" id="url" placeholder="https://suaempresa.odoo.com" spellcheck="false"></div>
+<details id="avancado"><summary>Avançado: nome do banco de dados</summary>
+<div class="fld"><label for="banco">Banco de dados</label><input class="in" id="banco" placeholder="preenchido automaticamente" spellcheck="false">
+<p class="dica">Em endereços terminados em <b>.odoo.com</b>, o banco é o nome antes do ".odoo.com" e é preenchido sozinho. Só mude se o suporte do Odoo indicar outro.</p></div>
+</details>
+</section>
+
+<section class="card">
+<h2><span class="n">2</span>Seu login</h2>
+<div class="fld"><label for="login">E-mail com que você entra no Odoo</label>
+<input class="in" id="login" type="email" placeholder="voce@empresa.com.br" spellcheck="false"></div>
+</section>
+
+<section class="card">
+<h2><span class="n">3</span>Chave de API</h2>
+<p class="dica" style="font-size:13.5px;color:var(--ink2)">A chave substitui a sua senha para o PROJECT. Para criar a sua:</p>
+<ol class="como">
+<li>Abra o Odoo e clique na <b>sua foto</b> (canto superior direito) → <b>Meu perfil</b> (ou <b>Preferências</b>).</li>
+<li>Vá na aba <b>Segurança da conta</b> e clique em <b>Nova chave de API</b>.</li>
+<li>Confirme a sua senha do Odoo quando ele pedir.</li>
+<li>Dê um nome (ex.: <b>PROJECT</b>), escolha a validade <b>Persistente</b>, se aparecer, e confirme.</li>
+<li><b>Copie a chave</b> que aparece e cole aqui. Ela só é mostrada uma vez.</li>
+</ol>
+<div><button type="button" class="btn peq" id="abrirOdoo">Abrir o Odoo no navegador ↗</button></div>
+<div class="fld"><label for="chave">Chave de API</label>
+<div style="position:relative"><input class="in" id="chave" type="password" placeholder="cole aqui a chave" spellcheck="false" style="padding-right:80px"><button type="button" class="olho" id="olho">mostrar</button></div>
+<p class="dica oculto" id="chaveAtual"></p></div>
+</section>
+
+<section class="card">
+<h2><span class="n">4</span>Testar e salvar</h2>
+<div class="res" id="res" role="status" aria-live="polite"></div>
+<div class="acoes"><span class="sub" id="sub">O teste só lê dados. Nada é alterado no Odoo.</span>
+<button type="button" class="btn oculto" id="tentar">Tentar de novo com a configuração atual</button>
+<button type="button" class="btn" id="testar">Testar conexão</button>
+<button type="submit" class="btn pri" id="salvar">Salvar e começar</button></div>
+</section>
+</form>
+</main>
+<script>
+const TOKEN = "__MESA_TOKEN__";
+try { if (localStorage.getItem("mesa_escuro")==="1") document.documentElement.classList.add("noite"); } catch(e){}
+const $ = s => document.querySelector(s);
+let CFG = {};
+async function api(c, corpo){
+  const r = await fetch(c, corpo ? {method:"POST", headers:{"Content-Type":"application/json","X-Mesa":TOKEN}, body:JSON.stringify(corpo)} : {});
+  const j = await r.json().catch(()=>({})); if (!r.ok) throw new Error(j.erro || ("Erro "+r.status)); return j;
+}
+function bancoDe(url){ const m = String(url||"").trim().replace(/\/+$/,"").match(/^(?:https?:\/\/)?([^./]+)\.odoo\.com$/i); return m ? m[1] : ""; }
+function dados(){ return {url:$("#url").value.trim(), banco:$("#banco").value.trim() || bancoDe($("#url").value), login:$("#login").value.trim(), chave:$("#chave").value.trim()}; }
+function passos(){
+  const d = dados(), temChave = d.chave || CFG.tem_chave;
+  const est = [!!d.url, !!d.login, !!temChave];
+  ["#p1","#p2","#p3"].forEach((p,i)=>{ $(p).className = est[i] ? "ok" : ""; });
+  const prox = est.indexOf(false); if (prox>=0) $(["#p1","#p2","#p3"][prox]).className = "on"; else $("#p4").className = "on";
+}
+function mostrar(tipo, html){ const r = $("#res"); r.className = "res "+tipo; r.innerHTML = html; }
+function marcarErro(campo){ ["url","login","chave"].forEach(c=>$("#"+c).classList.toggle("erro", c===campo)); if (campo) $("#"+campo).focus(); }
+const esc = s => String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function ocupado(b, sim, txt){ b.disabled = sim; if (sim){ b.dataset.t = b.innerHTML; b.innerHTML = (b.classList.contains("pri")?'<span class="girando"></span>':"") + txt; } else if (b.dataset.t) b.innerHTML = b.dataset.t; }
+async function testar(salvar){
+  const b = salvar ? $("#salvar") : $("#testar"); marcarErro(null);
+  ocupado($("#testar"), true, salvar ? "Testar conexão" : "Testando…"); ocupado($("#salvar"), true, salvar ? "Conectando…" : "Salvar e começar");
+  try {
+    const r = await api(salvar ? "/api/config_salvar" : "/api/config_testar", dados());
+    if (!r.ok){ mostrar("erro", `<b>Não conectou.</b> ${esc(r.msg)}`); marcarErro(r.campo); return; }
+    mostrar("ok", `<b>${esc(r.msg)}</b><br>Odoo em ${esc(r.url)} · banco <b>${esc(r.banco||"—")}</b> · API ${esc(r.api)}${r.status ? "" : '<br>Atenção: não achei o campo "Status da Tarefa". O PROJECT funciona, mas sem esse status.'}`);
+    if (!r.banco) {} else $("#banco").value = r.banco;
+    if (salvar){ $("#sub").textContent = "Abrindo o PROJECT…"; aguardarNormal(); }
+  } catch(e){ mostrar("erro", `<b>Algo deu errado.</b> ${esc(e.message)}`); }
+  finally { if (!salvar || !$("#res").classList.contains("ok")){ ocupado($("#testar"), false); ocupado($("#salvar"), false); } }
+}
+let INST = null;
+async function aguardarNormal(){
+  for (let i=0;i<80;i++){
+    await new Promise(r=>setTimeout(r, 500));
+    try { const p = await fetch("/api/ping", {cache:"no-store"}).then(r=>r.json());
+      if (p.inst === INST) continue;               // ainda é o servidor antigo
+      if (p.modo==="normal"){ location.href = "/"; return; }
+      if (p.modo==="config"){ location.reload(); return; } } catch(e){}
+  }
+  mostrar("erro", "O PROJECT não respondeu. Feche e abra de novo.");
+}
+$("#form").onsubmit = ev=>{ ev.preventDefault(); testar(true); };
+$("#testar").onclick = ()=> testar(false);
+$("#tentar").onclick = async ()=>{ ocupado($("#tentar"), true, "Tentando…"); try { await api("/api/reconectar", {}); aguardarNormal(); } catch(e){ ocupado($("#tentar"), false); mostrar("erro", esc(e.message)); } };
+$("#olho").onclick = ()=>{ const c = $("#chave"), v = c.type==="password"; c.type = v ? "text" : "password"; $("#olho").textContent = v ? "ocultar" : "mostrar"; };
+$("#abrirOdoo").onclick = async ()=>{ let u = $("#url").value.trim(); if (!u){ marcarErro("url"); return; } if (!/^https?:\/\//i.test(u)) u = "https://"+u;
+  u = u.replace(/\/+$/,"") + "/odoo"; try { await api("/api/abrir_externo", {url:u}); } catch(e){ window.open(u, "_blank"); } };
+["#url","#login","#chave","#banco"].forEach(s=>$(s).addEventListener("input", ()=>{ $(s).classList.remove("erro"); if (s==="#url" && !$("#avancado").open) $("#banco").placeholder = bancoDe($("#url").value) || "preenchido automaticamente"; passos(); }));
+(async ()=>{
+  try { CFG = await api("/api/config"); } catch(e){ CFG = {}; }
+  try { const p = await fetch("/api/ping").then(r=>r.json()); INST = p.inst; if (p.modo!=="config") $("#voltar").classList.remove("oculto"); } catch(e){}
+  $("#url").value = CFG.url || "https://qualitasestrutural.odoo.com";
+  $("#banco").value = (CFG.banco && CFG.banco !== bancoDe(CFG.url)) ? CFG.banco : "";
+  if ($("#banco").value) $("#avancado").open = true;
+  $("#banco").placeholder = bancoDe($("#url").value) || "preenchido automaticamente";
+  $("#login").value = CFG.login || "";
+  if (CFG.tem_chave){ $("#chaveAtual").textContent = `Já existe uma chave salva (termina em …${CFG.final_chave}). Deixe em branco para mantê-la.`; $("#chaveAtual").classList.remove("oculto"); $("#chave").placeholder = "deixe em branco para manter a atual"; }
+  if (CFG.erro_inicial){ const a = $("#avisoIni"); a.className = "res aviso"; a.innerHTML = `<b>O PROJECT não conseguiu se conectar ao Odoo.</b><br>${esc(CFG.erro_inicial)}<br>Se for só a internet, use "Tentar de novo". Se a chave expirou ou foi apagada, crie uma nova e cole abaixo.`; $("#tentar").classList.remove("oculto"); }
+  if (CFG.demo) $("#sub").textContent = "Você está no modo demonstração: dá para testar, mas nada é salvo.";
+  passos();
+  (CFG.login ? $("#chave") : $("#login")).focus();
+})();
+</script>
+</body>
+</html>

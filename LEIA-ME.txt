@@ -1,0 +1,161 @@
+PROJECT
+==========
+Suas tarefas do Odoo numa tela só, por semana. Criar, mover, duplicar,
+editar e concluir sem passar por várias telas. Tudo é gravado no Odoo
+com a SUA chave de API.
+
+Serve para qualquer pessoa da equipe: cada um usa a própria cópia da
+pasta, com o próprio login e chave no config.ini. O PROJECT mostra só as
+tarefas de quem está conectado.
+
+INSTALAR (recomendado)
+1. Dê dois cliques em PROJECT-Instalador.exe e siga as telas. Não precisa
+   ser administrador; o PROJECT fica na sua pasta de usuário, com atalhos
+   na Área de Trabalho e no Menu Iniciar.
+2. Ao abrir pela primeira vez, o assistente pede o endereço do Odoo, o seu
+   e-mail e uma chave de API (ele mostra o passo a passo para criar). Use
+   "Testar conexão" e depois "Salvar e começar".
+3. O PROJECT abre numa janela própria, sem navegador e sem janela preta: o
+   servidor roda escondido e fecha junto com a janela.
+Para trocar o login ou a chave depois: Configurações (rodapé do menu) >
+"Conexão com o Odoo…". Para ver com dados de exemplo: Menu Iniciar >
+PROJECT > "PROJECT (demonstração)". Para desinstalar: Menu Iniciar >
+PROJECT > "Desinstalar o PROJECT" (ele pergunta se apaga também a sua
+configuração e anotações).
+Se algo der errado ao abrir, os detalhes ficam em project-erros.log, na
+pasta do PROJECT.
+
+SEM INSTALADOR (pasta solta, com Python já instalado no computador)
+1. Dê dois cliques em iniciar.bat. Na primeira vez, o navegador abre o
+   mesmo assistente de conexão com o Odoo.
+2. Deixe a janela preta aberta enquanto usa.
+Quer só ver antes? iniciar-demo.bat abre com dados de exemplo e não grava
+nada no Odoo. testar-conexao.bat só LÊ: mostra os campos que achou e
+confere as opções do "Status da Tarefa".
+
+O QUE DÁ PARA FAZER
+- Semana: a semana atual e, logo abaixo, a próxima em cartões resumidos
+  (uma linha cada; clique para editar; botão Ocultar/Mostrar).
+  Dá para arrastar cartões de uma para a outra. A página não rola: a
+  semana e o quadro da direita têm rolagem própria. O quadro da direita
+  tem três abas: Backlog, Atrasadas e Pendências. Do backlog, arraste a
+  atividade para um dia ou use Hoje / Próximo livre / Escolher dia. O botão de bandeja no cartão manda a tarefa de volta
+  para o backlog (sem data, Status = Não Alocada).
+- Arrastar um cartão para outro dia (ou para "Sem data").
+- ▶ cronômetro: ao pausar ou concluir, lança as horas na tarefa (planilha
+  de horas do Odoo). Só um cronômetro por vez; ele continua contando mesmo
+  se você fechar a página.
+- ✓ concluir · (!) concluir com pendências (pede uma nota) · duplicar para
+  o próximo dia útil · editar.
+- Criar: digite na barra de cima, por exemplo "1220 calhau - escada 2 dias"
+  e aperte Enter. Confira a prévia e crie. Ela pula fins de semana,
+  feriados (nacionais, Ceará e Fortaleza) e dias que já estão cheios.
+- Dia livre (topo da Semana e do Planejar): seu próximo dia útil com
+  pelo menos meia hora livre na jornada, e quantas horas sobram nele.
+  Clique para ir à semana desse dia.
+- Anotações (botão no topo da Semana, ou tecla A): lista rápida de
+  lembretes de uma linha. Enter adiciona, a caixinha marca como feita,
+  clique no texto para editar, arraste pelos pontinhos para reordenar e
+  "Limpar feitas" apaga as concluídas. "→ Cartão" abre a Nova atividade
+  já preenchida (se a anotação começa com o número do projeto, ele já vem
+  escolhido; "2 dias" também é entendido). Ao criar, a anotação sai da
+  lista. Ficam salvas no arquivo mesa-anotacoes.json, na pasta do PROJECT, e
+  não vão para o Odoo.
+- Minhas semanas (embaixo da Semana): mapa de calor com as horas
+  planejadas em cada semana, de 4 semanas atrás até 8 à frente, e o % da
+  jornada. Quanto mais escuro, mais cheia; os tons mais fortes passam da
+  jornada. Nas pontas ficam suas Atrasadas e o Backlog. Clique numa semana
+  para ir até ela.
+- Backlog, Atrasadas e Pendências: clique no cartão para abrir a edição.
+- Empurrar a fila: quando um dia passa de 8h, o botão manda o excesso para
+  o próximo dia útil com espaço.
+- Faxina: conclui de uma vez as tarefas antigas que ficaram abertas.
+- Calendário (em MEU TRABALHO): o calendário do antigo Painel, com as
+  tarefas de todo o escritório pelo prazo. Filtre por colaborador e por
+  projeto, veja por semana ou mês e, ao lado, as vencidas e as sem prazo.
+  Arraste uma tarefa para outro dia (inclusive das vencidas), clique para
+  editar, ou use o "+" de um dia para criar uma tarefa nele (se um só
+  colaborador ou projeto estiver filtrado, ele já vem preenchido).
+- Backlog: todas as atividades sem dia. Busque, filtre por projeto,
+  arraste para um dos próximos 10 dias, ou selecione várias e use
+  "Agendar" (o PROJECT distribui nos primeiros dias com espaço). Para mandar
+  algo para o backlog, arraste o cartão para a caixa "Backlog" da Semana
+  ou crie marcando "Criar sem data".
+- Meus projetos: os projetos em que você é GERENTE (gerente do projeto no
+  Odoo) e os em que você COLABORA (tem tarefas suas, abertas ou dos
+  últimos 6 meses). Mostra etapa, cliente, prazos interno e oficial, suas
+  horas planejadas, backlog e atrasadas. Ao abrir um projeto você cria
+  atividades, manda para o backlog ou aplica um pacote direto nele. Nos
+  projetos que você gerencia aparece também a carga da equipe (só para
+  ver: o PROJECT altera apenas as suas tarefas).
+- Responsáveis: ao criar, editar ou aplicar um pacote, escolha quem fica
+  com a tarefa (você vem marcado). Cartões com mais gente mostram as
+  iniciais. Tarefa só de outra pessoa não aparece na sua semana. Atenção:
+  o Odoo costuma avisar a pessoa quando ela é atribuída.
+- ESCRITÓRIO (antigo Painel Qualitas, agora dentro do PROJECT), com
+  atualização automática a cada minuto:
+  · Visão geral: números do escritório, situação da carteira, o que
+    precisa de atenção, próximos prazos (6 semanas), projetos por gerente
+    e carga da equipe (tarefas vencidas e dos próximos 14 dias).
+  · Cronograma: projetos e fases no tempo.
+  · Projetos: quadro kanban com os estágios do Odoo, inclusive concluídos
+    (estágios recolhidos abrem com um clique). Arraste o cartão para mudar
+    o estágio; clique para editar estágio, gerente e prazos interno e
+    oficial, ver as tarefas ou criar uma tarefa no projeto. "Estreitar
+    estágios vazios" deixa mais espaço para os que têm projetos.
+  · Equipe: agenda de cada pessoa. Clique numa tarefa para editar (dia,
+    horas, estágio, responsáveis) ou use "+ Tarefa para..." para criar.
+  Na ficha de um projeto há "Editar projeto" e "+ Tarefa". Tudo o que for
+  alterado tem "Desfazer". As fases e regras ficam nas seções [fases] e
+  [painel] do config.ini. O Painel separado pode ser aposentado.
+- Jornada (em MEU TRABALHO): horas por dia, horário de início e fim,
+  almoço e horas diferentes por dia da semana (ex.: sexta 6h, sábado 4h).
+- Configurações (rodapé da lateral): tamanho do texto (A− / A+, 75% a
+  110%), "Cartões compactos" (esconde detalhes e botões até passar o
+  mouse) e "Modo noturno". Fica lembrado no navegador.
+- Recolher (rodapé da lateral): deixa o menu só com os ícones. Clique de
+  novo para expandir.
+- Sáb/Dom (botão no topo): mostra sábado e domingo para você soltar
+  tarefas lá. Feriados aparecem marcados e também aceitam tarefas.
+  Criar, empurrar, planejar e pacotes têm a opção "pular fins de semana e
+  feriados": desmarque quando quiser usá-los.
+- Planejar: mostra o que ficou da semana anterior (não concluídas e
+  concluídas sem horas lançadas). Leve para hoje, para o próximo dia livre,
+  marque como feito, lance as horas ou encaixe tudo automaticamente.
+  Logo abaixo fica o Backlog (atividades sem dia): arraste para um dia da
+  semana, use "Próximo livre" ou edite. Com muitos itens aparece uma busca.
+- Pacotes: monte sequências de atividades (ex.: Modelagem 3 dias + Escada
+  2 dias + Revisão 1 dia) e aplique em um projeto. O PROJECT distribui nos
+  próximos dias com espaço e dá nomes no padrão "CALHAU - ESCADA 1/2 - 8H".
+  Os pacotes ficam em mesa-pacotes.json, nesta pasta.
+- Resumo: horas lançadas por projeto, o que foi concluído, o que
+  escorregou e o previsto x real por tipo de atividade (últimos 12 meses).
+  "Copiar resumo" gera um texto para mandar ao gerente.
+  O previsto x real só conta tarefas concluídas com horas lançadas: quanto
+  mais você usar o cronômetro, melhor ele fica.
+- Desfazer: aparece depois de cada ação.
+
+REGRAS QUE A MESA SEGUE NO ODOO
+- Sem data ............ Status da Tarefa = Não Alocada
+- Com data ............ Status da Tarefa = Alocada
+- Concluir ............ Estado = Concluído + Status = Concluída
+- Com pendências ...... Estado = Alterações solicitadas + Status = Com pendências
+- Dia padrão 08:00–17:00 = 8h (com 1h de almoço), ajustável em Jornada.
+- Tarefas novas: você como responsável, sem marcadores. O estágio vem
+  pré-selecionado com o que corresponde à etapa atual do projeto, e você
+  pode trocar na hora de criar, ao editar, e em cada atividade dos pacotes
+  (lá, "Etapa atual do projeto" ou um estágio fixo, como ETAPA 08).
+- Mudou a data? Fica uma nota no histórico da tarefa no Odoo.
+- NADA É APAGADO. Desfazer uma criação arquiva a tarefa.
+- Tudo o que o PROJECT faz fica anotado em mesa-historico.jsonl, nesta pasta.
+
+SEGURANÇA
+- A chave fica só no config.ini, no seu computador. Não envie esse arquivo.
+- O PROJECT só aceita conexões do próprio computador (localhost).
+
+PROBLEMAS COMUNS
+- "Status da Tarefa NÃO ENCONTRADO" no teste: escreva em [campos] o nome
+  exato do campo, como aparece no Odoo.
+- Erro ao lançar horas: seu usuário precisa ter um funcionário vinculado
+  no Odoo (é o que permite planilha de horas).
+- Porta ocupada: troque "porta" em [mesa] no config.ini.

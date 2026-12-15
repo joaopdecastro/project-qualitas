@@ -1,0 +1,15 @@
+# configuração pessoal (login e chave de API do Odoo): nunca versionar
+config.ini
+# dados locais da Mesa
+mesa-*.json
+mesa-*.jsonl
+demo-*
+historico.json
+*.tmp
+__pycache__/
+*.pyc
+log.txt
+
+# instalador gerado
+instalador/build/
+project-erros.log
