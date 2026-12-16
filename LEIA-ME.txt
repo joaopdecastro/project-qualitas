@@ -25,6 +25,11 @@ configuração e anotações).
 Se algo der errado ao abrir, os detalhes ficam em project-erros.log, na
 pasta do PROJECT.
 
+DOIS MONITORES
+"Nova janela" (no menu lateral, ou Ctrl+Shift+N) abre a tela atual numa
+janela separada; arraste-a para o outro monitor. Quando uma janela grava
+algo no Odoo, as outras se atualizam sozinhas.
+
 MONTAR SCRUM (gerentes)
 Escritório > Montar scrum mostra a semana das pessoas escolhidas (as
 "bolinhas" no alto), com a jornada e as folgas de cada uma tiradas do

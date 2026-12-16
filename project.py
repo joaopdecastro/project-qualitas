@@ -35,7 +35,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSAO = "1.2.2"
+VERSAO = "1.3.0"
 URL_VERSOES = "https://raw.githubusercontent.com/joaopdecastro/project-qualitas-versoes/main/versao.json"
 # primeira execução a partir do repositório: cria o config.ini a partir do modelo
 if not os.path.exists(os.path.join(BASE, "config.ini")) and os.path.exists(os.path.join(BASE, "config.exemplo.ini")):
@@ -2463,6 +2463,20 @@ def abrir_externo(url):
     return {"ok": True}
 
 
+def nova_janela(vista, porta, demo=False):
+    """Abre outra janela do PROJECT (WebView2) já na tela pedida. Só no Windows, pelo iniciador."""
+    if not re.match(r"^[a-z]{2,20}(/[a-z]{2,20})?$", vista or ""):
+        vista = "semana"
+    lanc = os.path.join(BASE, "PROJECT.pyw")
+    pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+    if os.name != "nt" or not os.path.isfile(lanc) or not os.path.isfile(pyw):
+        return {"ok": False, "msg": "Abra pelo navegador"}
+    import subprocess
+    subprocess.Popen([pyw, lanc, "--janela", vista, "--porta", str(porta)] + (["--demo"] if demo else []),
+                     cwd=BASE, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    return {"ok": True}
+
+
 def criar_handler_config(token, erro=None):
     """Servidor mínimo do assistente de configuração (quando ainda não há conexão com o Odoo)."""
     tipos = {".png": "image/png", ".ico": "image/x-icon", ".svg": "image/svg+xml"}
@@ -2664,6 +2678,8 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                     r = abrir_externo(d.get("url"))
                 elif a == "atualizar":
                     r = iniciar_atualizacao(cfg)
+                elif a == "nova_janela":
+                    r = nova_janela(str(d.get("vista") or ""), self.server.server_address[1], demo)
                 elif a == "aplicar_scrum":
                     r = mesa.aplicar_scrum(d.get("ops") or [], bool(d.get("avisar")))
                 elif a == "excluir":

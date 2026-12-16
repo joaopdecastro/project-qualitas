@@ -59,7 +59,7 @@ def aviso(titulo, texto):
         registrar(f"{titulo}: {texto}")
 
 
-def abrir_janela(url):
+def abrir_janela(url, nova=False):
     """Janela própria (WebView2). Sem WebView2, usa o Edge em modo aplicativo."""
     try:
         import ctypes
@@ -73,8 +73,8 @@ def abrir_janela(url):
         import webview
         dados = os.path.join(os.environ.get("LOCALAPPDATA") or BASE, "PROJECT", "janela")
         os.makedirs(dados, exist_ok=True)
-        webview.create_window("PROJECT", url, width=1500, height=930, min_size=(1100, 680),
-                              background_color="#F4F1EA", text_select=True, maximized=True)
+        webview.create_window("PROJECT", url, width=1300, height=860, min_size=(1100, 680),
+                              background_color="#F4F1EA", text_select=True, maximized=not nova)
         webview.start(gui="edgechromium", icon=ICONE, private_mode=False, storage_path=dados)
         return True
     except Exception:  # noqa: BLE001
@@ -91,8 +91,23 @@ def abrir_janela(url):
     return False
 
 
+def argumento(nome):
+    if nome in sys.argv:
+        i = sys.argv.index(nome)
+        if i + 1 < len(sys.argv):
+            return sys.argv[i + 1]
+    return None
+
+
 def main():
     demo = "--demo" in sys.argv
+    # outra janela pedida de dentro do PROJECT (ex.: para o segundo monitor)
+    vista, porta_j = argumento("--janela"), argumento("--porta")
+    if vista and porta_j and porta_j.isdigit() and ping(int(porta_j)):
+        import re as _re
+        vista = vista if _re.match(r"^[a-z]{2,20}(/[a-z]{2,20})?$", vista) else "semana"
+        abrir_janela(f"http://localhost:{porta_j}/#{vista}", nova=True)
+        return
     import project
     cfg = project.Config(project.ARQ_CONFIG)
     porta = cfg.porta

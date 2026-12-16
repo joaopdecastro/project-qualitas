@@ -482,6 +482,7 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 <div class="pe-side">
 <button type="button" class="nav atunav oculto" id="atuBtn" title="Nova versão do PROJECT disponível"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="tx" id="atuTx">Nova versão</span><span class="atuponto" aria-hidden="true"></span></button>
 <button type="button" class="nav" id="cfgBtn" aria-haspopup="dialog" aria-expanded="false" title="Configurações"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="tx">Configurações</span></button>
+<button type="button" class="nav" id="novaJanelaBtn" title="Abre a tela atual numa janela separada, para usar em outro monitor (Ctrl+Shift+N)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="7" width="13" height="13" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v11"/></svg><span class="tx">Nova janela</span></button>
 <button type="button" class="nav" id="recolherBtn" aria-pressed="false" title="Recolher menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M20 4v16"/></svg><span class="tx">Recolher</span></button>
 </div>
 <div class="crono" id="cronoBox" style="margin-top:6px"><span><span class="dot"></span> <span id="conexao">Conectando…</span></span></div>
@@ -802,6 +803,7 @@ async function acao(caminho, corpo, recarregar=true){
     const r = await api("/api/"+caminho, corpo);
     if (r.ok === false) toast(r.msg || "Nada feito"); else toast(r.msg || "Feito", {desfazer: !caminho.startsWith("crono") && !["desfazer","lancar_horas","salvar_ajustes"].includes(caminho)});
     S.cacheSemanas = {}; S.hist = null;
+    avisarOutrasJanelas();
     if (recarregar){ await carregar(); await recarregarVista(); atualizarEscritorio(); }
     return r;
   } catch(e){ toast(e.message, {erro:true}); throw e; }
@@ -1506,6 +1508,7 @@ function mudarVista(v, aba){
   document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("on", n.dataset.vista===v && (v!=="escritorio" || n.dataset.aba===S.abaEsc)));
   Object.entries(VISTAS).forEach(([k,sel])=>$(sel).classList.toggle("oculto", k!==v));
   document.body.classList.toggle("fx-on", v==="faxina");
+  try { history.replaceState(null, "", "#" + v + (v==="escritorio" && S.abaEsc ? "/" + S.abaEsc : "")); } catch(e){}
   recarregarVista().catch(e=>toast(e.message,{erro:true}));
   window.scrollTo(0,0);
 }
@@ -2375,7 +2378,40 @@ document.addEventListener("keydown", e=>{ if (e.key==="n" && !e.target.closest("
 
 S.ini = segunda(new Date());
 garantirUsuarios().then(()=>{ if (S.dados) desenhar(); });
+/* ---------------- várias janelas (dois monitores) */
+const CANAL = (()=>{ try { return new BroadcastChannel("project-mudancas"); } catch(e){ return null; } })();
+const EU_JANELA = Math.random().toString(36).slice(2);
+function avisarOutrasJanelas(){
+  const m = {de: EU_JANELA, em: Date.now()};
+  try { CANAL && CANAL.postMessage(m); } catch(e){}
+  try { localStorage.setItem("project_mudou", JSON.stringify(m)); } catch(e){}
+}
+let _syncT = null;
+function outraJanelaMudou(m){
+  if (!m || m.de === EU_JANELA) return;
+  clearTimeout(_syncT);
+  _syncT = setTimeout(async ()=>{
+    if ($("#fundo") || arrastando){ outraJanelaMudou(m); return; }   /* espera o modal fechar ou o arraste acabar */
+    S.cacheSemanas = {}; S.hist = null;
+    try { await carregar(); await recarregarVista(); atualizarEscritorio(); } catch(e){}
+  }, 1200);
+}
+if (CANAL) CANAL.onmessage = e => outraJanelaMudou(e.data);
+else window.addEventListener("storage", e=>{ if (e.key==="project_mudou") { try { outraJanelaMudou(JSON.parse(e.newValue)); } catch(_){} } });
+async function abrirNovaJanela(){
+  const vista = S.vista + (S.vista==="escritorio" && S.abaEsc ? "/" + S.abaEsc : "");
+  try {
+    const r = await api("/api/nova_janela", {vista});
+    if (r.ok) { toast("Abrindo outra janela… arraste-a para o outro monitor"); return; }
+  } catch(e){}
+  const w = window.open(location.origin + "/#" + vista, "_blank");
+  if (!w) toast("Não consegui abrir outra janela. Abra o PROJECT de novo pelo atalho.", {erro:true});
+}
+$("#novaJanelaBtn").onclick = abrirNovaJanela;
+document.addEventListener("keydown", e=>{ if ((e.ctrlKey||e.metaKey) && e.shiftKey && (e.key==="N"||e.key==="n")){ e.preventDefault(); abrirNovaJanela(); } });
+
 carregar().then(()=>{ S.ini = segunda(deIso(S.dados.hoje));
+  { const h = decodeURIComponent(location.hash.slice(1)).split("/"); if (h[0] && VISTAS[h[0]] && h[0]!=="semana") mudarVista(h[0], h[1]); }
   api("/api/planejar?ini="+iso(S.ini)).then(l=>{ const b = $("#nSobras"); b.textContent = l.length; b.classList.toggle("oculto", !l.length); }).catch(()=>{});
 });
 setInterval(()=>{ if (!$("#fundo") && !document.hidden && !arrastando) carregar(); }, 120000);

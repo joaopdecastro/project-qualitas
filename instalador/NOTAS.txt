@@ -1,2 +1,2 @@
-Montar scrum: lista suspensa acima da busca do backlog para escolher um dos projetos que você gerencia
-Com "Ver todos os projetos do escritório" marcado, a lista passa a ter todos os projetos
+Nova janela: abre a tela atual numa janela separada, para usar o PROJECT em dois monitores (botão no menu ou Ctrl+Shift+N)
+As janelas abertas se atualizam sozinhas quando uma delas grava algo no Odoo
