@@ -1,3 +1,3 @@
-Montar scrum: colaboradores escolhidos em cor clara (verde-água), os não escolhidos ficam esmaecidos
-Montar scrum: botão Aplicar ao lado dos colaboradores; o quadro só muda quando você clica nele
-"Todos" marca ou desmarca todo mundo de uma vez
+Montar scrum: só aparecem os projetos em andamento (Início a Executivo); Entrega, Stand-by, Suspensos, Estudos e Cancelados ficam de fora
+Montar scrum: o backlog agora tem duas partes, a lista de projetos em cima (10 por vez, com rolagem) e as atividades do projeto escolhido embaixo
+Montar scrum: botão "+ Criar tarefa" e um "+" em cada célula do quadro, que abrem a mesma janela Nova atividade da Semana já com a pessoa e o dia

@@ -35,7 +35,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSAO = "1.3.1"
+VERSAO = "1.3.2"
 URL_VERSOES = "https://raw.githubusercontent.com/joaopdecastro/project-qualitas-versoes/main/versao.json"
 # primeira execução a partir do repositório: cria o config.ini a partir do modelo
 if not os.path.exists(os.path.join(BASE, "config.ini")) and os.path.exists(os.path.join(BASE, "config.exemplo.ini")):
@@ -514,43 +514,61 @@ class Mesa:
         return r
 
     # ---------- montar scrum (semana da equipe)
+    def _fase_projeto(self, estagio):
+        """Fase do Escritório do estágio do projeto; None quando não está em andamento
+        (fora das fases, em Entrega, concluído, Stand-by, Suspensos, Estudos, Cancelados…)."""
+        if not estagio:
+            return None
+        if not hasattr(self, "_cfg_painel"):
+            try:
+                import painel
+                self._cfg_painel = painel.Config(ARQ_CONFIG)
+            except BaseException:  # noqa: BLE001
+                self._cfg_painel = None
+        pc = self._cfg_painel
+        if pc is None or not pc.fases:
+            return "Em andamento" if self.situacao_projeto(estagio) == "ativo" else None
+        import painel
+        fase = painel.fase_do_estagio(pc, estagio)
+        if not fase or painel.norm(fase) in pc.fases_sem_atraso or painel.codigo_estagio(estagio) in pc.estagios_concluidos:
+            return None
+        return fase
+
     def scrum(self, ini, pessoas=None, todos=False):
         c = self.preparar()
         uid = self.odoo.meu_uid()
         cs = self.campos_tarefa()
-        meus = self.odoo.ler("project.project", [["user_id", "=", uid]], ["id", "name"])
-        pids = [p["id"] for p in meus]
+        projetos = []
+        for p in self.odoo.ler("project.project", [] if todos else [["user_id", "=", uid]], ["id", "name", "stage_id", "user_id"], limit=3000):
+            fase = self._fase_projeto(m2o(p.get("stage_id"))[1] or "")
+            if fase:
+                projetos.append({"id": p["id"], "nome": p["name"], "fase": fase, "meu": m2o(p.get("user_id"))[0] == uid})
+        pids = [p["id"] for p in projetos]
         abertos = [["state", "not in", [FEITO, CANCELADO]]]
-        sugeridas = set()
-        if pids:
-            for t in self.odoo.ler("project.task", [["project_id", "in", pids]] + abertos, ["user_ids"], limit=3000):
-                sugeridas.update(t.get("user_ids") or [])
-        if not sugeridas:
-            sugeridas = {uid}
         usuarios = self.usuarios()
         validos = {u["id"] for u in usuarios}
-        sugeridas = sorted(u for u in sugeridas if u in validos)
         sel = [int(x) for x in (pessoas or []) if int(x) in validos] or [u["id"] for u in usuarios]
         fim = ini + dt.timedelta(days=7)
         tarefas = [t for t in self.ler_intervalo(ini, fim, pessoa="todos") if set(t["pessoas_ids"]) & set(sel)]
-        base = [["project_id", "in", pids]] if (pids and not todos) else [["project_id", "!=", False]]
+        base = [["project_id", "in", pids]]
         hoje = self.hoje()
         sem_data = sem_pessoa = atrasadas = []
-        if pids or todos:
+        if pids:
             dom_sem = [[c["fim"], "=", False]] + ([[c["ini"], "=", False]] if c.get("ini") else [])
-            sem_data = [self.simplificar(t) for t in self.odoo.ler("project.task", base + abertos + dom_sem, cs, limit=300)]
-            sem_pessoa = [self.simplificar(t) for t in self.odoo.ler("project.task", base + abertos + [["user_ids", "=", False]], cs, limit=300)]
+            sem_data = [self.simplificar(t) for t in self.odoo.ler("project.task", base + abertos + dom_sem, cs, limit=500)]
+            sem_pessoa = [self.simplificar(t) for t in self.odoo.ler("project.task", base + abertos + [["user_ids", "=", False]], cs, limit=500)]
             atrasadas = [self.simplificar(t) for t in self.odoo.ler("project.task", base + abertos + [
-                [c["fim"], "<", self.para_utc(hoje, 0)], [c["fim"], ">=", self.para_utc(hoje - dt.timedelta(days=45), 0)]], cs, limit=300)]
+                [c["fim"], "<", self.para_utc(hoje, 0)], [c["fim"], ">=", self.para_utc(hoje - dt.timedelta(days=45), 0)]], cs, limit=500)]
+        conta = {}
+        for t in {t["id"]: t for t in sem_data + sem_pessoa + atrasadas}.values():
+            conta[t["projeto_id"]] = conta.get(t["projeto_id"], 0) + 1
+        for p in projetos:
+            p["n"] = conta.get(p["id"], 0)
+        projetos.sort(key=lambda p: p["nome"])
         fer = self.fer()
-        if todos:
-            projetos = self.odoo.ler("project.project", [], ["id", "name"], limit=2000)
-        else:
-            projetos = meus
-        projetos = sorted(({"id": p["id"], "nome": p["name"]} for p in projetos), key=lambda p: p["nome"])
-        return {"ini": ini.isoformat(), "hoje": hoje.isoformat(), "usuarios": usuarios, "sugeridas": sugeridas, "selecionadas": sel,
-                "projetos": projetos,
-                "meus_projetos": len(pids), "jornadas": {str(k): v for k, v in self.jornadas(sel).items()},
+        return {"ini": ini.isoformat(), "hoje": hoje.isoformat(), "usuarios": usuarios, "selecionadas": sel,
+                "projetos": projetos, "meus_projetos": sum(1 for p in projetos if p["meu"]),
+                "jornadas": {str(k): v for k, v in self.jornadas(sel).items()},
                 "tarefas": tarefas, "backlog": {"sem_data": sem_data, "sem_pessoa": sem_pessoa, "atrasadas": atrasadas},
                 "feriados": sorted(d.isoformat() for d in fer if ini <= d < fim + dt.timedelta(days=7)),
                 "nomes_feriados": {k: v["nome"] for k, v in self.folgas_coletivas().get("dias", {}).items()},
