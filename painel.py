@@ -152,6 +152,40 @@ def rotulo_estagio(nome):
 
 
 # ---------------------------------------------------------------- cliente Odoo
+# ---------------------------------------------------------------- ritmo dos pedidos ao Odoo
+# O Odoo online limita quantos pedidos cada um faz por segundo (erro 429). Todos os pedidos do
+# PROJECT passam por aqui: no máximo 3 ao mesmo tempo, com um intervalo mínimo entre eles, e,
+# quando o Odoo pede para esperar (429) ou está ocupado (502/503/504), espera e tenta de novo.
+_SIMULTANEOS = threading.Semaphore(3)
+_trava_ritmo = threading.Lock()
+_ultimo_envio = [0.0]
+INTERVALO_MINIMO = 0.15
+ESPERAS = (1.5, 3, 6, 12, 20)
+
+
+def post_odoo(url, corpo, cabecalhos, timeout, agente="PROJECT"):
+    dados = json.dumps(corpo).encode("utf-8")
+    for tentativa in range(len(ESPERAS) + 1):
+        with _trava_ritmo:
+            falta = _ultimo_envio[0] + INTERVALO_MINIMO - time.monotonic()
+            if falta > 0:
+                time.sleep(falta)
+            _ultimo_envio[0] = time.monotonic()
+        req = urllib.request.Request(url, data=dados, method="POST",
+                                     headers={"Content-Type": "application/json", "User-Agent": agente, **cabecalhos})
+        try:
+            with _SIMULTANEOS:
+                with urllib.request.urlopen(req, timeout=timeout) as r:
+                    return json.loads(r.read().decode("utf-8") or "null")
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 502, 503, 504) and tentativa < len(ESPERAS):
+                pedido = (e.headers.get("Retry-After") or "").strip()
+                espera = float(pedido) if re.fullmatch(r"\d+(\.\d+)?", pedido) else ESPERAS[tentativa]
+                time.sleep(min(espera, 30))
+                continue
+            raise
+
+
 class OdooErro(Exception):
     pass
 
@@ -167,12 +201,7 @@ class Odoo:
         self._id = 0
 
     def _post(self, url, corpo, cabecalhos):
-        req = urllib.request.Request(
-            url, data=json.dumps(corpo).encode("utf-8"),
-            headers={"Content-Type": "application/json", "User-Agent": "PainelQualitas/1.0", **cabecalhos},
-            method="POST")
-        with urllib.request.urlopen(req, timeout=self.timeout) as r:
-            return json.loads(r.read().decode("utf-8") or "null")
+        return post_odoo(url, corpo, cabecalhos, self.timeout, "PROJECT-Escritorio")
 
     def _json2(self, modelo, metodo, kw):
         cab = {"Authorization": f"bearer {self.cfg.chave}"}

@@ -808,10 +808,17 @@ document.addEventListener("click", ev=>{
   const m = ev.target.closest(".painelor .mini[data-id]"); if (m) modalEditar(+m.dataset.id);
 });
 // ------------------------------------------------------------- anotações
-const NT = {lista:null, salvando:null, enviando:false, pendente:false, onde:null, aviso:null};
+const NT = {lista:null, salvando:null, enviando:false, pendente:false, onde:null, aviso:null, conhecidas:new Set(), tentar:null};
 async function carregarNotas(){
-  try { const r = await api("/api/anotacoes"); NT.lista = r.lista || []; NT.onde = r.onde; NT.aviso = r.aviso; }
-  catch(e){ NT.lista = NT.lista || []; }
+  clearTimeout(NT.tentar);
+  try {
+    const r = await api("/api/anotacoes");
+    NT.lista = r.lista || []; NT.onde = r.onde; NT.aviso = r.aviso;
+    NT.conhecidas = new Set(NT.lista.map(x=>x.id));
+  } catch(e){
+    // Odoo ocupado: mostra o aviso e tenta de novo; nada é gravado antes de carregar
+    if (!NT.lista){ NT.onde = "esperando"; NT.aviso = e.message; NT.tentar = setTimeout(carregarNotas, 8000); }
+  }
   desenharNotas();
 }
 // uma gravação por vez; o que mudar no meio vai na próxima (assim nenhuma anotação é criada duas vezes)
@@ -822,14 +829,25 @@ function salvarNotas(){
 }
 async function enviarNotas(){
   if (NT.enviando){ NT.pendente = true; return; }
+  if (!NT.lista) return;
   NT.enviando = true; NT.pendente = false;
+  let falhou = false;
   try {
-    const r = await api("/api/salvar_anotacoes", {lista:NT.lista});
+    const r = await api("/api/salvar_anotacoes", {lista:NT.lista, conhecidas:[...NT.conhecidas]});
     const mapa = r.mapa || {};
-    if (Object.keys(mapa).length){ NT.lista.forEach(x=>{ if (mapa[x.id]) x.id = mapa[x.id]; }); desenharNotas(); }
-    if (r.onde && r.onde !== NT.onde){ NT.onde = r.onde; NT.aviso = r.aviso; desenharNotas(); }
-  } catch(e){ toast("Não consegui salvar as anotações: "+e.message, {erro:true}); }
-  finally { NT.enviando = false; if (NT.pendente) enviarNotas(); }
+    if (Object.keys(mapa).length){ NT.lista.forEach(x=>{ if (mapa[x.id]) x.id = mapa[x.id]; }); }
+    NT.conhecidas = new Set(NT.lista.map(x=>x.id).filter(id=>/^o\d+$/.test(id) || r.onde !== "odoo"));
+    if (r.onde && (r.onde !== NT.onde || NT.aviso !== r.aviso)){ NT.onde = r.onde; NT.aviso = r.aviso; }
+    desenharNotas();
+  } catch(e){
+    falhou = true;
+    NT.onde = "esperando"; NT.aviso = e.message; desenharNotas();
+  }
+  finally {
+    NT.enviando = false;
+    if (falhou){ NT.pendente = false; setTimeout(enviarNotas, 8000); }   // guarda tudo na tela e tenta de novo
+    else if (NT.pendente) enviarNotas();
+  }
 }
 function desenharContNotas(){
   const n = (NT.lista||[]).filter(x=>!x.feito).length, c = $("#notasN");
@@ -840,9 +858,10 @@ function desenharNotas(){
   const ab = NT.lista.filter(x=>!x.feito).length, ft = NT.lista.length - ab;
   $("#notasRes").textContent = NT.lista.length ? `${ab} ${ab===1?"aberta":"abertas"}${ft?` · ${ft} ${ft===1?"feita":"feitas"}`:""}` : "";
   const onde = $("#notasOnde");
-  if (onde){ onde.innerHTML = NT.onde === "odoo" ? "☁ Guardadas no seu Odoo (To-do): aparecem em qualquer computador"
+  if (onde){ onde.innerHTML = NT.onde === "esperando" ? `⏳ O Odoo está ocupado; tentando de novo em instantes… <span style="opacity:.7">(${esc((NT.aviso||"").slice(0,120))})</span>`
+      : NT.onde === "odoo" ? "☁ Guardadas no seu Odoo (To-do): aparecem em qualquer computador"
       : NT.onde === "local" ? `Guardadas só neste computador${NT.aviso ? " (o Odoo não aceitou: "+esc(NT.aviso)+")" : ""}` : "";
-    onde.style.color = NT.onde === "local" ? "var(--warn)" : ""; }
+    onde.style.color = NT.onde === "local" ? "var(--warn)" : NT.onde === "esperando" ? "var(--muted)" : ""; }
   $("#notasLimpar").disabled = !ft;
   const L = $("#notasLista");
   L.innerHTML = NT.lista.length ? NT.lista.map(x=>`<li data-nota="${esc(x.id)}" class="${x.feito?"feito":""}" draggable="true">
@@ -867,7 +886,7 @@ function notaConvertida(id){
 $("#notasBtn").onclick = ()=> $("#notasPop").classList.contains("oculto") ? abrirNotas() : fecharNotas();
 $("#notasFechar").onclick = fecharNotas;
 $("#notasForm").onsubmit = ev=>{ ev.preventDefault(); const inp = $("#notasIn"), t = inp.value.trim(); if (!t) return;
-  NT.lista = NT.lista || []; NT.lista.unshift({id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), texto:t, feito:false, criada:new Date().toISOString()});
+  if (!NT.lista){ toast("Aguarde: carregando suas anotações do Odoo…"); return; } NT.lista.unshift({id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), texto:t, feito:false, criada:new Date().toISOString()});
   inp.value = ""; salvarNotas(); desenharNotas(); };
 $("#notasLimpar").onclick = ()=>{ NT.lista = NT.lista.filter(x=>!x.feito); salvarNotas(); desenharNotas(); };
 $("#notasLista").addEventListener("change", e=>{ const li = e.target.closest("li[data-nota]"); if (!li || e.target.type!=="checkbox") return;

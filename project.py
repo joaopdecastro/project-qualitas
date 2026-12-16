@@ -25,6 +25,7 @@ import re
 import secrets
 import sys
 import threading
+import time
 import traceback
 import unicodedata
 import urllib.error
@@ -34,7 +35,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSAO = "1.1.1"
+VERSAO = "1.1.2"
 URL_VERSOES = "https://raw.githubusercontent.com/joaopdecastro/project-qualitas-versoes/main/versao.json"
 # primeira execução a partir do repositório: cria o config.ini a partir do modelo
 if not os.path.exists(os.path.join(BASE, "config.ini")) and os.path.exists(os.path.join(BASE, "config.exemplo.ini")):
@@ -204,6 +205,10 @@ class OdooErro(Exception):
     pass
 
 
+class OdooTemporario(OdooErro):
+    """Falha passageira (Odoo ocupado, limite de acessos, sem internet): vale tentar de novo depois."""
+
+
 class Odoo:
     """API JSON-2 (Odoo 19+) com volta para a JSON-RPC antiga."""
 
@@ -211,10 +216,8 @@ class Odoo:
         self.cfg, self.timeout, self.modo, self.uid, self._id = cfg, timeout, None, None, 0
 
     def _post(self, url, corpo, cab):
-        req = urllib.request.Request(url, data=json.dumps(corpo).encode("utf-8"), method="POST",
-                                     headers={"Content-Type": "application/json", "User-Agent": "MesaQualitas/1.0", **cab})
-        with urllib.request.urlopen(req, timeout=self.timeout) as r:
-            return json.loads(r.read().decode("utf-8") or "null")
+        import painel
+        return painel.post_odoo(url, corpo, cab, self.timeout, f"PROJECT/{VERSAO}")
 
     def _rpc(self, servico, metodo, args):
         self._id += 1
@@ -244,11 +247,15 @@ class Odoo:
                         raise OdooErro("O Odoo recusou a chave de API. Gere uma nova e cole no config.ini.") from None
                     elif e.code == 403:
                         raise OdooErro(f"Sem permissão para '{modelo}.{metodo}' com este usuário.") from None
+                    elif e.code == 429:
+                        raise OdooTemporario("O Odoo está limitando os acessos agora (erro 429). Tente de novo em instantes.") from None
+                    elif e.code in (502, 503, 504):
+                        raise OdooTemporario(f"O Odoo está ocupado ou fora do ar agora (erro {e.code}). Tente de novo em instantes.") from None
                     else:
                         try:
                             msg = json.loads(texto).get("message") or texto
                         except Exception:
-                            msg = texto
+                            msg = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", texto)).strip()
                         raise OdooErro(f"O Odoo respondeu com erro ({e.code}) em {modelo}.{metodo}: {msg[:300]}") from None
             if not self.uid:
                 if not self.cfg.login:
@@ -261,7 +268,9 @@ class Odoo:
             resto = {k: v for k, v in kw.items() if k not in ("ids", "vals", "vals_list")}
             return self._rpc("object", "execute_kw", [self.cfg.banco, self.uid, self.cfg.chave, modelo, metodo, pos, resto])
         except urllib.error.URLError as e:
-            raise OdooErro(f"Não consegui falar com {self.cfg.url}: {getattr(e, 'reason', e)}") from None
+            raise OdooTemporario(f"Não consegui falar com {self.cfg.url}: {getattr(e, 'reason', e)}") from None
+        except (TimeoutError, ConnectionError) as e:
+            raise OdooTemporario(f"Não consegui falar com {self.cfg.url}: {e}") from None
 
     # atalhos que funcionam nas duas APIs
     def ler(self, modelo, dominio, campos, **kw):
@@ -745,13 +754,13 @@ class Mesa:
                 raise OdooErro("As horas de cada dia devem ficar entre 0 e 16.")
             self.cfg.aplicar_ajustes(novo)
             self._gravar_local(ARQ_AJUSTES, novo)
-            self._garantir_nuvem()
-            if self._nuvem_ativa() and getattr(self, "_dados", None) is not None:
-                try:
-                    self._dados["ajustes"] = novo
-                    self._gravar_registro(self._dados)
-                except Exception as e:  # noqa: BLE001
-                    self._nuvem_falhou(e)
+            try:
+                self._garantir_nuvem()
+            except OdooTemporario:
+                pass
+            if getattr(self, "_dados", None) is not None:
+                self._dados["ajustes"] = novo
+                self._enviar_registro()
             return {"ok": True, "msg": "Jornada atualizada"}
 
     def jornada(self):
@@ -1092,6 +1101,8 @@ class Mesa:
         return self.cfg.guardar_no_odoo and not getattr(self, "_nuvem_erro", None)
 
     def _nuvem_falhou(self, e):
+        if isinstance(e, OdooTemporario):
+            raise e  # passageiro: não desiste do Odoo; a tela avisa e tenta de novo
         self._nuvem_erro = str(e)
         print(f"Aviso: não consegui guardar seus dados pessoais no Odoo ({e}). Ficam só neste computador.")
 
@@ -1199,7 +1210,7 @@ class Mesa:
         return {"onde": "local", "aviso": getattr(self, "_nuvem_erro", None),
                 "lista": self._ler_local(ARQ_ANOTACOES, []) or self._ler_local(ARQ_ANOTACOES + ".migrado", [])}
 
-    def salvar_anotacoes(self, lista_):
+    def salvar_anotacoes(self, lista_, conhecidas=None):
         limpa = []
         for i in (lista_ or [])[:500]:
             txt = " ".join(str(i.get("texto") or "").split())[:300]
@@ -1209,13 +1220,13 @@ class Mesa:
         with self.trava:
             if self._nuvem_ativa():
                 try:
-                    return self._sincronizar_notas(limpa)
+                    return self._sincronizar_notas(limpa, set(conhecidas or []))
                 except Exception as e:  # noqa: BLE001
                     self._nuvem_falhou(e)
             self._gravar_local(ARQ_ANOTACOES, limpa)
         return {"ok": True, "onde": "local", "mapa": {}, "aviso": getattr(self, "_nuvem_erro", None)}
 
-    def _sincronizar_notas(self, limpa):
+    def _sincronizar_notas(self, limpa, conhecidas):
         uid = self.odoo.meu_uid()
         atuais = {f"o{t['id']}": t for t in self._notas_odoo()}
         mapa = {}
@@ -1237,24 +1248,45 @@ class Mesa:
                 novo = self.odoo.criar("project.task", [{"name": i["texto"], "project_id": False, "user_ids": [[6, 0, [uid]]],
                                                          "sequence": seq, "state": estado}])[0]
                 mapa[i["id"]] = f"o{novo}"
-        if atuais:  # saíram da lista: arquivadas no Odoo (nada é apagado)
-            self.odoo.gravar("project.task", [t["id"] for t in atuais.values()], {"active": False})
+        # só arquiva o que esta tela conhecia e tirou da lista; o que foi criado em outro lugar
+        # (outro computador, celular) e esta tela ainda não viu fica intacto
+        sairam = [t["id"] for k, t in atuais.items() if k in conhecidas]
+        if sairam:  # arquivadas no Odoo (nada é apagado)
+            self.odoo.gravar("project.task", sairam, {"active": False})
         return {"ok": True, "onde": "odoo", "mapa": mapa}
 
     def pacotes(self):
-        self._garantir_nuvem()
+        try:
+            self._garantir_nuvem()
+        except OdooTemporario:
+            pass
         if self._nuvem_ativa() and getattr(self, "_dados", None) is not None:
             return list(self._dados.get("pacotes") or [])
         return self._ler_local(ARQ_PACOTES, [])
 
     def salvar_pacotes(self, lista_):
         self._gravar_local(ARQ_PACOTES, lista_)
-        if self._nuvem_ativa() and getattr(self, "_dados", None) is not None:
-            try:
-                self._dados["pacotes"] = lista_
+        if getattr(self, "_dados", None) is not None:
+            self._dados["pacotes"] = lista_
+            self._enviar_registro()
+
+    def _enviar_registro(self, tentativa=0):
+        """Grava pacotes e jornada no Odoo; se ele estiver ocupado, tenta de novo sozinho mais tarde."""
+        if not self._nuvem_ativa():
+            return
+        try:
+            with self.trava:
                 self._gravar_registro(self._dados)
-            except Exception as e:  # noqa: BLE001
+        except OdooTemporario:
+            if tentativa < 8:
+                t = threading.Timer(min(30 * (tentativa + 1), 300), self._enviar_registro, args=(tentativa + 1,))
+                t.daemon = True
+                t.start()
+        except Exception as e:  # noqa: BLE001
+            try:
                 self._nuvem_falhou(e)
+            except OdooTemporario:
+                pass
 
     def salvar_pacote(self, p):
         with self.trava:
@@ -2323,7 +2355,7 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                 elif a == "crono_iniciar":
                     r = mesa.iniciar_crono(int(d["id"]), d.get("nome") or "", d.get("projeto_id"))
                 elif a == "salvar_anotacoes":
-                    r = mesa.salvar_anotacoes(d.get("lista"))
+                    r = mesa.salvar_anotacoes(d.get("lista"), d.get("conhecidas"))
                 elif a == "salvar_pacote":
                     r = mesa.salvar_pacote(d.get("pacote") or {})
                 elif a == "apagar_pacote":
@@ -2423,7 +2455,17 @@ def preparar_servidor(demo=False, porta=None):
         if erro is not None:
             srv = ThreadingHTTPServer(("127.0.0.1", porta), criar_handler_config(token, erro or None))
             return srv, f"http://localhost:{porta}", "config", None
-    threading.Thread(target=mesa._garantir_nuvem, daemon=True).start()
+    def _nuvem_inicial():
+        for espera in (0, 20, 60, 180):
+            time.sleep(espera)
+            try:
+                mesa._garantir_nuvem()
+                return
+            except OdooTemporario:
+                continue
+            except Exception:  # noqa: BLE001
+                return
+    threading.Thread(target=_nuvem_inicial, daemon=True).start()
     escritorio = Escritorio(demo, mesa.odoo if demo else None)
     escritorio.iniciar()
     srv = ThreadingHTTPServer(("127.0.0.1", porta), criar_handler(cfg, mesa, token, demo, escritorio))

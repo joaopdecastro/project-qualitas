@@ -1,4 +1,4 @@
-Anotações agora ficam no Odoo, como suas tarefas pessoais (To-do): aparecem em qualquer computador e no app do Odoo no celular
-Pacotes de atividades e ajustes de jornada também ficam no Odoo e acompanham o seu login
-Na primeira abertura, o que estava só neste computador é levado para o Odoo automaticamente
-Tarefas pessoais (sem projeto) não aparecem mais misturadas na Semana, no Backlog nem na Faxina
+Quando o Odoo limita os acessos (erro 429) ou está ocupado, o PROJECT espera e tenta de novo sozinho, em vez de desistir
+Os pedidos ao Odoo agora saem num ritmo mais calmo, para não esbarrar nesse limite
+Anotações: se o Odoo estiver ocupado, o painel avisa e grava assim que ele responder; o que ficou só no computador é levado para o Odoo
+Anotações criadas em outro computador ou no celular nunca são arquivadas por engano
