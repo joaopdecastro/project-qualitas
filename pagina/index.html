@@ -432,6 +432,18 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 .sc-grade td.pes{vertical-align:top;padding:6px 4px}
 .sc-grade td.pes .nm{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--title)}
 .sc-grade td.pes small{display:block;color:var(--muted);font-size:11px;font-weight:500;margin:3px 0 0 32px}
+/* Montar scrum ocupa a altura da janela: sem rolagem geral, só rolagens internas */
+#vScrum:not(.oculto){height:calc(100vh / var(--z));box-sizing:border-box;overflow:hidden;gap:12px}
+#vScrum .topo,#vScrum .sc-pes,#vScrum .sc-rasc{flex:none}
+#vScrum .sc-corpo{flex:1 1 auto;min-height:0;flex-wrap:nowrap;align-items:stretch}
+#vScrum .sc-back{position:static;min-height:0;overflow:hidden;gap:8px}
+#vScrum .sc-back>*{flex:none}
+#vScrum .sc-projs{flex:0 1 auto;max-height:min(400px, calc(100vh / var(--z) * .36));min-height:80px}
+#vScrum .sc-lista{flex:1 1 0;max-height:none;min-height:60px}
+#vScrum .sc-grade{flex:1 1 auto;min-height:0;padding:0 10px 10px}
+#vScrum .sc-grade thead th{position:sticky;top:0;z-index:3;background:var(--surface);padding-top:10px}
+#vScrum .sc-grade td.pes{position:sticky;left:0;z-index:2;background:var(--surface)}
+#vScrum .sc-grade thead th:first-child{left:0;z-index:4}
 .sc-cel{vertical-align:top;background:var(--soft);border-radius:10px;padding:5px;min-height:86px;height:86px}
 .sc-cel .cg{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);margin-bottom:4px;gap:4px}
 .sc-cel .cg b{font-weight:700}
@@ -726,7 +738,7 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 <div class="sc-pes" id="scPes" aria-label="Colaboradores"></div>
 <div class="sc-rasc oculto" id="scRasc" role="status"></div>
 <div class="sc-corpo">
-<section class="painel sc-back" id="scBack" data-scsoltar="backlog" aria-label="Backlog">
+<section class="painel sc-back" id="scBack" data-scsoltar="backlog" aria-label="Backlog" title="Arraste as atividades para a pessoa e o dia. Solte aqui para tirar a data.">
 <div style="display:flex;align-items:baseline;gap:8px"><h2 id="scBackTit" style="margin-right:auto">Projetos em andamento</h2><span class="sub" id="scProjN" style="font-size:12px"></span></div>
 <label class="sc-tog"><input type="checkbox" id="scTodos">Ver todos os projetos do escritório</label>
 <div class="sc-projs" id="scProjs" role="listbox" aria-label="Projetos"></div>
@@ -735,7 +747,6 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 <input id="scBusca" class="in" type="search" placeholder="Buscar atividade" aria-label="Buscar atividade" style="height:36px;font-size:13px">
 <div class="sc-lista" id="scLista"></div>
 <button type="button" class="sc-novaat" id="scNovaAt">+ Nova atividade</button>
-<p class="sub" style="margin:0;font-size:12px">Arraste para a pessoa e o dia. Solte aqui para tirar a data.</p>
 </section>
 <section class="sc-grade" id="scGrade" aria-label="Semana da equipe"></section>
 </div>

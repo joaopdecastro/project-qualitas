@@ -1,3 +1,2 @@
-Montar scrum: só aparecem os projetos em andamento (Início a Executivo); Entrega, Stand-by, Suspensos, Estudos e Cancelados ficam de fora
-Montar scrum: o backlog agora tem duas partes, a lista de projetos em cima (10 por vez, com rolagem) e as atividades do projeto escolhido embaixo
-Montar scrum: botão "+ Criar tarefa" e um "+" em cada célula do quadro, que abrem a mesma janela Nova atividade da Semana já com a pessoa e o dia
+Montar scrum: a tela cabe inteira na janela, sem rolagem geral
+A lista de projetos, as atividades e o quadro de pessoas por dia rolam cada um por dentro; no quadro, os dias e os nomes ficam fixos ao rolar
