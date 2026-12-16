@@ -35,7 +35,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSAO = "1.2.0"
+VERSAO = "1.2.1"
 URL_VERSOES = "https://raw.githubusercontent.com/joaopdecastro/project-qualitas-versoes/main/versao.json"
 # primeira execução a partir do repositório: cria o config.ini a partir do modelo
 if not os.path.exists(os.path.join(BASE, "config.ini")) and os.path.exists(os.path.join(BASE, "config.exemplo.ini")):
@@ -530,7 +530,7 @@ class Mesa:
         usuarios = self.usuarios()
         validos = {u["id"] for u in usuarios}
         sugeridas = sorted(u for u in sugeridas if u in validos)
-        sel = [int(x) for x in (pessoas or []) if int(x) in validos] or sugeridas
+        sel = [int(x) for x in (pessoas or []) if int(x) in validos] or [u["id"] for u in usuarios]
         fim = ini + dt.timedelta(days=7)
         tarefas = [t for t in self.ler_intervalo(ini, fim, pessoa="todos") if set(t["pessoas_ids"]) & set(sel)]
         base = [["project_id", "in", pids]] if (pids and not todos) else [["project_id", "!=", False]]

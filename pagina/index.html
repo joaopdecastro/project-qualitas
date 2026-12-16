@@ -399,6 +399,7 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 .sc-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:2px 12px 2px 3px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;color:var(--ink);cursor:pointer}
 .sc-chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
 .sc-chip.mais{padding:2px 12px;color:var(--coral);font-weight:600;border-style:dashed}
+.sc-chip.mais[aria-pressed="true"]{color:#fff;border-style:solid}
 .sc-tog{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2)}
 .sc-rasc{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:var(--amber-l);border:1px solid var(--amber-b);color:var(--amber-ink);border-radius:14px;padding:10px 14px;font-size:13px}
 .sc-rasc b{font-weight:700}
@@ -1866,7 +1867,7 @@ async function modalProjeto(pid){
 /* ---------------- montar scrum (gerente planeja a semana da equipe, em rascunho) */
 const SC = { ini:null, dados:null, sel:null, todos:false, aba:"sem_data", busca:"", verTodas:false, rasc:{}, hist:[], arr:null };
 try { const r = JSON.parse(localStorage.getItem("scrum_rasc")||"{}"); SC.rasc = r && typeof r==="object" ? r : {};
-  const p = JSON.parse(localStorage.getItem("scrum_pessoas")||"null"); if (Array.isArray(p) && p.length) SC.sel = p;
+  const p = JSON.parse(localStorage.getItem("scrum_sel")||"null"); if (Array.isArray(p) && p.length) SC.sel = p;
   SC.fds = localStorage.getItem("scrum_fds")!=="0"; SC.fer = localStorage.getItem("scrum_fer")!=="0"; } catch(e){ SC.fds = SC.fer = true; }
 const scGuardar = ()=>{ try { localStorage.setItem("scrum_rasc", JSON.stringify(SC.rasc)); } catch(e){} };
 const scN = ()=>Object.keys(SC.rasc).length;
@@ -1928,11 +1929,8 @@ function desenharScrum(){
   const d = SC.dados, hoje = d.hoje, dias = scDias(), w = deIso(SC.ini), f = soma(w,6);
   $("#scTitulo").textContent = `Montar scrum · ${w.getDate()}/${w.getMonth()+1} a ${f.getDate()}/${f.getMonth()+1}`;
   /* colaboradores (bolinhas) */
-  const sug = new Set(d.sugeridas), todosU = d.usuarios;
-  const mostrar = SC.verTodas ? todosU : todosU.filter(u=>sug.has(u.id) || SC.sel.includes(u.id));
-  const resto = todosU.length - mostrar.length;
-  $("#scPes").innerHTML = `<span class="rot">Colaboradores</span>` + mostrar.map(u=>`<button type="button" class="sc-chip" data-scpes="${u.id}" aria-pressed="${SC.sel.includes(u.id)}">${avatar(u.id)}${u.id===(S.usuarios&&S.usuarios.eu)?"Você":esc(u.nome.split(" ")[0])}</button>`).join("")
-    + (resto>0 ? `<button type="button" class="sc-chip mais" data-scmais>+ ${resto} colaborador${resto>1?"es":""}</button>` : (SC.verTodas ? `<button type="button" class="sc-chip mais" data-scmais>Mostrar só a equipe</button>` : ""));
+  const todosU = d.usuarios, todosSel = todosU.every(u=>SC.sel.includes(u.id));
+  $("#scPes").innerHTML = `<span class="rot">Colaboradores</span><button type="button" class="sc-chip mais" data-sctodos aria-pressed="${todosSel}" style="padding:2px 12px">Todos ${todosU.length}</button>` + todosU.map(u=>`<button type="button" class="sc-chip" data-scpes="${u.id}" aria-pressed="${SC.sel.includes(u.id)}">${avatar(u.id)}${u.id===(S.usuarios&&S.usuarios.eu)?"Você":esc(u.nome.split(" ")[0])}</button>`).join("");
   /* rascunho */
   const n = scN(), rb = $("#scRasc");
   rb.classList.toggle("oculto", !n);
@@ -2039,10 +2037,11 @@ function scRevisar(){
   v.addEventListener("click", e=>{
     const p = e.target.closest("[data-scpes]");
     if (p){ const id = +p.dataset.scpes; SC.sel = SC.sel.includes(id) ? SC.sel.filter(x=>x!==id) : SC.sel.concat([id]);
-      try { localStorage.setItem("scrum_pessoas", JSON.stringify(SC.sel)); } catch(_){}
+      try { localStorage.setItem("scrum_sel", JSON.stringify(SC.sel)); } catch(_){}
       if (!SC.sel.length){ desenharScrum(); return; }
       carregarScrum().catch(er=>toast(er.message,{erro:true})); return; }
-    if (e.target.closest("[data-scmais]")){ SC.verTodas = !SC.verTodas; desenharScrum(); return; }
+    if (e.target.closest("[data-sctodos]")){ SC.sel = SC.dados.usuarios.map(u=>u.id);
+      try { localStorage.removeItem("scrum_sel"); } catch(_){} carregarScrum().catch(er=>toast(er.message,{erro:true})); return; }
     const a = e.target.closest("[data-scaba]"); if (a){ SC.aba = a.dataset.scaba; desenharScBacklog(); return; }
     if (e.target.closest("#scDescartar")){ if (confirm("Descartar todas as mudanças do rascunho? Nada foi enviado ao Odoo.")){ SC.rasc = {}; SC.hist = []; scGuardar(); desenharScrum(); } return; }
     if (e.target.closest("#scDesf")){ scDesfazerUltima(); return; }
