@@ -15,6 +15,12 @@ Planejador pessoal de tarefas sobre o Odoo (projetos e tarefas), feito para o fl
 
 Para gerar o instalador: `./instalador/montar.sh` (precisa de `makensis` e `pip`). Com `PYTHON_ZIP=python-3.12.10-embeddable-amd64.zip`, o Python oficial vai dentro do instalador; sem isso, o instalador baixa o Python de python.org na hora, conferindo o SHA-256.
 
+## Atualizações
+
+O PROJECT instalado procura versão nova em `project-qualitas-versoes` (público, só instaladores) ao abrir e a cada 6 horas. Quando há, aparece "Versão x.y.z" no rodapé do menu: um clique baixa, confere o SHA-256, instala em silêncio e reabre. Configurações e anotações ficam intactas.
+
+Para publicar: suba `VERSAO` em `project.py`, escreva o que mudou em `instalador/NOTAS.txt` e rode `./instalador/publicar.sh` (com o repositório de versões clonado ao lado).
+
 ## Como usar (sem instalador)
 
 1. Instale o Python 3 (no Windows, marque "Add Python to PATH").

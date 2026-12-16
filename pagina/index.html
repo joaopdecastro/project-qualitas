@@ -336,6 +336,13 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 .app.recolhida .crono{display:none}
 .cfgpop{position:fixed;left:232px;bottom:70px;z-index:60;width:260px;background:var(--surface);color:var(--ink);border-radius:16px;box-shadow:0 18px 50px rgba(18,26,51,.3);padding:16px;display:flex;flex-direction:column;gap:10px;border:1px solid var(--line)}
 .app.recolhida .cfgpop{left:84px}
+.atunav{background:rgba(201,80,42,.18) !important;color:#FFD9C9 !important;position:relative}
+.atunav:hover{background:rgba(201,80,42,.32) !important}
+.atuponto{width:8px;height:8px;border-radius:50%;background:#F08A63;margin-left:auto;flex:none;box-shadow:0 0 0 3px rgba(240,138,99,.25)}
+.app.recolhida .atuponto{position:absolute;top:8px;right:8px;margin:0}
+.atubarra{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
+.atubarra i{display:block;height:100%;background:var(--coral);width:0;transition:width .3s}
+.atunotas{margin:0;padding-left:20px;line-height:1.6;color:var(--ink2);font-size:14px;max-height:260px;overflow:auto}
 .ncont{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--coral);color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-left:2px}
 #notasBtn{gap:7px}
 .notaspop{position:fixed;top:calc(80px * var(--z));right:24px;z-index:55;width:min(440px,calc(100vw - 32px));max-height:72vh;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 22px 60px rgba(18,26,51,.28);display:flex;flex-direction:column;zoom:var(--z)}
@@ -420,6 +427,7 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 </nav>
 <div style="margin-top:auto"></div>
 <div class="pe-side">
+<button type="button" class="nav atunav oculto" id="atuBtn" title="Nova versão do PROJECT disponível"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="tx" id="atuTx">Nova versão</span><span class="atuponto" aria-hidden="true"></span></button>
 <button type="button" class="nav" id="cfgBtn" aria-haspopup="dialog" aria-expanded="false" title="Configurações"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="tx">Configurações</span></button>
 <button type="button" class="nav" id="recolherBtn" aria-pressed="false" title="Recolher menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M20 4v16"/></svg><span class="tx">Recolher</span></button>
 </div>
@@ -433,6 +441,7 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 <label class="chk"><label><input type="checkbox" id="escChk">Modo noturno</label></label>
 <button type="button" class="oculto" id="compBtn"></button><button type="button" class="oculto" id="escBtn"></button>
 <a href="/configurar" class="btn" style="text-decoration:none;justify-content:center;height:36px;font-size:13px;margin-top:4px">Conexão com o Odoo…</a>
+<div class="lin" style="justify-content:space-between;margin-top:6px;border-top:1px solid var(--line2);padding-top:10px"><span class="lb" style="margin:0;white-space:nowrap" id="versaoTx">PROJECT</span><button type="button" class="btn" id="procurarAtu" style="height:30px;font-size:12px;white-space:nowrap" title="Procurar atualização">Verificar versão</button></div>
 </div>
 
 <main id="vSemana">
@@ -867,6 +876,55 @@ document.addEventListener("keydown", e=>{
   if ((e.key==="a"||e.key==="A") && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("input,textarea,select,[contenteditable]") && !$("#fundo")){ e.preventDefault(); abrirNotas(); } });
 document.addEventListener("mousedown", e=>{ const p = $("#notasPop"); if (!p.classList.contains("oculto") && !e.target.closest("#notasPop,#notasBtn,#modais,.toast,#toastLugar")) fecharNotas(); });
 carregarNotas();
+// ------------------------------------------------------------- atualização do PROJECT
+const ATU = {info:null, timer:null};
+async function verificarAtualizacao(forcar){
+  try {
+    const d = await api("/api/versao" + (forcar ? "?forcar=1" : ""));
+    ATU.info = d;
+    $("#versaoTx").textContent = `PROJECT ${d.atual}`;
+    $("#atuBtn").classList.toggle("oculto", !d.disponivel);
+    if (d.disponivel){ $("#atuTx").textContent = `Versão ${d.versao}`; $("#atuBtn").title = `Nova versão ${d.versao} disponível`; }
+    if (forcar){
+      if (d.falha) toast(d.falha, {erro:true});
+      else if (d.disponivel) modalAtualizacao();
+      else toast(`Você já está na versão mais nova (${d.atual}).`);
+    }
+    if (d.estado === "baixando" || d.estado === "instalando") acompanharAtualizacao();
+  } catch(e){ if (forcar) toast("Não consegui verificar atualizações: "+e.message, {erro:true}); }
+}
+function modalAtualizacao(){
+  const d = ATU.info; if (!d || !d.disponivel) return;
+  const notas = (d.notas||[]).length ? `<ul class="atunotas">${d.notas.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>` : '<p class="sub">Sem notas para esta versão.</p>';
+  abrirModal(`${cabModal(`Nova versão ${esc(d.versao)}`)}
+    <div class="mc" style="display:flex;flex-direction:column;gap:14px">
+      <p style="margin:0">Você está na versão <b>${esc(d.atual)}</b>.${d.data ? ` Publicada em ${esc(d.data)}.` : ""} O que muda:</p>
+      ${notas}
+      <div id="atuProg" class="oculto" style="display:flex;flex-direction:column;gap:8px"><div class="atubarra"><i id="atuBarra"></i></div><span class="sub" id="atuMsg"></span></div>
+      ${d.pode_instalar ? '<p class="sub" style="margin:0">O PROJECT baixa a versão nova, confere a integridade do arquivo, instala e abre de novo sozinho. Suas configurações e anotações continuam como estão.</p>'
+        : '<p class="sub" style="margin:0">Esta cópia não foi instalada pelo instalador, então não dá para atualizar sozinha. Use o instalador novo.</p>'}
+    </div>
+    <footer><button type="button" class="btn" data-fechar>Depois</button>${d.pode_instalar ? '<button type="button" class="btn pri" id="atuOk">Atualizar agora</button>' : ""}</footer>`);
+  const ok = $("#atuOk");
+  if (ok) ok.onclick = async ()=>{
+    ok.disabled = true; ok.textContent = "Baixando…";
+    try { const r = await api("/api/atualizar", {}); if (r.ok === false){ toast(r.msg, {erro:true}); ok.disabled = false; ok.textContent = "Atualizar agora"; return; }
+      acompanharAtualizacao(); } catch(e){ toast(e.message, {erro:true}); ok.disabled = false; ok.textContent = "Atualizar agora"; }
+  };
+}
+function acompanharAtualizacao(){
+  clearInterval(ATU.timer);
+  ATU.timer = setInterval(async ()=>{
+    let e; try { e = await api("/api/atualizacao_estado"); } catch(_){ e = {estado:"instalando", msg:"Instalando. O PROJECT vai abrir de novo em alguns segundos.", progresso:100}; }
+    const p = $("#atuProg"); if (p){ p.classList.remove("oculto"); $("#atuBarra").style.width = (e.progresso||0)+"%"; $("#atuMsg").textContent = e.msg + (e.estado==="baixando" && e.progresso ? ` ${e.progresso}%` : ""); }
+    if (e.estado === "erro"){ clearInterval(ATU.timer); toast(e.msg, {erro:true}); const ok = $("#atuOk"); if (ok){ ok.disabled = false; ok.textContent = "Tentar de novo"; } }
+    if (e.estado === "instalando"){ if (!p && !ATU.avisou) toast(e.msg); ATU.avisou = true; }
+  }, 600);
+}
+$("#atuBtn").onclick = modalAtualizacao;
+$("#procurarAtu").onclick = ()=> verificarAtualizacao(true);
+setTimeout(()=> verificarAtualizacao(false), 4000);
+setInterval(()=> verificarAtualizacao(false), 6*3600*1000);
 function horasDia(lista){ return lista.filter(t=>t.estado!=="1_canceled").reduce((a,t)=>a+(+t.horas||0),0); }
 
 function desenhar(){

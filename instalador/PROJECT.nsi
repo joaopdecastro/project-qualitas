@@ -6,7 +6,9 @@
 ; =====================================================================
 Unicode true
 !define APP "PROJECT"
-!define VERSAO "1.0.0"
+!ifndef VERSAO
+  !define VERSAO "0.0.0"
+!endif
 !define EMPRESA "Qualitas Estrutural"
 !ifndef STAGE
   !define STAGE "build/stage"
@@ -60,6 +62,13 @@ VIAddVersionKey "LegalCopyright" "${EMPRESA}"
 
 !insertmacro MUI_LANGUAGE "PortugueseBR"
 
+; atualização silenciosa (o próprio PROJECT roda "instalador /S /ATUALIZAR /D=pasta"): reabre no fim
+Function .onInstSuccess
+  ${If} ${Silent}
+    Exec '"$INSTDIR\python\pythonw.exe" "$INSTDIR\PROJECT.pyw"'
+  ${EndIf}
+FunctionEnd
+
 Function AbrirAgora
   Exec '"$INSTDIR\python\pythonw.exe" "$INSTDIR\PROJECT.pyw"'
 FunctionEnd
@@ -103,10 +112,10 @@ Section "PROJECT" SecPrincipal
     nsExec::ExecToLog 'powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "$PLUGINSDIR\baixar-python.ps1" -Destino "$INSTDIR"'
     Pop $0
     ${If} $0 == "2"
-      MessageBox MB_ICONSTOP "O arquivo do Python baixado não passou na conferência de segurança. Tente instalar de novo."
+      MessageBox MB_ICONSTOP "O arquivo do Python baixado não passou na conferência de segurança. Tente instalar de novo." /SD IDOK
       Abort
     ${ElseIf} $0 != "0"
-      MessageBox MB_ICONSTOP "Não consegui baixar o Python (python.org). Confira a conexão com a internet e tente de novo."
+      MessageBox MB_ICONSTOP "Não consegui baixar o Python (python.org). Confira a conexão com a internet e tente de novo." /SD IDOK
       Abort
     ${EndIf}
   ${EndIf}

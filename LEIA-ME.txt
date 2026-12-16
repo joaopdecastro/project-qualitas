@@ -25,6 +25,14 @@ configuração e anotações).
 Se algo der errado ao abrir, os detalhes ficam em project-erros.log, na
 pasta do PROJECT.
 
+ATUALIZAÇÕES
+Ao abrir (e a cada 6 horas), o PROJECT confere se há versão nova. Quando
+há, aparece "Versão x.y.z" no rodapé do menu. Clique, veja o que muda e
+use "Atualizar agora": ele baixa, confere a integridade do arquivo,
+instala e abre de novo sozinho. Configuração, chave e anotações ficam
+como estão. Em Configurações dá para ver a versão instalada e usar
+"Verificar versão". Só funciona na cópia instalada pelo instalador.
+
 SEM INSTALADOR (pasta solta, com Python já instalado no computador)
 1. Dê dois cliques em iniciar.bat. Na primeira vez, o navegador abre o
    mesmo assistente de conexão com o Odoo.

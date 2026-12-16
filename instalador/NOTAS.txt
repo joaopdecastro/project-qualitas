@@ -1,0 +1,2 @@
+Atualização automática: o PROJECT avisa quando há versão nova e instala com um clique
+Configurações mostra a versão instalada e tem o botão Procurar atualização

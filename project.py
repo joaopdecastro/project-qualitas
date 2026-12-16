@@ -18,6 +18,7 @@ Nada é apagado: desfazer uma criação ARQUIVA a tarefa.
 """
 import configparser
 import datetime as dt
+import hashlib
 import json
 import os
 import re
@@ -33,6 +34,8 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
+VERSAO = "1.1.0"
+URL_VERSOES = "https://raw.githubusercontent.com/joaopdecastro/project-qualitas-versoes/main/versao.json"
 # primeira execução a partir do repositório: cria o config.ini a partir do modelo
 if not os.path.exists(os.path.join(BASE, "config.ini")) and os.path.exists(os.path.join(BASE, "config.exemplo.ini")):
     import shutil
@@ -153,6 +156,9 @@ class Config:
         self.abrir_navegador = sim(p.get("abrir_navegador", "sim"))
         self.escritorio = [norm(x) for x in lista(p.get("projetos_escritorio", "ESCRITÓRIO, ESCRITORIO"))]
         self.copiar_marcadores = sim(p.get("copiar_marcadores", "nao"))
+        a = cp["atualizacao"] if cp.has_section("atualizacao") else {}
+        self.url_versoes = (a.get("endereco", "") or URL_VERSOES).strip()
+        self.verificar_versoes = sim(a.get("verificar", "sim"))
 
     def cap(self, dia=None):
         """Horas de trabalho do dia (respeita o ajuste por dia da semana)."""
@@ -1828,6 +1834,118 @@ def salvar_conexao(dados):
     return {**r, "msg": "Configuração salva. Abrindo o PROJECT…", "reiniciando": True}
 
 
+# ================================================================ atualização online
+HOSTS_ATUALIZACAO = {"raw.githubusercontent.com", "github.com", "objects.githubusercontent.com",
+                     "release-assets.githubusercontent.com", "codeload.github.com"}
+ATUALIZACAO = {"estado": "parado", "msg": "", "progresso": 0}
+_cache_versao = {"em": 0.0, "dados": None}
+
+
+def _versao_tupla(v):
+    return tuple(int(x) for x in re.findall(r"\d+", str(v))[:3]) or (0,)
+
+
+def instalado_pelo_instalador():
+    """Só dá para atualizar sozinho quando o PROJECT roda pelo Python que o instalador trouxe."""
+    if os.environ.get("PROJECT_TESTE_VERSOES") == "1":
+        return True
+    py = os.path.join(BASE, "python")
+    return os.name == "nt" and os.path.isfile(os.path.join(py, "pythonw.exe")) and \
+        os.path.normcase(os.path.abspath(sys.executable)).startswith(os.path.normcase(py))
+
+
+def _host_ok(url, permitir_http_local=False):
+    u = urllib.parse.urlparse(url or "")
+    if permitir_http_local and u.scheme == "http" and u.hostname in ("127.0.0.1", "localhost"):
+        return True
+    return u.scheme == "https" and (u.hostname or "").lower() in HOSTS_ATUALIZACAO
+
+
+def verificar_atualizacao(cfg, forcar=False):
+    """Lê o versao.json publicado e diz se há versão mais nova. Guarda o resultado por 3 horas."""
+    import time
+    base = {"atual": VERSAO, "pode_instalar": instalado_pelo_instalador(), "estado": ATUALIZACAO["estado"]}
+    if not cfg.verificar_versoes and not forcar:
+        return {**base, "disponivel": False, "desligado": True}
+    if not forcar and _cache_versao["dados"] and time.time() - _cache_versao["em"] < 3 * 3600:
+        return {**base, **_cache_versao["dados"]}
+    local = os.environ.get("PROJECT_TESTE_VERSOES") == "1"
+    if not _host_ok(cfg.url_versoes, local):
+        return {**base, "disponivel": False, "falha": "Endereço de versões não permitido."}
+    try:
+        req = urllib.request.Request(cfg.url_versoes + ("&" if "?" in cfg.url_versoes else "?") + f"t={int(time.time())}",
+                                     headers={"User-Agent": f"PROJECT/{VERSAO}", "Cache-Control": "no-cache"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            info = json.loads(r.read(200_000).decode("utf-8"))
+        nova = str(info.get("versao") or "").strip()
+        inst = str(info.get("instalador") or "").strip()
+        sha = str(info.get("sha256") or "").strip().lower()
+        if not re.fullmatch(r"\d+\.\d+\.\d+", nova) or not re.fullmatch(r"[0-9a-f]{64}", sha) or not _host_ok(inst, local):
+            raise ValueError("arquivo de versões incompleto")
+        notas = [str(n)[:300] for n in (info.get("notas") or [])][:20]
+        dados = {"disponivel": _versao_tupla(nova) > _versao_tupla(VERSAO), "versao": nova, "notas": notas,
+                 "data": str(info.get("data") or "")[:20], "instalador": inst, "sha256": sha}
+        _cache_versao.update(em=time.time(), dados=dados)
+        return {**base, **dados}
+    except Exception as e:  # noqa: BLE001
+        return {**base, "disponivel": False, "falha": f"Não consegui verificar atualizações agora ({e})."}
+
+
+def _baixar_e_instalar(dados):
+    import subprocess
+    import tempfile
+    import time
+    try:
+        local = os.environ.get("PROJECT_TESTE_VERSOES") == "1"
+        ATUALIZACAO.update(estado="baixando", msg=f"Baixando a versão {dados['versao']}…", progresso=0)
+        req = urllib.request.Request(dados["instalador"], headers={"User-Agent": f"PROJECT/{VERSAO}"})
+        destino = os.path.join(tempfile.gettempdir(), f"PROJECT-Atualizacao-{dados['versao']}.exe")
+        h = hashlib.sha256()
+        with urllib.request.urlopen(req, timeout=30) as r:
+            if not _host_ok(r.geturl(), local):
+                raise ValueError("o download foi redirecionado para um endereço não permitido")
+            total = int(r.headers.get("Content-Length") or 0)
+            feito = 0
+            with open(destino, "wb") as f:
+                while True:
+                    bloco = r.read(256 * 1024)
+                    if not bloco:
+                        break
+                    f.write(bloco)
+                    h.update(bloco)
+                    feito += len(bloco)
+                    if feito > 200 * 1024 * 1024:
+                        raise ValueError("arquivo grande demais")
+                    if total:
+                        ATUALIZACAO["progresso"] = int(feito * 100 / total)
+        if h.hexdigest() != dados["sha256"]:
+            os.remove(destino)
+            raise ValueError("o arquivo baixado não passou na conferência de segurança (SHA-256)")
+        ATUALIZACAO.update(estado="instalando", progresso=100,
+                           msg="Instalando. O PROJECT vai fechar e abrir de novo em alguns segundos.")
+        if os.environ.get("PROJECT_TESTE_VERSOES") == "1":
+            ATUALIZACAO["arquivo"] = destino
+            return
+        flags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+        subprocess.Popen([destino, "/S", "/ATUALIZAR", f"/D={BASE}"], creationflags=flags, close_fds=True)
+        time.sleep(2.5)
+        os._exit(0)
+    except Exception as e:  # noqa: BLE001
+        ATUALIZACAO.update(estado="erro", msg=f"A atualização não deu certo: {e}", progresso=0)
+
+
+def iniciar_atualizacao(cfg):
+    if ATUALIZACAO["estado"] in ("baixando", "instalando"):
+        return {"ok": True, **ATUALIZACAO}
+    if not instalado_pelo_instalador() and os.environ.get("PROJECT_TESTE_VERSOES") != "1":
+        return {"ok": False, "msg": "Esta cópia não foi instalada pelo instalador. Baixe e rode o instalador novo."}
+    d = verificar_atualizacao(cfg, forcar=True)
+    if not d.get("disponivel"):
+        return {"ok": False, "msg": d.get("erro") or "Você já está na versão mais nova."}
+    threading.Thread(target=_baixar_e_instalar, args=(d,), daemon=True).start()
+    return {"ok": True, "estado": "baixando", "msg": f"Baixando a versão {d['versao']}…"}
+
+
 def abrir_externo(url):
     """Abre um link no navegador do computador (só endereços http/https)."""
     if not re.match(r"^https?://[^\s]+$", url or ""):
@@ -1931,7 +2049,12 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                         html = f.read().replace(b"__MESA_TOKEN__", token.encode())
                     return self.enviar(200, html, tipos[".html"])
                 if u.path == "/api/ping":
-                    return self.enviar(200, {"app": "PROJECT", "modo": "demo" if demo else "normal", "inst": inst})
+                    return self.enviar(200, {"app": "PROJECT", "modo": "demo" if demo else "normal", "inst": inst, "versao": VERSAO})
+                if u.path == "/api/versao":
+                    q = urllib.parse.parse_qs(u.query)
+                    return self.enviar(200, verificar_atualizacao(cfg, forcar=q.get("forcar") == ["1"]))
+                if u.path == "/api/atualizacao_estado":
+                    return self.enviar(200, {k: v for k, v in ATUALIZACAO.items() if k != "arquivo"})
                 if u.path in ("/configurar", "/configurar.html"):
                     with open(os.path.join(PASTA_PAGINA, "configurar.html"), "rb") as f:
                         return self.enviar(200, f.read().replace(b"__MESA_TOKEN__", token.encode()), tipos[".html"])
@@ -2020,6 +2143,8 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                     r = {"ok": False, "msg": "No modo demonstração nada é salvo."} if demo else salvar_conexao(d)
                 elif a == "abrir_externo":
                     r = abrir_externo(d.get("url"))
+                elif a == "atualizar":
+                    r = iniciar_atualizacao(cfg)
                 elif a == "mover":
                     r = mesa.mover(d["movimentos"], d.get("motivo") or "PROJECT")
                 elif a == "concluir":

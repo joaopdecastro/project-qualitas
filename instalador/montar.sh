@@ -18,5 +18,6 @@ if [ -n "${PYTHON_ZIP:-}" ]; then
   echo "156c7eea90d58cd7e91a23f28a0056616b13e9f4cf4901b7b99b837b7848c6da  $PYTHON_ZIP" | sha256sum -c -
   mkdir -p "$B/stage/python" && unzip -qo "$PYTHON_ZIP" -d "$B/stage/python"
 fi
-makensis -V2 -DSTAGE="$B/stage" -DSAIDA="$B/PROJECT-Instalador.exe" "$AQUI/PROJECT.nsi"
-echo "Pronto: $B/PROJECT-Instalador.exe"
+VERSAO="$(sed -n 's/^VERSAO = "\(.*\)"/\1/p' "$RAIZ/project.py")"
+makensis -V2 -DVERSAO="$VERSAO" -DSTAGE="$B/stage" -DSAIDA="$B/PROJECT-Instalador.exe" "$AQUI/PROJECT.nsi"
+echo "Pronto: $B/PROJECT-Instalador.exe (versão $VERSAO)"
