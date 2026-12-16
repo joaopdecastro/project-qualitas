@@ -1,2 +1,4 @@
-Atualização automática: o PROJECT avisa quando há versão nova e instala com um clique
-Configurações mostra a versão instalada e tem o botão Verificar versão
+Anotações agora ficam no Odoo, como suas tarefas pessoais (To-do): aparecem em qualquer computador e no app do Odoo no celular
+Pacotes de atividades e ajustes de jornada também ficam no Odoo e acompanham o seu login
+Na primeira abertura, o que estava só neste computador é levado para o Odoo automaticamente
+Tarefas pessoais (sem projeto) não aparecem mais misturadas na Semana, no Backlog nem na Faxina

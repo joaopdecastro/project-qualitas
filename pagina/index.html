@@ -671,6 +671,7 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 <header><h2>Anotações</h2><span class="sub" id="notasRes"></span><button type="button" class="ib" id="notasFechar" aria-label="Fechar" style="width:32px;height:32px;margin-left:auto"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
 <form id="notasForm" class="notasform"><label for="notasIn" style="position:absolute;left:-9999px">Nova anotação</label><input id="notasIn" class="in" autocomplete="off" maxlength="300" placeholder="Anote algo e aperte Enter… ex.: 1220 revisar escada"></form>
 <ul class="notaslista" id="notasLista"></ul>
+<p class="sub" id="notasOnde" style="margin:2px 16px 0;font-size:12px"></p>
 <footer><span class="sub">Clique no texto para editar · <b>→ Cartão</b> abre a criação já preenchida</span><button type="button" class="btn" id="notasLimpar" style="height:30px;font-size:12px;margin-left:auto;white-space:nowrap;flex:none">Limpar feitas</button></footer>
 </section>
 <div id="toastLugar"></div>
@@ -807,15 +808,28 @@ document.addEventListener("click", ev=>{
   const m = ev.target.closest(".painelor .mini[data-id]"); if (m) modalEditar(+m.dataset.id);
 });
 // ------------------------------------------------------------- anotações
-const NT = {lista:null, salvando:null};
+const NT = {lista:null, salvando:null, enviando:false, pendente:false, onde:null, aviso:null};
 async function carregarNotas(){
-  try { NT.lista = await api("/api/anotacoes"); } catch(e){ NT.lista = NT.lista || []; }
+  try { const r = await api("/api/anotacoes"); NT.lista = r.lista || []; NT.onde = r.onde; NT.aviso = r.aviso; }
+  catch(e){ NT.lista = NT.lista || []; }
   desenharNotas();
 }
+// uma gravação por vez; o que mudar no meio vai na próxima (assim nenhuma anotação é criada duas vezes)
 function salvarNotas(){
   clearTimeout(NT.salvando);
-  NT.salvando = setTimeout(async ()=>{ try { await api("/api/salvar_anotacoes", {lista:NT.lista}); } catch(e){ toast("Não consegui salvar as anotações: "+e.message, {erro:true}); } }, 250);
+  NT.salvando = setTimeout(enviarNotas, 500);
   desenharContNotas();
+}
+async function enviarNotas(){
+  if (NT.enviando){ NT.pendente = true; return; }
+  NT.enviando = true; NT.pendente = false;
+  try {
+    const r = await api("/api/salvar_anotacoes", {lista:NT.lista});
+    const mapa = r.mapa || {};
+    if (Object.keys(mapa).length){ NT.lista.forEach(x=>{ if (mapa[x.id]) x.id = mapa[x.id]; }); desenharNotas(); }
+    if (r.onde && r.onde !== NT.onde){ NT.onde = r.onde; NT.aviso = r.aviso; desenharNotas(); }
+  } catch(e){ toast("Não consegui salvar as anotações: "+e.message, {erro:true}); }
+  finally { NT.enviando = false; if (NT.pendente) enviarNotas(); }
 }
 function desenharContNotas(){
   const n = (NT.lista||[]).filter(x=>!x.feito).length, c = $("#notasN");
@@ -825,6 +839,10 @@ function desenharNotas(){
   desenharContNotas(); if (!NT.lista) return;
   const ab = NT.lista.filter(x=>!x.feito).length, ft = NT.lista.length - ab;
   $("#notasRes").textContent = NT.lista.length ? `${ab} ${ab===1?"aberta":"abertas"}${ft?` · ${ft} ${ft===1?"feita":"feitas"}`:""}` : "";
+  const onde = $("#notasOnde");
+  if (onde){ onde.innerHTML = NT.onde === "odoo" ? "☁ Guardadas no seu Odoo (To-do): aparecem em qualquer computador"
+      : NT.onde === "local" ? `Guardadas só neste computador${NT.aviso ? " (o Odoo não aceitou: "+esc(NT.aviso)+")" : ""}` : "";
+    onde.style.color = NT.onde === "local" ? "var(--warn)" : ""; }
   $("#notasLimpar").disabled = !ft;
   const L = $("#notasLista");
   L.innerHTML = NT.lista.length ? NT.lista.map(x=>`<li data-nota="${esc(x.id)}" class="${x.feito?"feito":""}" draggable="true">
@@ -832,12 +850,12 @@ function desenharNotas(){
     <input type="checkbox" ${x.feito?"checked":""} aria-label="Marcar como feita: ${esc(x.texto)}">
     <span class="txt" contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-label="Editar anotação">${esc(x.texto)}</span>
     ${x.feito ? "" : `<button type="button" class="conv" title="Criar um cartão a partir desta anotação">→ Cartão</button>`}
-    <button type="button" class="x" aria-label="Apagar anotação" title="Apagar">✕</button></li>`).join("")
+    <button type="button" class="x" aria-label="Remover anotação" title="Remover (no Odoo ela fica arquivada)">✕</button></li>`).join("")
     : '<li class="vazio">Nada anotado. Escreva acima e aperte Enter.</li>';
 }
 function abrirNotas(){
   $("#notasPop").classList.remove("oculto"); $("#notasBtn").setAttribute("aria-expanded","true");
-  if (!NT.lista) carregarNotas(); else desenharNotas();
+  if (!NT.enviando && !NT.pendente) carregarNotas(); else desenharNotas();   // pega o que mudou em outro computador ou no celular
   setTimeout(()=>$("#notasIn").focus(), 30);
 }
 function fecharNotas(){ $("#notasPop").classList.add("oculto"); $("#notasBtn").setAttribute("aria-expanded","false"); }

@@ -34,7 +34,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSAO = "1.1.0"
+VERSAO = "1.1.1"
 URL_VERSOES = "https://raw.githubusercontent.com/joaopdecastro/project-qualitas-versoes/main/versao.json"
 # primeira execução a partir do repositório: cria o config.ini a partir do modelo
 if not os.path.exists(os.path.join(BASE, "config.ini")) and os.path.exists(os.path.join(BASE, "config.exemplo.ini")):
@@ -156,6 +156,7 @@ class Config:
         self.abrir_navegador = sim(p.get("abrir_navegador", "sim"))
         self.escritorio = [norm(x) for x in lista(p.get("projetos_escritorio", "ESCRITÓRIO, ESCRITORIO"))]
         self.copiar_marcadores = sim(p.get("copiar_marcadores", "nao"))
+        self.guardar_no_odoo = sim(p.get("guardar_no_odoo", "sim"))
         a = cp["atualizacao"] if cp.has_section("atualizacao") else {}
         self.url_versoes = (a.get("endereco", "") or URL_VERSOES).strip()
         self.verificar_versoes = sim(a.get("verificar", "sim"))
@@ -441,9 +442,9 @@ class Mesa:
         au, bu = self.para_utc(a, 0), self.para_utc(b, 0)
         cs = self.campos_tarefa()
         if pessoa == "todos":
-            eu = []
+            eu = [["project_id", "!=", False]]
         else:
-            eu = [["user_ids", "in", [int(pessoa) if pessoa else uid]]]
+            eu = [["user_ids", "in", [int(pessoa) if pessoa else uid]], ["project_id", "!=", False]]
         if projeto:
             eu = eu + [["project_id", "=", int(projeto)]]
         vistos, semana = set(), []
@@ -464,7 +465,7 @@ class Mesa:
         c = self.preparar()
         uid = self.odoo.meu_uid()
         cs = self.campos_tarefa()
-        eu = [["user_ids", "in", [uid]]]
+        eu = [["user_ids", "in", [uid]], ["project_id", "!=", False]]
         semana = self.ler_intervalo(ini, ini + dt.timedelta(days=7))
         abertas = [self.simplificar(t) for t in self.odoo.ler(
             "project.task", eu + [["state", "not in", [FEITO, CANCELADO]]], cs)]
@@ -485,7 +486,7 @@ class Mesa:
         uid = self.odoo.meu_uid()
         # projetos em que você já teve tarefa (mais recentes primeiro) + todos os ativos
         meus = {}
-        for t in self.odoo.ler("project.task", [["user_ids", "in", [uid]]], ["project_id"], limit=1500,
+        for t in self.odoo.ler("project.task", [["user_ids", "in", [uid]], ["project_id", "!=", False]], ["project_id"], limit=1500,
                                order="id desc"):
             pid, nome = m2o(t.get("project_id"))
             if pid and pid not in meus:
@@ -590,9 +591,9 @@ class Mesa:
         ids_ger = {p["id"] for p in ger}
         desde = self.para_utc(self.hoje() - dt.timedelta(days=180), 0)
         abertas = [self.simplificar(t) for t in self.odoo.ler(
-            "project.task", [["user_ids", "in", [uid]], ["state", "not in", [FEITO, CANCELADO]]], self.campos_tarefa())]
+            "project.task", [["user_ids", "in", [uid]], ["project_id", "!=", False], ["state", "not in", [FEITO, CANCELADO]]], self.campos_tarefa())]
         ids_colab = {t["projeto_id"] for t in abertas if t["projeto_id"]}
-        for t in self.odoo.ler("project.task", [["user_ids", "in", [uid]], [c["fim"], ">=", desde]], ["project_id"]):
+        for t in self.odoo.ler("project.task", [["user_ids", "in", [uid]], ["project_id", "!=", False], [c["fim"], ">=", desde]], ["project_id"]):
             pid, _ = m2o(t.get("project_id"))
             if pid:
                 ids_colab.add(pid)
@@ -743,8 +744,14 @@ class Mesa:
             if any(v is not None and not 0 <= v <= 16 for v in novo["dias"]):
                 raise OdooErro("As horas de cada dia devem ficar entre 0 e 16.")
             self.cfg.aplicar_ajustes(novo)
-            with open(ARQ_AJUSTES, "w", encoding="utf-8") as f:
-                json.dump(novo, f, ensure_ascii=False, indent=1)
+            self._gravar_local(ARQ_AJUSTES, novo)
+            self._garantir_nuvem()
+            if self._nuvem_ativa() and getattr(self, "_dados", None) is not None:
+                try:
+                    self._dados["ajustes"] = novo
+                    self._gravar_registro(self._dados)
+                except Exception as e:  # noqa: BLE001
+                    self._nuvem_falhou(e)
             return {"ok": True, "msg": "Jornada atualizada"}
 
     def jornada(self):
@@ -759,7 +766,7 @@ class Mesa:
         uid = self.odoo.meu_uid()
         cs = self.campos_tarefa()
         r = []
-        for t in self.odoo.ler("project.task", [["user_ids", "in", [uid]], ["state", "not in", [FEITO, CANCELADO, PENDENTE]]], cs):
+        for t in self.odoo.ler("project.task", [["user_ids", "in", [uid]], ["project_id", "!=", False], ["state", "not in", [FEITO, CANCELADO, PENDENTE]]], cs):
             s = self.simplificar(t)
             if not s["dia_fim"] or s["dia_fim"] >= ate:
                 continue
@@ -794,7 +801,7 @@ class Mesa:
         uid = pessoa or self.odoo.meu_uid()
         a, b = self.para_utc(dia, 0), self.para_utc(dia + dt.timedelta(days=1), 0)
         campo = c.get("ini") or c["fim"]
-        r = self.odoo.ler("project.task", [["user_ids", "in", [uid]], [campo, ">=", a], [campo, "<", b],
+        r = self.odoo.ler("project.task", [["user_ids", "in", [uid]], ["project_id", "!=", False], [campo, ">=", a], [campo, "<", b],
                                            ["state", "!=", CANCELADO]], self.campos_tarefa())
         return [self.simplificar(t) for t in r if t["id"] not in exceto]
 
@@ -1074,13 +1081,123 @@ class Mesa:
                 msg += " (para outra pessoa: não aparece na sua semana)"
             return {"ok": True, "msg": msg, "ids": ids}
 
-    # ---------- pacotes (ficam no seu computador)
-    def anotacoes(self):
+    # ---------- seus dados pessoais: anotações, pacotes e jornada
+    # Ficam no Odoo, ligados ao seu usuário, e acompanham o login em qualquer computador:
+    #   anotações -> suas tarefas pessoais (To-do do Odoo: tarefas sem projeto, só suas)
+    #   pacotes e jornada -> uma tarefa pessoal ARQUIVADA chamada "PROJECT · dados (não apagar)"
+    # Uma cópia fica no computador (mesa-*.json) para abrir rápido e para quando o Odoo não aceitar.
+    MARCA_DADOS = "PROJECT · dados (não apagar)"
+
+    def _nuvem_ativa(self):
+        return self.cfg.guardar_no_odoo and not getattr(self, "_nuvem_erro", None)
+
+    def _nuvem_falhou(self, e):
+        self._nuvem_erro = str(e)
+        print(f"Aviso: não consegui guardar seus dados pessoais no Odoo ({e}). Ficam só neste computador.")
+
+    @staticmethod
+    def _ler_local(arq, padrao):
         try:
-            with open(ARQ_ANOTACOES, encoding="utf-8") as f:
+            with open(arq, encoding="utf-8") as f:
                 return json.load(f)
         except (OSError, ValueError):
-            return []
+            return padrao
+
+    @staticmethod
+    def _gravar_local(arq, dados):
+        tmp = arq + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(dados, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, arq)
+
+    def _registro_dados(self):
+        uid = self.odoo.meu_uid()
+        r = self.odoo.ler("project.task", [["name", "=", self.MARCA_DADOS], ["project_id", "=", False],
+                                           ["user_ids", "in", [uid]], ["active", "=", False]], ["description"], limit=1)
+        if not r:
+            return None, {}
+        m = re.search(r"PROJECTv1:([A-Za-z0-9+/=\s]+)", r[0].get("description") or "")
+        try:
+            import base64
+            return r[0]["id"], (json.loads(base64.b64decode(re.sub(r"\s", "", m.group(1))).decode("utf-8")) if m else {})
+        except (ValueError, TypeError):
+            return r[0]["id"], {}
+
+    def _gravar_registro(self, dados):
+        import base64
+        corpo = "<p>PROJECTv1:" + base64.b64encode(json.dumps(dados, ensure_ascii=False).encode("utf-8")).decode() + "</p>"
+        rid = getattr(self, "_registro_id", None)
+        if rid:
+            self.odoo.gravar("project.task", [rid], {"description": corpo})
+        else:
+            uid = self.odoo.meu_uid()
+            self._registro_id = self.odoo.criar("project.task", [{
+                "name": self.MARCA_DADOS, "project_id": False, "user_ids": [[6, 0, [uid]]],
+                "description": corpo, "active": False}])[0]
+
+    def _garantir_nuvem(self):
+        """Na primeira vez, lê seus dados do Odoo e leva para lá o que só existia neste computador."""
+        with self.trava:
+            if getattr(self, "_nuvem_lida", False) or not self._nuvem_ativa():
+                return
+            try:
+                rid, dados = self._registro_dados()
+                self._registro_id = rid
+                local_pac = self._ler_local(ARQ_PACOTES, [])
+                local_aj = self._ler_local(ARQ_AJUSTES, None)
+                mudou = False
+                pacs = list(dados.get("pacotes") or [])
+                ids = {x.get("id") for x in pacs}
+                for x in local_pac:
+                    if x.get("id") not in ids:
+                        pacs.append(x); mudou = True
+                if dados.get("ajustes") is None and local_aj:
+                    dados["ajustes"] = local_aj; mudou = True
+                dados["pacotes"] = pacs
+                if mudou:
+                    self._gravar_registro(dados)
+                self._dados = dados
+                if dados.get("ajustes"):
+                    self.cfg.aplicar_ajustes(dados["ajustes"])
+                    self._gravar_local(ARQ_AJUSTES, dados["ajustes"])
+                self._gravar_local(ARQ_PACOTES, pacs)
+                # anotações antigas, só deste computador -> To-do do Odoo (uma vez)
+                velhas = [x for x in self._ler_local(ARQ_ANOTACOES, []) if not x.get("feito")]
+                if velhas:
+                    ja = {norm(t["name"]) for t in self._notas_odoo()}
+                    uid = self.odoo.meu_uid()
+                    novas = [{"name": x["texto"][:300], "project_id": False, "user_ids": [[6, 0, [uid]]], "sequence": 1000 + k}
+                             for k, x in enumerate(velhas) if norm(x.get("texto", "")) not in ja]
+                    if novas:
+                        self.odoo.criar("project.task", novas)
+                if os.path.exists(ARQ_ANOTACOES):
+                    os.replace(ARQ_ANOTACOES, ARQ_ANOTACOES + ".migrado")
+                self._nuvem_lida = True
+            except Exception as e:  # noqa: BLE001
+                self._nuvem_falhou(e)
+
+    def _notas_odoo(self):
+        """Suas tarefas pessoais abertas e as concluídas nos últimos 30 dias."""
+        uid = self.odoo.meu_uid()
+        base = [["project_id", "=", False], ["user_ids", "in", [uid]]]
+        campos = ["name", "state", "sequence", "create_date"]
+        abertas = self.odoo.ler("project.task", base + [["state", "not in", [FEITO, CANCELADO]]], campos)
+        desde = (utcnow() - dt.timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S")
+        feitas = self.odoo.ler("project.task", base + [["state", "=", FEITO], ["write_date", ">=", desde]], campos)
+        todas = [t for t in abertas + feitas if t.get("name") != self.MARCA_DADOS]
+        todas.sort(key=lambda t: (t.get("state") == FEITO, t.get("sequence") or 0, -t["id"]))
+        return todas
+
+    def anotacoes(self):
+        self._garantir_nuvem()
+        if self._nuvem_ativa():
+            try:
+                return {"onde": "odoo", "lista": [{"id": f"o{t['id']}", "texto": t["name"], "feito": t.get("state") == FEITO,
+                                                   "criada": str(t.get("create_date") or "")} for t in self._notas_odoo()]}
+            except Exception as e:  # noqa: BLE001
+                self._nuvem_falhou(e)
+        return {"onde": "local", "aviso": getattr(self, "_nuvem_erro", None),
+                "lista": self._ler_local(ARQ_ANOTACOES, []) or self._ler_local(ARQ_ANOTACOES + ".migrado", [])}
 
     def salvar_anotacoes(self, lista_):
         limpa = []
@@ -1090,24 +1207,54 @@ class Mesa:
                 limpa.append({"id": str(i.get("id") or "")[:40], "texto": txt, "feito": bool(i.get("feito")),
                               "criada": str(i.get("criada") or "")[:30]})
         with self.trava:
-            tmp = ARQ_ANOTACOES + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(limpa, f, ensure_ascii=False, indent=1)
-            os.replace(tmp, ARQ_ANOTACOES)
-        return {"ok": True, "lista": limpa}
+            if self._nuvem_ativa():
+                try:
+                    return self._sincronizar_notas(limpa)
+                except Exception as e:  # noqa: BLE001
+                    self._nuvem_falhou(e)
+            self._gravar_local(ARQ_ANOTACOES, limpa)
+        return {"ok": True, "onde": "local", "mapa": {}, "aviso": getattr(self, "_nuvem_erro", None)}
+
+    def _sincronizar_notas(self, limpa):
+        uid = self.odoo.meu_uid()
+        atuais = {f"o{t['id']}": t for t in self._notas_odoo()}
+        mapa = {}
+        for pos, i in enumerate(limpa):
+            seq = pos + 1
+            estado = FEITO if i["feito"] else ANDAMENTO
+            t = atuais.pop(i["id"], None)
+            if t:
+                vals = {}
+                if t.get("name") != i["texto"]:
+                    vals["name"] = i["texto"]
+                if (t.get("state") == FEITO) != i["feito"]:
+                    vals["state"] = estado
+                if (t.get("sequence") or 0) != seq:
+                    vals["sequence"] = seq
+                if vals:
+                    self.odoo.gravar("project.task", [t["id"]], vals)
+            else:
+                novo = self.odoo.criar("project.task", [{"name": i["texto"], "project_id": False, "user_ids": [[6, 0, [uid]]],
+                                                         "sequence": seq, "state": estado}])[0]
+                mapa[i["id"]] = f"o{novo}"
+        if atuais:  # saíram da lista: arquivadas no Odoo (nada é apagado)
+            self.odoo.gravar("project.task", [t["id"] for t in atuais.values()], {"active": False})
+        return {"ok": True, "onde": "odoo", "mapa": mapa}
 
     def pacotes(self):
-        try:
-            with open(ARQ_PACOTES, encoding="utf-8") as f:
-                return json.load(f)
-        except (OSError, ValueError):
-            return []
+        self._garantir_nuvem()
+        if self._nuvem_ativa() and getattr(self, "_dados", None) is not None:
+            return list(self._dados.get("pacotes") or [])
+        return self._ler_local(ARQ_PACOTES, [])
 
     def salvar_pacotes(self, lista_):
-        tmp = ARQ_PACOTES + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(lista_, f, ensure_ascii=False, indent=1)
-        os.replace(tmp, ARQ_PACOTES)
+        self._gravar_local(ARQ_PACOTES, lista_)
+        if self._nuvem_ativa() and getattr(self, "_dados", None) is not None:
+            try:
+                self._dados["pacotes"] = lista_
+                self._gravar_registro(self._dados)
+            except Exception as e:  # noqa: BLE001
+                self._nuvem_falhou(e)
 
     def salvar_pacote(self, p):
         with self.trava:
@@ -1181,7 +1328,7 @@ class Mesa:
         desde = self.para_utc(self.hoje() - dt.timedelta(days=365), 0)
         grupos = {}
         if c.get("gastas"):
-            for t in self.odoo.ler("project.task", [["user_ids", "in", [uid]], ["state", "=", FEITO],
+            for t in self.odoo.ler("project.task", [["user_ids", "in", [uid]], ["project_id", "!=", False], ["state", "=", FEITO],
                                                     [c["fim"], ">=", desde]], self.campos_tarefa()):
                 s_ = self.simplificar(t)
                 tipo = tipo_atividade(s_["nome"])
@@ -1604,7 +1751,8 @@ class OdooFalso:
                   "project.task.type": self.tipos, "project.tags": self.tags, "res.users": self.usuarios}.get(modelo)
         if metodo == "search_read":
             dom = kw.get("domain") or []
-            r = [x for x in tabela if x.get("active", True) and all(self._vale(x, c) for c in dom)]
+            pede_ativo = any(isinstance(c, (list, tuple)) and c and c[0] == "active" for c in dom)
+            r = [x for x in tabela if (pede_ativo or x.get("active", True)) and all(self._vale(x, c) for c in dom)]
             if kw.get("order") == "id desc":
                 r = sorted(r, key=lambda x: -x["id"])
             if kw.get("limit"):
@@ -1614,6 +1762,7 @@ class OdooFalso:
             for x in tabela:
                 if x["id"] in kw["ids"]:
                     x.update(kw["vals"])
+                    x["write_date"] = utcnow().strftime("%Y-%m-%d %H:%M:%S")
                     if isinstance(x.get("user_ids"), list) and x["user_ids"] and isinstance(x["user_ids"][0], list):
                         x["user_ids"] = list(x["user_ids"][0][2])
                     if isinstance(x.get("stage_id"), int) and not isinstance(x.get("stage_id"), bool):
@@ -1630,6 +1779,14 @@ class OdooFalso:
                     ids.append(len(self.horas))
                     continue
                 self.prox += 1
+                agora = utcnow().strftime("%Y-%m-%d %H:%M:%S")
+                if not v.get("project_id"):  # tarefa pessoal (To-do)
+                    t = {"id": self.prox, "active": True, "state": ANDAMENTO, "sequence": 10, "create_date": agora,
+                         "write_date": agora, "planned_date_begin": False, "date_deadline": False, **v,
+                         "project_id": False, "user_ids": v["user_ids"][0][2], "stage_id": False}
+                    self.tarefas.append(t)
+                    ids.append(t["id"])
+                    continue
                 pnome = dict((p["id"], p["name"]) for p in self.projetos)[v["project_id"]]
                 t = {"id": self.prox, "active": True, "state": ANDAMENTO, "effective_hours": 0.0,
                      "planned_date_begin": False, "date_deadline": False, **v,
@@ -2244,7 +2401,11 @@ def preparar_servidor(demo=False, porta=None):
     porta = porta or cfg.porta
     token = secrets.token_urlsafe(24)
     if demo:
-        global ARQ_CRONO, ARQ_HIST
+        global ARQ_CRONO, ARQ_HIST, ARQ_PACOTES, ARQ_ANOTACOES, ARQ_AJUSTES
+        # a demonstração nunca mexe nos seus arquivos de verdade
+        ARQ_PACOTES = os.path.join(BASE, "demo-pacotes.json")
+        ARQ_ANOTACOES = os.path.join(BASE, "demo-anotacoes.json")
+        ARQ_AJUSTES = os.path.join(BASE, "demo-ajustes.json")
         hoje = (utcnow() + dt.timedelta(hours=cfg.fuso)).date()
         mesa = Mesa(cfg, OdooFalso(hoje))
         ARQ_CRONO = os.path.join(BASE, "demo-cronometro.json")
@@ -2262,6 +2423,7 @@ def preparar_servidor(demo=False, porta=None):
         if erro is not None:
             srv = ThreadingHTTPServer(("127.0.0.1", porta), criar_handler_config(token, erro or None))
             return srv, f"http://localhost:{porta}", "config", None
+    threading.Thread(target=mesa._garantir_nuvem, daemon=True).start()
     escritorio = Escritorio(demo, mesa.odoo if demo else None)
     escritorio.iniciar()
     srv = ThreadingHTTPServer(("127.0.0.1", porta), criar_handler(cfg, mesa, token, demo, escritorio))

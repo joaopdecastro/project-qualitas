@@ -25,6 +25,14 @@ configuração e anotações).
 Se algo der errado ao abrir, os detalhes ficam em project-erros.log, na
 pasta do PROJECT.
 
+SEUS DADOS EM QUALQUER COMPUTADOR
+Anotações, pacotes e ajustes de jornada ficam no Odoo, ligados ao seu
+usuário. Instalou o PROJECT em outro PC e entrou com o mesmo login: está
+tudo lá. Os pacotes e a jornada ficam numa tarefa pessoal arquivada
+chamada "PROJECT · dados (não apagar)". Uma cópia fica no computador
+(arquivos mesa-*.json) para abrir rápido; se o Odoo não aceitar,
+o PROJECT avisa e guarda só no computador.
+
 ATUALIZAÇÕES
 Ao abrir (e a cada 6 horas), o PROJECT confere se há versão nova. Quando
 há, aparece "Versão x.y.z" no rodapé do menu. Clique, veja o que muda e
@@ -67,8 +75,9 @@ O QUE DÁ PARA FAZER
   "Limpar feitas" apaga as concluídas. "→ Cartão" abre a Nova atividade
   já preenchida (se a anotação começa com o número do projeto, ele já vem
   escolhido; "2 dias" também é entendido). Ao criar, a anotação sai da
-  lista. Ficam salvas no arquivo mesa-anotacoes.json, na pasta do PROJECT, e
-  não vão para o Odoo.
+  lista. Ficam guardadas no Odoo como suas tarefas pessoais (as do app
+  To-do), só visíveis para você: aparecem em qualquer computador em que
+  você entrar com o seu login, e também no app do Odoo no celular.
 - Minhas semanas (embaixo da Semana): mapa de calor com as horas
   planejadas em cada semana, de 4 semanas atrás até 8 à frente, e o % da
   jornada. Quanto mais escuro, mais cheia; os tons mais fortes passam da
