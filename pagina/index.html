@@ -324,6 +324,8 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 .side::-webkit-scrollbar-thumb{background:#3E5FC0;border-radius:8px}
 .side::-webkit-scrollbar-track{background:transparent}
 .side .nav{min-height:40px}
+.side .nav .tx,#quem{text-transform:uppercase;letter-spacing:.06em}
+.side .nav .tx{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .side .nav .badge{margin-left:auto}
 .pe-side{display:flex;flex-direction:column;gap:2px;border-top:1px solid rgba(255,255,255,.12);padding-top:8px}
 .app.recolhida .side{flex-basis:72px;padding:18px 10px}
@@ -391,6 +393,55 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 .kcol.fina .vert{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--muted);white-space:nowrap}
 @media (max-width:900px){#vSemana{height:auto;overflow:visible}#corpoSemana .lado{overflow:visible}.painelor{max-height:420px}#corpoSemana{flex-wrap:wrap}.rolasem,.rolaprox{max-height:none;overflow:visible}}
 @media (max-width:900px){.side{position:static;height:auto;flex-basis:100%}.app{flex-direction:column}}
+/* ---- montar scrum */
+.sc-pes{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sc-pes .rot,.sc-rot{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);width:118px;flex:none}
+.sc-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:2px 12px 2px 3px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;color:var(--ink);cursor:pointer}
+.sc-chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.sc-chip.mais{padding:2px 12px;color:var(--coral);font-weight:600;border-style:dashed}
+.sc-tog{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2)}
+.sc-rasc{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:var(--amber-l);border:1px solid var(--amber-b);color:var(--amber-ink);border-radius:14px;padding:10px 14px;font-size:13px}
+.sc-rasc b{font-weight:700}
+.sc-corpo{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.sc-back{flex:0 0 300px;max-width:340px;position:sticky;top:12px}
+.sc-back.sobre{outline:2px dashed var(--coral);outline-offset:3px}
+.sc-lista{display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 330px);min-height:120px;overflow:auto;padding-right:2px}
+.sc-grade{flex:1 1 640px;min-width:0;overflow:auto;background:var(--surface);border-radius:18px;padding:10px}
+.sc-grade table{border-collapse:separate;border-spacing:4px;width:100%;table-layout:fixed}
+.sc-grade th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:4px 6px;vertical-align:bottom}
+.sc-grade th.hj{color:var(--coral)}
+.sc-grade th small{display:block;font-weight:500;font-size:11px;color:var(--muted)}
+.sc-grade td.pes{vertical-align:top;padding:6px 4px}
+.sc-grade td.pes .nm{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--title)}
+.sc-grade td.pes small{display:block;color:var(--muted);font-size:11px;font-weight:500;margin:3px 0 0 32px}
+.sc-cel{vertical-align:top;background:var(--soft);border-radius:10px;padding:5px;min-height:86px;height:86px}
+.sc-cel .cg{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);margin-bottom:4px;gap:4px}
+.sc-cel .cg b{font-weight:700}
+.sc-cel.cheio .cg b{color:var(--teal-ink)}
+.sc-cel.acima{box-shadow:inset 0 0 0 2px var(--coral)}
+.sc-cel.acima .cg b{color:var(--warn)}
+.sc-cel.fds{background:repeating-linear-gradient(135deg,var(--soft) 0 8px,var(--surface) 8px 16px)}
+.sc-cel.folga{background:repeating-linear-gradient(135deg,var(--amber-l) 0 8px,var(--surface) 8px 16px)}
+.sc-cel.fer{background:repeating-linear-gradient(135deg,var(--coral-l) 0 8px,var(--surface) 8px 16px)}
+.sc-cel.sobre{box-shadow:inset 0 0 0 2px var(--teal);background:var(--teal-l)}
+.sc-t{display:flex;flex-direction:column;gap:1px;width:100%;text-align:left;border:0;border-left:3px solid var(--coral);background:var(--surface);border-radius:6px;padding:4px 6px;font-size:11.5px;line-height:1.25;margin-bottom:4px;cursor:grab;color:var(--ink)}
+.sc-t .n{font-weight:600;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sc-t .p{color:var(--muted);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-t.rasc{border:1px dashed var(--coral);border-left:3px solid var(--coral);background:var(--coral-l)}
+.sc-t .tag{font-size:10px;font-weight:700;color:var(--coral-d);text-transform:uppercase;letter-spacing:.04em}
+.sc-t.feita{opacity:.55;cursor:pointer}
+.sc-t.arrastando{opacity:.4}
+.sc-rev{display:flex;flex-direction:column;gap:12px;max-height:56vh;overflow:auto}
+.sc-rev .grp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.sc-rev .grp h3{margin:0;font-size:14px;display:flex;align-items:center;gap:8px}
+.sc-rev .it{display:flex;align-items:center;gap:8px;font-size:13px}
+.sc-rev .it .k{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border-radius:6px;padding:2px 6px;background:var(--teal-l);color:var(--teal-ink);flex:none}
+.sc-rev .it .k.mov{background:var(--coral-l);color:var(--coral-d)}
+.sc-rev .av-aviso{background:var(--amber-l);color:var(--amber-ink);border:1px solid var(--amber-b);border-radius:10px;padding:8px 12px;font-size:13px}
+/* ---- feriados */
+.fe-lista{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
+.fe-lista .it{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:10px;padding:8px 10px;font-size:13px}
+.fe-lista .it .d{font-weight:700;min-width:120px}
 </style>
 <script>
 (function(){ var z=1, e=null, c=false;
@@ -423,6 +474,7 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 <button type="button" class="nav" data-vista="escritorio" data-aba="visao" title="Visão geral"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span class="tx">Visão geral</span></button>
 <button type="button" class="nav" data-vista="escritorio" data-aba="cron" title="Cronograma"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h8M6 12h12M10 18h10"/></svg><span class="tx">Cronograma</span></button>
 <button type="button" class="nav" data-vista="kanban" title="Projetos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg><span class="tx">Projetos</span></button>
+<button type="button" class="nav" data-vista="scrum" title="Montar scrum"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/><path d="M11 13h6M11 16h4"/></svg><span class="tx">Montar scrum</span><span class="badge oculto" id="nScrum"></span></button>
 <button type="button" class="nav" data-vista="escritorio" data-aba="equipe" title="Equipe"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 11a3 3 0 1 0 0-6M21 20c0-2.5-1.8-4.3-4-4.8"/></svg><span class="tx">Equipe</span></button>
 </nav>
 <div style="margin-top:auto"></div>
@@ -638,6 +690,31 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 <div class="kanban" id="kbQuadro"></div>
 </main>
 
+<main id="vScrum" class="oculto">
+<div class="topo">
+<div style="display:flex;flex-direction:column;gap:2px;margin-right:auto">
+<span class="eyebrow">Escritório</span>
+<h1 id="scTitulo">Montar scrum</h1>
+</div>
+<label class="sc-tog"><input type="checkbox" id="scFds" checked>Sáb/Dom</label>
+<label class="sc-tog"><input type="checkbox" id="scFer" checked>Feriados</label>
+<div style="display:flex;gap:6px"><button type="button" class="btn sq" id="scAntes" aria-label="Semana anterior"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" class="btn" id="scHoje">Esta semana</button><button type="button" class="btn sq" id="scDepois" aria-label="Próxima semana"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>
+</div>
+<div class="sc-pes" id="scPes" aria-label="Colaboradores"></div>
+<div class="sc-rasc oculto" id="scRasc" role="status"></div>
+<div class="sc-corpo">
+<section class="painel sc-back" id="scBack" data-scsoltar="backlog" aria-label="Backlog">
+<h2 id="scBackTit">Backlog</h2>
+<div class="orelhas" role="tablist" aria-label="Listas do backlog" id="scAbas"></div>
+<input id="scBusca" class="in" type="search" placeholder="Buscar número, nome ou projeto" aria-label="Buscar no backlog" style="height:36px;font-size:13px">
+<label class="sc-tog"><input type="checkbox" id="scTodos">Ver todos os projetos do escritório</label>
+<div class="sc-lista" id="scLista"></div>
+<p class="sub" style="margin:0;font-size:12px">Arraste para a pessoa e o dia. Solte aqui para tirar a data.</p>
+</section>
+<section class="sc-grade" id="scGrade" aria-label="Semana da equipe"></section>
+</div>
+</main>
+
 <main id="vEscritorio" class="oculto"><iframe id="escFrame" title="Escritório" allow="fullscreen"></iframe></main>
 
 <main id="vFaxina" class="oculto">
@@ -698,7 +775,7 @@ const projCurto = p => String(p||"").replace(/^\s*\d{3,5}\s*-\s*/,"").replace(/_
 let S = { ini:null, dados:null, projetos:null, cacheSemanas:{}, offsetUTC:0, carregando:false, vista:"semana", hist:null, fds:false };
 try { S.fds = localStorage.getItem("mesa_fds")==="1"; S.verProx = localStorage.getItem("mesa_prox")!=="0"; } catch(e){ S.verProx = true; }
 if (S.verProx===undefined) S.verProx = true;
-const capDia = k => { const a = S.dados && S.dados.ajustes; return a ? a.cap[(deIso(k).getDay()+6)%7] : 8; };
+const capDia = k => { const a = S.dados && S.dados.ajustes, p = S.dados && S.dados.parciais; let c = a ? a.cap[(deIso(k).getDay()+6)%7] : 8; if (p && p[k] != null) c = Math.min(c, p[k]); return c; };
 const ehFds = k => { const w = deIso(k).getDay(); return w===0 || w===6; };
 
 async function api(caminho, corpo){
@@ -1183,8 +1260,10 @@ function modalEditar(id){
     <div class="fld"><label for="eEst">Estágio da tarefa</label><select id="eEst" class="in" disabled><option value="">${esc(t.estagio||"Carregando…")}</option></select></div>
     <div class="fld" style="max-width:200px"><label for="eHoras">Horas alocadas</label><input id="eHoras" class="in" type="number" step="0.5" min="0" value="${t.horas||""}"></div>
     <p class="sub" style="margin:0">${esc(t.projeto)}${t.gastas?` · ${fmtH(t.gastas)} já lançadas`:""}. Deixe o dia vazio para mandar para "Sem data".</p></div>
-  <footer>${t.dia && t.estado!=="1_done"?`<button type="button" class="btn" id="eBacklog" style="margin-right:auto"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h10"/><path d="M17 8v10M14 15l3 3 3-3"/></svg> Empurrar para o backlog</button>`:""}<button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="eOk">Salvar no Odoo</button></footer>`);
+  <footer><button type="button" class="btn" id="eExcluir" style="color:var(--warn)" title="Arquiva a tarefa no Odoo (dá para recuperar)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg> Excluir</button>${t.dia && t.estado!=="1_done"?`<button type="button" class="btn" id="eBacklog" style="margin-right:auto"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h10"/><path d="M17 8v10M14 15l3 3 3-3"/></svg> Empurrar para o backlog</button>`:""}<button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="eOk">Salvar no Odoo</button></footer>`);
   if ($("#eBacklog")) $("#eBacklog").onclick = ()=>{ fecharModal(); paraBacklog(id); };
+  else $("#eExcluir").style.marginRight = "auto";
+  $("#eExcluir").onclick = ()=>{ fecharModal(); excluirTarefa(id); };
   let pegarPesE = ()=>[];
   seletorPessoas($("#ePes"), t.pessoas_ids).then(f=>{ pegarPesE = f; });
   if (t.projeto_id) estagiosDe(t.projeto_id).then(r=>{ const sel = $("#eEst"); if (!sel) return; sel.innerHTML = selectEstagios(r, t.estagio_id); sel.disabled = false; }).catch(()=>{});
@@ -1412,7 +1491,7 @@ $("#fxOk").onclick = ()=>{
   $("#fxSim").onclick = async ()=>{ fecharModal(); await acao("faxina", {ids}); carregarFaxina(); };
 };
 
-const VISTAS = {kanban:"#vKanban", escritorio:"#vEscritorio", semana:"#vSemana", mes:"#vMes", backlog:"#vBacklog", projetos:"#vProjetos", planejar:"#vPlanejar", pacotes:"#vPacotes", resumo:"#vResumo", faxina:"#vFaxina"};
+const VISTAS = {kanban:"#vKanban", escritorio:"#vEscritorio", semana:"#vSemana", mes:"#vMes", backlog:"#vBacklog", projetos:"#vProjetos", planejar:"#vPlanejar", pacotes:"#vPacotes", resumo:"#vResumo", faxina:"#vFaxina", scrum:"#vScrum"};
 function abrirEscritorio(aba){
   const f = $("#escFrame"); S.abaEsc = aba || S.abaEsc || "visao";
   if (!f.src || !f.src.includes("/escritorio/")) f.src = "/escritorio/#" + S.abaEsc;
@@ -1436,6 +1515,7 @@ async function recarregarVista(){
   if (S.vista==="planejar") return carregarPlanejar();
   if (S.vista==="pacotes") return carregarPacotes();
   if (S.vista==="resumo") return carregarResumo();
+  if (S.vista==="scrum") return carregarScrum();
 }
 
 /* ---------------- histórico previsto x real */
@@ -1781,6 +1861,254 @@ async function modalProjeto(pid){
   $("#pjTarefas").onclick = ()=>{ fecharModal(); abrirDetalhe(pid); };
   $("#pjNova").onclick = ()=>{ fecharModal(); modalCriar({projeto_id:pid}); };
 }
+
+
+/* ---------------- montar scrum (gerente planeja a semana da equipe, em rascunho) */
+const SC = { ini:null, dados:null, sel:null, todos:false, aba:"sem_data", busca:"", verTodas:false, rasc:{}, hist:[], arr:null };
+try { const r = JSON.parse(localStorage.getItem("scrum_rasc")||"{}"); SC.rasc = r && typeof r==="object" ? r : {};
+  const p = JSON.parse(localStorage.getItem("scrum_pessoas")||"null"); if (Array.isArray(p) && p.length) SC.sel = p;
+  SC.fds = localStorage.getItem("scrum_fds")!=="0"; SC.fer = localStorage.getItem("scrum_fer")!=="0"; } catch(e){ SC.fds = SC.fer = true; }
+const scGuardar = ()=>{ try { localStorage.setItem("scrum_rasc", JSON.stringify(SC.rasc)); } catch(e){} };
+const scN = ()=>Object.keys(SC.rasc).length;
+function scBadge(){ const n = scN(), b = $("#nScrum"); if (!b) return; b.textContent = n; b.classList.toggle("oculto", !n); b.title = n ? `${n} mudança(s) em rascunho` : ""; }
+
+async function carregarScrum(){
+  if (!SC.ini) SC.ini = iso(segunda(new Date()));
+  $("#scFds").checked = SC.fds; $("#scFer").checked = SC.fer; $("#scTodos").checked = SC.todos;
+  $("#scGrade").innerHTML = '<div class="sub" style="padding:18px">Carregando a equipe…</div>';
+  await garantirUsuarios();
+  const q = `/api/scrum?ini=${SC.ini}${SC.sel ? "&pessoas="+SC.sel.join(",") : ""}${SC.todos ? "&todos=1" : ""}`;
+  SC.dados = await api(q);
+  if (!SC.sel) SC.sel = SC.dados.selecionadas;
+  desenharScrum();
+}
+function scTarefa(id){
+  const d = SC.dados; id = +id;
+  return d.tarefas.find(t=>t.id===id) || Object.values(d.backlog).flat().find(t=>t.id===id) || (SC.rasc[id] && SC.rasc[id].t);
+}
+/* onde a tarefa está agora (com o rascunho por cima do Odoo) */
+function scLugar(t){
+  const r = SC.rasc[t.id];
+  if (!r) return {dia: t.dia || null, pessoas: t.pessoas_ids || []};
+  let pes = [...(t.pessoas_ids||[])];
+  if (r.pessoa && !pes.includes(r.pessoa)) pes = pes.filter(x=>x!==r.de_pessoa).concat([r.pessoa]);
+  return {dia: r.dia, pessoas: pes};
+}
+function scCap(uid, k){
+  const d = SC.dados, j = d.jornadas[String(uid)];
+  let cap = j ? j.cap[(deIso(k).getDay()+6)%7] : (ehFds(k) ? 0 : 8);
+  if (d.feriados.includes(k)) cap = 0;
+  if (d.parciais[k] != null) cap = Math.min(cap, d.parciais[k]);
+  if (j && j.folgas[k]) cap = 0;
+  return cap;
+}
+function scDias(){
+  const w = deIso(SC.ini), r = [];
+  for (let i=0;i<7;i++){ const k = iso(soma(w,i));
+    if (!SC.fds && ehFds(k)) continue;
+    if (!SC.fer && SC.dados.feriados.includes(k)) continue;
+    r.push(k); }
+  return r;
+}
+function scItens(){
+  /* todas as tarefas que caem na grade: as da semana + as que o rascunho trouxe */
+  const d = SC.dados, vistos = new Set(), r = [];
+  for (const t of d.tarefas){ vistos.add(t.id); r.push(t); }
+  for (const x of Object.values(SC.rasc)) if (!vistos.has(x.id)){ const t = scTarefa(x.id) || x.t; if (t){ vistos.add(t.id); r.push(t); } }
+  return r;
+}
+function scChip(t, uid){
+  const r = SC.rasc[t.id], feita = t.estado==="1_done";
+  let tag = "";
+  if (r){ if (!r.orig_dia) tag = "novo"; else if (r.de_pessoa && r.pessoa && r.de_pessoa!==r.pessoa) tag = "de " + nomeUsuario(r.de_pessoa).split(" ")[0]; else tag = "movido de " + DIAS[deIso(r.orig_dia).getDay()] + " " + ddmm(r.orig_dia); }
+  return `<button type="button" class="sc-t${r?" rasc":""}${feita?" feita":""}" ${feita?"":`draggable="true" data-scarr="${t.id}" data-de="${uid||""}"`} data-scabrir="${t.id}" style="border-left-color:${cor(t.projeto_id)}" title="${esc(t.nome)}\n${esc(t.projeto||"")}\n${fmtH(t.horas)}${feita?" · concluída":""}">
+    ${tag?`<span class="tag">${esc(tag)}</span>`:""}<span class="n">${esc(limpaNome(t.nome))}</span><span class="p">${esc(t.codigo||"")} · ${fmtH(t.horas)}</span></button>`;
+}
+function desenharScrum(){
+  const d = SC.dados, hoje = d.hoje, dias = scDias(), w = deIso(SC.ini), f = soma(w,6);
+  $("#scTitulo").textContent = `Montar scrum · ${w.getDate()}/${w.getMonth()+1} a ${f.getDate()}/${f.getMonth()+1}`;
+  /* colaboradores (bolinhas) */
+  const sug = new Set(d.sugeridas), todosU = d.usuarios;
+  const mostrar = SC.verTodas ? todosU : todosU.filter(u=>sug.has(u.id) || SC.sel.includes(u.id));
+  const resto = todosU.length - mostrar.length;
+  $("#scPes").innerHTML = `<span class="rot">Colaboradores</span>` + mostrar.map(u=>`<button type="button" class="sc-chip" data-scpes="${u.id}" aria-pressed="${SC.sel.includes(u.id)}">${avatar(u.id)}${u.id===(S.usuarios&&S.usuarios.eu)?"Você":esc(u.nome.split(" ")[0])}</button>`).join("")
+    + (resto>0 ? `<button type="button" class="sc-chip mais" data-scmais>+ ${resto} colaborador${resto>1?"es":""}</button>` : (SC.verTodas ? `<button type="button" class="sc-chip mais" data-scmais>Mostrar só a equipe</button>` : ""));
+  /* rascunho */
+  const n = scN(), rb = $("#scRasc");
+  rb.classList.toggle("oculto", !n);
+  if (n) rb.innerHTML = `<span style="margin-right:auto"><b>Rascunho:</b> ${n} ${n>1?"mudanças ainda não foram":"mudança ainda não foi"} para o Odoo. Ninguém vê até você aplicar.</span>
+    <button type="button" class="btn" id="scDesf"${SC.hist.length?"":" disabled"}>Desfazer última</button><button type="button" class="btn" id="scDescartar">Descartar rascunho</button><button type="button" class="btn pri" id="scRevisar">Revisar e aplicar no Odoo</button>`;
+  scBadge();
+  /* grade */
+  const itens = scItens(), porCel = {};
+  for (const t of itens){ const l = scLugar(t); if (!l.dia) continue;
+    for (const p of l.pessoas) if (SC.sel.includes(p)) (porCel[p+"|"+l.dia] = porCel[p+"|"+l.dia] || []).push(t); }
+  const nomesF = d.nomes_feriados || {};
+  const cab = dias.map(k=>{ const x = deIso(k), fe = d.feriados.includes(k), pa = d.parciais[k];
+    return `<th class="${k===hoje?"hj":""}">${DIAS[x.getDay()]} ${x.getDate()}/${x.getMonth()+1}${fe?`<small>${esc(nomesF[k]||"Feriado")}</small>`:pa!=null?`<small>${esc(nomesF[k]||"Meio expediente")} · ${fmtH(pa)}</small>`:ehFds(k)?"<small>trabalho extra</small>":""}</th>`; }).join("");
+  const linhas = SC.sel.map(uid=>{
+    const j = d.jornadas[String(uid)] || {cap:[8,8,8,8,8,0,0], fonte:"padrao", folgas:{}};
+    let tot = 0, capSem = 0;
+    const cels = dias.map(k=>{
+      const lst = (porCel[uid+"|"+k]||[]).sort((a,b)=>(a.ini||"").localeCompare(b.ini||"")), h = lst.reduce((a,t)=>a+(+t.horas||0),0), cap = scCap(uid,k);
+      tot += h; capSem += cap;
+      const folga = j.folgas[k], fe = d.feriados.includes(k);
+      const cls = ["sc-cel", fe?"fer":folga?"folga":(cap===0&&ehFds(k))?"fds":"", h>cap+0.01?"acima":(cap>0&&h>=cap-0.01?"cheio":"")].join(" ");
+      const txt = folga ? `${esc(folga)}` : fe ? "Feriado" : cap===0 ? (h?`${fmtH(h)} extra`:"—") : h>cap+0.01 ? `${fmtH(h)} / ${fmtH(cap)} · acima` : h ? `${fmtH(h)} / ${fmtH(cap)}${h>=cap-0.01?" · cheio":""}` : `Livre · ${fmtH(cap)}`;
+      return `<td class="${cls}" data-scsoltar="${uid}|${k}"><div class="cg"><b>${txt}</b></div>${lst.map(t=>scChip(t,uid)).join("")}</td>`; }).join("");
+    const jt = j.cap.slice(0,5).reduce((a,b)=>a+b,0);
+    return `<tr><td class="pes"><span class="nm">${avatar(uid)}<span class="ell">${esc(nomeUsuario(uid))}</span></span><small title="${j.fonte==="odoo"?"Horário de trabalho do cadastro no Odoo":"Sem horário no cadastro do Odoo; usando 8h por dia"}">${fmtH(tot)} de ${fmtH(capSem)} · jornada ${fmtH(jt)}/sem${j.fonte==="odoo"?"":" (padrão)"}</small></td>${cels}</tr>`; }).join("");
+  $("#scGrade").innerHTML = SC.sel.length ? `<table><colgroup><col style="width:170px">${dias.map(()=>"<col>").join("")}</colgroup><thead><tr><th>Pessoa</th>${cab}</tr></thead><tbody>${linhas}</tbody></table>`
+    : '<div class="sub" style="padding:18px">Escolha os colaboradores acima.</div>';
+  desenharScBacklog();
+}
+function desenharScBacklog(){
+  const d = SC.dados, b = d.backlog, emRasc = new Set(Object.values(SC.rasc).filter(r=>r.dia).map(r=>r.id));
+  const voltaram = Object.values(SC.rasc).filter(r=>!r.dia).map(r=>scTarefa(r.id)).filter(Boolean);
+  const listas = {sem_data:[...voltaram, ...b.sem_data.filter(t=>!SC.rasc[t.id])], sem_pessoa:b.sem_pessoa.filter(t=>!emRasc.has(t.id)), atrasadas:b.atrasadas.filter(t=>!SC.rasc[t.id])};
+  const rot = {sem_data:"Sem data", sem_pessoa:"Sem pessoa", atrasadas:"Atrasadas"};
+  $("#scAbas").innerHTML = Object.keys(rot).map(k=>`<button type="button" role="tab" aria-selected="${SC.aba===k}" class="${SC.aba===k?"on":""}" data-scaba="${k}">${rot[k]} <span class="cont">${listas[k].length}</span></button>`).join("");
+  $("#scBackTit").innerHTML = d.meus_projetos && !SC.todos ? `Backlog <span class="sub" style="font-size:12px;font-weight:500">· seus ${d.meus_projetos} projetos</span>` : `Backlog <span class="sub" style="font-size:12px;font-weight:500">· todos os projetos</span>`;
+  const q = semAcento(SC.busca.trim());
+  const l = listas[SC.aba].filter(t=>!q || semAcento(t.nome+" "+(t.projeto||"")).includes(q));
+  $("#scLista").innerHTML = l.slice(0,200).map(t=>{ const r = SC.rasc[t.id];
+    return `<button type="button" class="sc-t${r?" rasc":""}" draggable="true" data-scarr="${t.id}" data-de="${(t.pessoas_ids||[])[0]||""}" data-scabrir="${t.id}" style="border-left-color:${cor(t.projeto_id)}" title="${esc(t.nome)}">
+      ${r?'<span class="tag">volta ao backlog</span>':""}<span class="n">${esc(limpaNome(t.nome))}</span><span class="p">${esc(t.codigo||"")} · ${fmtH(t.horas)}${t.dia?` · era ${ddmm(t.dia)}`:""}${(t.pessoas_ids||[]).length?` · ${esc(nomeUsuario(t.pessoas_ids[0]).split(" ")[0])}`:" · sem pessoa"}</span></button>`; }).join("")
+    || `<div class="sub" style="padding:10px;font-size:13px">${!d.meus_projetos && !SC.todos ? "Você não é gerente de nenhum projeto. Marque \"Ver todos os projetos do escritório\"." : "Nada aqui."}</div>`;
+}
+function scSoltar(id, alvo, de){
+  const t = scTarefa(id); if (!t) return;
+  const antes = SC.rasc[id] ? JSON.parse(JSON.stringify(SC.rasc[id])) : null;
+  SC.hist.push({id, antes});
+  const base = SC.rasc[id] || {id, orig_dia: t.dia || null, orig_pessoas: t.pessoas_ids || [], t};
+  if (alvo==="backlog"){ base.dia = null; base.pessoa = null; base.de_pessoa = null; }
+  else {
+    const [uid, dia] = alvo.split("|"); const u = +uid;
+    base.dia = dia;
+    const donos = base.orig_pessoas;
+    if (!donos.includes(u)){ base.pessoa = u; base.de_pessoa = de && donos.includes(+de) ? +de : (donos[0] || null); }
+    else { base.pessoa = null; base.de_pessoa = null; }
+  }
+  /* voltou ao lugar original: some do rascunho */
+  if ((base.dia||null)===(base.orig_dia||null) && !base.pessoa) delete SC.rasc[id]; else SC.rasc[id] = base;
+  scGuardar(); desenharScrum();
+}
+function scDesfazerUltima(){
+  const h = SC.hist.pop(); if (!h) return;
+  if (h.antes) SC.rasc[h.id] = h.antes; else delete SC.rasc[h.id];
+  scGuardar(); desenharScrum();
+}
+function scRevisar(){
+  const itens = Object.values(SC.rasc), grupos = {};
+  for (const r of itens){ const t = scTarefa(r.id) || r.t; const p = r.pessoa || (r.orig_pessoas||[])[0] || 0; (grupos[p] = grupos[p] || []).push({r, t}); }
+  /* sobrecarga depois das mudanças (só nas pessoas e semana à vista) */
+  const avisos = [];
+  const itensG = scItens(), carga = {};
+  for (const t of itensG){ const l = scLugar(t); if (!l.dia) continue; for (const p of l.pessoas) if (SC.sel.includes(p)) carga[p+"|"+l.dia] = (carga[p+"|"+l.dia]||0) + (+t.horas||0); }
+  for (const [k,h] of Object.entries(carga)){ const [p,dia] = k.split("|"); const cap = scCap(+p, dia);
+    if (h > cap + 0.01 && itens.some(r=>r.dia===dia && (r.pessoa||(r.orig_pessoas||[])[0])===+p)) avisos.push(`${nomeUsuario(+p).split(" ")[0]} fica com ${fmtH(h)} em ${DIAS[deIso(dia).getDay()]} ${ddmm(dia)} (jornada ${fmtH(cap)})`); }
+  const desc = ({r,t})=>{ const nova = !r.orig_dia;
+    const para = r.dia ? `${DIAS[deIso(r.dia).getDay()]} ${ddmm(r.dia)}` : "backlog (sem data)";
+    const de = r.pessoa && r.de_pessoa ? ` · sai de ${esc(nomeUsuario(r.de_pessoa).split(" ")[0])}` : "";
+    return `<div class="it"><span class="k${nova?"":" mov"}">${nova?"Nova":"Movida"}</span><span style="flex:1;min-width:0" class="ell" title="${esc(t.nome)}">${esc(limpaNome(t.nome))}</span><span class="sub" style="white-space:nowrap">${nova?"":ddmm(r.orig_dia)+" → "}${para}${de}</span><button type="button" class="ib" data-sctirar="${r.id}" aria-label="Tirar do rascunho" title="Tirar do rascunho" style="width:28px;height:28px">×</button></div>`; };
+  abrirModal(`${cabModal("REVISAR E APLICAR NO ODOO")}<div class="mc">
+    <p style="margin:0;font-size:14px">${itens.length} ${itens.length>1?"mudanças":"mudança"} em ${Object.keys(grupos).length} ${Object.keys(grupos).length>1?"pessoas":"pessoa"}. Cada tarefa ganha o dia e o horário no Odoo; quem sai da tarefa deixa de ser responsável.</p>
+    ${avisos.length?`<div class="av-aviso"><b>Atenção:</b> ${avisos.map(esc).join("; ")}.</div>`:""}
+    <div class="sc-rev">${Object.entries(grupos).map(([p,l])=>`<div class="grp"><h3>${+p?avatar(+p):""}${+p?esc(nomeUsuario(+p)):"Sem pessoa"} <span class="cont">${l.length}</span></h3>${l.map(desc).join("")}</div>`).join("")}</div>
+    <div class="chk"><label><input type="checkbox" id="scAvisar">Avisar cada pessoa no Odoo (deixa uma nota na tarefa)</label></div>
+    <div class="dica">Dá para desfazer depois: o botão Desfazer volta tudo como estava.</div></div>
+  <footer><button type="button" class="btn" data-fechar>Voltar ao rascunho</button><button type="button" class="btn pri" id="scAplicar">Aplicar ${itens.length} no Odoo</button></footer>`, ()=>{
+    $("#modais").addEventListener("click", e=>{ const b = e.target.closest("[data-sctirar]"); if (!b) return; delete SC.rasc[+b.dataset.sctirar]; scGuardar(); desenharScrum(); if (scN()) scRevisar(); else fecharModal(); });
+  });
+  $("#scAplicar").onclick = async ()=>{
+    const ops = Object.values(SC.rasc).map(r=>({id:r.id, dia:r.dia||null, pessoa:r.pessoa||null, de_pessoa:r.de_pessoa||null}));
+    const avisar = $("#scAvisar").checked; fecharModal();
+    const guardado = SC.rasc; SC.rasc = {}; SC.hist = []; scGuardar();
+    try { const r = await acao("aplicar_scrum", {ops, avisar}); if (r && r.ok === false){ SC.rasc = guardado; scGuardar(); desenharScrum(); } }
+    catch(e){ SC.rasc = guardado; scGuardar(); if (SC.dados) desenharScrum(); } };
+}
+(function ligarScrum(){
+  const v = $("#vScrum");
+  $("#scAntes").onclick = ()=>{ SC.ini = iso(soma(deIso(SC.ini),-7)); carregarScrum().catch(e=>toast(e.message,{erro:true})); };
+  $("#scDepois").onclick = ()=>{ SC.ini = iso(soma(deIso(SC.ini),7)); carregarScrum().catch(e=>toast(e.message,{erro:true})); };
+  $("#scHoje").onclick = ()=>{ SC.ini = iso(segunda(new Date())); carregarScrum().catch(e=>toast(e.message,{erro:true})); };
+  $("#scFds").onchange = e=>{ SC.fds = e.target.checked; try { localStorage.setItem("scrum_fds", SC.fds?"1":"0"); } catch(_){} desenharScrum(); };
+  $("#scFer").onchange = e=>{ SC.fer = e.target.checked; try { localStorage.setItem("scrum_fer", SC.fer?"1":"0"); } catch(_){} desenharScrum(); };
+  $("#scTodos").onchange = e=>{ SC.todos = e.target.checked; carregarScrum().catch(er=>toast(er.message,{erro:true})); };
+  $("#scBusca").oninput = e=>{ SC.busca = e.target.value; desenharScBacklog(); };
+  v.addEventListener("click", e=>{
+    const p = e.target.closest("[data-scpes]");
+    if (p){ const id = +p.dataset.scpes; SC.sel = SC.sel.includes(id) ? SC.sel.filter(x=>x!==id) : SC.sel.concat([id]);
+      try { localStorage.setItem("scrum_pessoas", JSON.stringify(SC.sel)); } catch(_){}
+      if (!SC.sel.length){ desenharScrum(); return; }
+      carregarScrum().catch(er=>toast(er.message,{erro:true})); return; }
+    if (e.target.closest("[data-scmais]")){ SC.verTodas = !SC.verTodas; desenharScrum(); return; }
+    const a = e.target.closest("[data-scaba]"); if (a){ SC.aba = a.dataset.scaba; desenharScBacklog(); return; }
+    if (e.target.closest("#scDescartar")){ if (confirm("Descartar todas as mudanças do rascunho? Nada foi enviado ao Odoo.")){ SC.rasc = {}; SC.hist = []; scGuardar(); desenharScrum(); } return; }
+    if (e.target.closest("#scDesf")){ scDesfazerUltima(); return; }
+    if (e.target.closest("#scRevisar")){ scRevisar(); return; }
+    const t = e.target.closest("[data-scabrir]");
+    if (t && !SC.rasc[+t.dataset.scabrir]) editarTarefaId(+t.dataset.scabrir);
+    else if (t) toast("Essa tarefa está no rascunho. Aplique ou desfaça antes de editar.");
+  });
+  v.addEventListener("dragstart", e=>{ const el = e.target.closest("[data-scarr]"); if (!el) return; SC.arr = {id:+el.dataset.scarr, de:el.dataset.de}; el.classList.add("arrastando"); e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", el.dataset.scarr); } catch(_){} });
+  v.addEventListener("dragend", ()=>{ SC.arr = null; v.querySelectorAll(".arrastando,.sobre").forEach(x=>x.classList.remove("arrastando","sobre")); });
+  v.addEventListener("dragover", e=>{ if (!SC.arr) return; const z = e.target.closest("[data-scsoltar]"); if (!z) return; e.preventDefault(); v.querySelectorAll(".sobre").forEach(x=>x!==z && x.classList.remove("sobre")); z.classList.add("sobre"); });
+  v.addEventListener("drop", e=>{ if (!SC.arr) return; const z = e.target.closest("[data-scsoltar]"); if (!z) return; e.preventDefault(); const a = SC.arr; SC.arr = null; scSoltar(a.id, z.dataset.scsoltar, a.de); });
+  scBadge();
+})();
+
+/* ---------------- feriados e dias sem expediente (folgas coletivas no Odoo) */
+async function modalFeriados(diaInicial){
+  const hoje = S.dados ? S.dados.hoje : iso(new Date());
+  abrirModal(`${cabModal("FERIADOS E DIAS SEM EXPEDIENTE")}<div class="mc">
+    <p style="margin:0;font-size:14px">Vale para todo o escritório. Fica cadastrado no Odoo (horário de trabalho da empresa) e aparece no Calendário, na Semana, no Planejar e no Montar scrum.</p>
+    <div class="g3"><div class="fld"><label for="feDe">De</label><input id="feDe" class="in" type="date" value="${diaInicial||hoje}"></div>
+    <div class="fld"><label for="feAte">Até</label><input id="feAte" class="in" type="date" value="${diaInicial||hoje}"></div>
+    <div class="fld"><label for="feNome">Nome</label><input id="feNome" class="in" placeholder="ex.: Recesso de fim de ano"></div></div>
+    <div class="chk" role="radiogroup" aria-label="Tipo"><label><input type="radio" name="feTipo" value="sem" checked>Sem expediente</label><label><input type="radio" name="feTipo" value="meio">Meio expediente com <input id="feHoras" class="in" type="number" min="0.5" max="12" step="0.5" value="4" style="width:70px;height:30px;display:inline-block;margin:0 4px"> horas de trabalho</label></div>
+    <div class="fld"><span class="lb">Dias já marcados</span><div class="fe-lista" id="feLista"><div class="sub">Carregando…</div></div></div></div>
+  <footer><button type="button" class="btn" id="feImp" style="margin-right:auto">Importar feriados nacionais</button><button type="button" class="btn" data-fechar>Fechar</button><button type="button" class="btn pri" id="feOk">Marcar no calendário</button></footer>`);
+  $("#feDe").onchange = ()=>{ if ($("#feAte").value < $("#feDe").value) $("#feAte").value = $("#feDe").value; };
+  let info = null;
+  const desenhar = async ()=>{
+    try { info = await api("/api/feriados"); } catch(e){ $("#feLista").innerHTML = `<div class="sub">${esc(e.message)}</div>`; return; }
+    const fmt = (a,b)=> a===b ? `${DIAS[deIso(a).getDay()]} ${ddmm(a)}/${a.slice(0,4)}` : `${ddmm(a)} a ${ddmm(b)}/${b.slice(0,4)}`;
+    $("#feLista").innerHTML = (info.erro ? `<div class="sub">Não consegui ler os dias do Odoo: ${esc(info.erro)}</div>` : "")
+      + (info.odoo.map(x=>`<div class="it"><span class="d">${fmt(x.de,x.ate)}</span><span style="flex:1">${esc(x.nome)}${x.tipo==="meio"?` · meio expediente (${fmtH(x.horas)})`:""}</span><button type="button" class="btn" data-ferem="${x.id}" style="height:30px">Remover</button></div>`).join("") || (info.erro ? "" : '<div class="sub">Nenhum dia marcado no Odoo ainda. Os feriados nacionais, do Ceará e de Fortaleza o PROJECT já conhece.</div>'));
+  };
+  desenhar();
+  $("#feLista").addEventListener("click", async e=>{ const b = e.target.closest("[data-ferem]"); if (!b) return; b.disabled = true;
+    try { await acao("feriado_remover", {id:+b.dataset.ferem}); desenhar(); } catch(_){ b.disabled = false; } });
+  $("#feOk").onclick = async ()=>{
+    const tipo = document.querySelector('input[name="feTipo"]:checked').value;
+    const corpo = {de:$("#feDe").value, ate:$("#feAte").value || $("#feDe").value, nome:$("#feNome").value, tipo, horas:+$("#feHoras").value||4};
+    if (!corpo.de){ toast("Escolha o dia"); return; }
+    $("#feOk").disabled = true;
+    try { const r = await acao("feriado_salvar", corpo); if (r && r.ok!==false){ $("#feNome").value = ""; desenhar(); } } catch(_){} finally { const b = $("#feOk"); if (b) b.disabled = false; }
+  };
+  $("#feImp").onclick = async ()=>{
+    if (!info) return;
+    const ja = new Set(info.odoo.flatMap(x=>{ const r = []; let d = deIso(x.de); while (iso(d) <= x.ate){ r.push(iso(d)); d = soma(d,1); } return r; }));
+    const faltam = info.padrao.filter(k=>k >= hoje && !ja.has(k) && !ehFds(k));
+    if (!faltam.length){ toast("Os feriados dos próximos meses já estão no Odoo"); return; }
+    if (!confirm(`Cadastrar no Odoo ${faltam.length} feriado(s) nacionais, do Ceará e de Fortaleza até o fim do ano que vem?\n\n${faltam.map(k=>ddmm(k)+"/"+k.slice(0,4)).join(", ")}`)) return;
+    document.body.classList.add("carregando");
+    try { for (const k of faltam) await api("/api/feriado_salvar", {de:k, ate:k, nome:"Feriado", tipo:"sem"});
+      toast(`${faltam.length} feriados cadastrados no Odoo`); S.cacheSemanas = {}; await carregar(); await recarregarVista(); atualizarEscritorio(); desenhar(); }
+    catch(e){ toast(e.message, {erro:true}); } finally { document.body.classList.remove("carregando"); }
+  };
+}
+async function excluirTarefa(id){
+  let t = null; try { t = achar(id); } catch(e){}
+  if (!t) { try { t = await api("/api/tarefa?id="+id); } catch(e){ toast(e.message,{erro:true}); return; } }
+  abrirModal(`${cabModal("EXCLUIR TAREFA")}<div class="mc">
+    <p style="margin:0;font-size:14px">Excluir <b>${esc(limpaNome(t.nome))}</b>${t.projeto?` (${esc(t.projeto)})`:""}?</p>
+    <div class="dica">A tarefa é arquivada no Odoo: some das listas, mas dá para recuperar. As horas já lançadas nela continuam registradas.</div></div>
+  <footer><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="exOk" style="background:var(--warn);border-color:var(--warn)">Excluir tarefa</button></footer>`);
+  $("#exOk").onclick = ()=>{ fecharModal(); acao("excluir", {id}); };
+}
+function folgasParaEscritorio(){ const d = S.dados || {}; return {feriados: d.feriados||[], nomes: d.nomes_feriados||{}, parciais: d.parciais||{}}; }
 
 /* ---------------- ponte com o Escritório (telas do antigo Painel) */
 async function editarTarefaId(id){

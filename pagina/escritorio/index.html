@@ -144,6 +144,17 @@ select,input[type=search]{font-size:13px;min-height:36px;padding:0 10px;border-r
 .ag-col:hover .maisdia,.mcell:hover .maisdia,.maisdia:focus{opacity:1}
 .maisdia:hover{background:var(--ac);color:#fff;border-color:var(--ac)}
 [data-arrasta]{cursor:grab}
+.tkw{position:relative}
+.tkw .tkmenu{position:absolute;top:3px;right:3px;width:24px;height:22px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;line-height:1;cursor:pointer;padding:0;opacity:0}
+.tkw:hover .tkmenu,.tkw:focus-within .tkmenu,.tkmenu[aria-expanded="true"]{opacity:1}
+.menut{position:fixed;z-index:80;min-width:190px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(10,19,56,.2);padding:6px;display:flex;flex-direction:column}
+.menut button{border:0;background:none;text-align:left;padding:8px 10px;border-radius:8px;font-size:13px;cursor:pointer;color:var(--ink)}
+.menut button:hover,.menut button:focus{background:var(--soft)}
+.menut button.perigo{color:var(--laf)}
+.menut hr{border:0;border-top:1px solid var(--line2);margin:4px 0}
+.ag-col.fer,.mcell.fer{background:repeating-linear-gradient(135deg,var(--lab) 0 8px,var(--card) 8px 16px)}
+.ag-col.meio,.mcell.meio{background:repeating-linear-gradient(135deg,var(--soft) 0 8px,var(--card) 8px 16px)}
+.ferx{font-size:10.5px;font-weight:600;color:var(--laf);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .soltar-sobre{outline:2px dashed var(--ac);outline-offset:-2px;background:var(--acl) !important}
 .arrastando{opacity:.45}
 </style>
@@ -195,6 +206,9 @@ const ui = {aba: ABAS.some(a => a[0] === location.hash.slice(1)) ? location.hash
   pessoa:null, aModo:"semana", aRef:null, aProjs:[], cModo:"semana", cRef:null, cProjs:[], cPess:[], cBusca:"", cMenu:false, cFeitas:false};
 let dados = null, hist = [], demo = false, erro = null, animar = true, tvTimer = null;
 const MESA = (window.parent !== window && window.parent.editarTarefaId) ? window.parent : null;
+const folgaDia = k => { try { const f = MESA && MESA.folgasParaEscritorio ? MESA.folgasParaEscritorio() : null; if (!f) return null;
+  if (f.feriados.includes(k)) return {tipo: "fer", nome: f.nomes[k] || "Feriado"};
+  if (f.parciais[k] != null) return {tipo: "meio", nome: (f.nomes[k] || "Meio expediente") + " · " + f.parciais[k] + "h"}; } catch (e) {} return null; };
 function recarregarDados(){ carregar(); setTimeout(carregar, 4000); setTimeout(carregar, 10000); }
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -574,24 +588,25 @@ function vistaTarefas(C, T, modo, ref, diaAct, comResp) {
   const vencida = t => !t.feita && !!t.prazo && D(t.prazo) < C.hoje;
   const dica = t => `${t.nome}\n${t.proj.codigo} · ${t.proj.nome}\nPrazo ${fmt(t.prazo)}${vencida(t) ? " (vencida)" : t.feita ? " (concluída)" : ""}\nResponsável: ${t.resp.join(", ")}\nEtapa: ${t.etapa || "—"}`;
   const tk = (t, comPrazo) => { const v = vencida(t);
-    return `<button type="button" class="tk" data-act="${MESA ? "tarefa" : "sel"}" data-v="${MESA ? t.id : t.proj.id}"${MESA && !t.feita ? ` draggable="true" data-arrasta="${t.id}"` : ""} style="border-left-color:${cor(t.proj.codigo)};${v ? "background:var(--lab);" : ""}${t.feita ? "opacity:.6;" : ""}" data-tip="${esc(dica(t))}">
+    return `${MESA ? `<div class="tkw">` : ""}<button type="button" class="tk" data-act="${MESA ? "tarefa" : "sel"}" data-v="${MESA ? t.id : t.proj.id}"${MESA && !t.feita ? ` draggable="true" data-arrasta="${t.id}"` : ""} style="border-left-color:${cor(t.proj.codigo)};${v ? "background:var(--lab);" : ""}${t.feita ? "opacity:.6;" : ""}" data-tip="${esc(dica(t))}">
       <b style="font-size:12px;line-height:1.3;${t.feita ? "text-decoration:line-through" : ""}">${esc(t.nome)}</b>${comPrazo && t.prazo ? `<span class="mut" style="font-size:11px">prazo ${fmt(t.prazo)}</span>` : ""}
       <span class="mut ell" style="font-size:11px">${esc(t.proj.codigo)} · ${esc(t.proj.nome)}</span>
-      ${comResp || v || t.feita ? `<span style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">${comResp ? t.resp.map(r => av(r, 18)).join("") : ""}${v ? `<span style="color:var(--laf);font-size:11px;font-weight:600;margin-left:auto">Vencida</span>` : t.feita ? `<span style="color:var(--okf);font-size:11px;font-weight:600;margin-left:auto">Concluída</span>` : ""}</span>` : ""}</button>`; };
+      ${comResp || v || t.feita ? `<span style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">${comResp ? t.resp.map(r => av(r, 18)).join("") : ""}${v ? `<span style="color:var(--laf);font-size:11px;font-weight:600;margin-left:auto">Vencida</span>` : t.feita ? `<span style="color:var(--okf);font-size:11px;font-weight:600;margin-left:auto">Concluída</span>` : ""}</span>` : ""}</button>${MESA ? `<button type="button" class="tkmenu" data-act="tmenu" data-v="${t.id}" aria-haspopup="menu" aria-label="Mais ações: ${esc(t.nome)}">⋯</button></div>` : ""}`; };
   let corpo, titulo;
   if (modo === "semana") {
     const w = seg2(ref); titulo = `${fmt(iso(w))} a ${fmt(iso(addD(w, 6)))}`;
     const larg = Array.from({length: 7}, (_, k) => k > 4 && !(porDia[iso(addD(w, k))] || []).length ? "minmax(0,.45fr)" : "minmax(0,1fr)").join(" ");
     corpo = `<div class="ag-grid" style="grid-template-columns:${larg};height:100%">${Array.from({length: 7}, (_, k) => { const d = addD(w, k), ts = porDia[iso(d)] || [], hj = iso(d) === dados.hoje;
-      return `<div class="ag-col ${hj ? "hoje" : ""} ${k > 4 ? "fds" : ""}"${MESA ? ` data-soltar="${iso(d)}"` : ""}><div style="padding:8px 10px;border-bottom:1px solid var(--line2);display:flex;justify-content:space-between;align-items:baseline;gap:6px"><b style="font-family:Jost,Inter,sans-serif;font-size:14px;color:var(--title);white-space:nowrap">${DIAS[k]} ${d.getDate()}</b><span style="display:flex;align-items:center;gap:6px"><span class="mut" style="font-size:11px;white-space:nowrap">${ts.length ? pl(ts.length, "tarefa") : ""}</span>${MESA ? `<button type="button" class="maisdia" data-act="novadia" data-v="${iso(d)}" title="Nova tarefa em ${fmt(iso(d))}" aria-label="Nova tarefa em ${fmt(iso(d))}">+</button>` : ""}</span></div>
+      const fo = folgaDia(iso(d));
+      return `<div class="ag-col ${hj ? "hoje" : ""} ${k > 4 ? "fds" : ""} ${fo ? fo.tipo : ""}"${MESA ? ` data-soltar="${iso(d)}"` : ""}><div style="padding:8px 10px;border-bottom:1px solid var(--line2);display:flex;justify-content:space-between;align-items:baseline;gap:6px"><b style="font-family:Jost,Inter,sans-serif;font-size:14px;color:var(--title);white-space:nowrap;min-width:0">${DIAS[k]} ${d.getDate()}${fo ? `<span class="ferx" title="${esc(fo.nome)}">${esc(fo.nome)}</span>` : ""}</b><span style="display:flex;align-items:center;gap:6px"><span class="mut" style="font-size:11px;white-space:nowrap">${ts.length ? pl(ts.length, "tarefa") : ""}</span>${MESA ? `<button type="button" class="maisdia" data-act="novadia" data-v="${iso(d)}" title="Nova tarefa em ${fmt(iso(d))}" aria-label="Nova tarefa em ${fmt(iso(d))}">+</button>` : ""}</span></div>
         <div class="scroll" data-keep="dia${k}" style="flex:1;padding:8px;display:flex;flex-direction:column;gap:6px">${ts.map(t => tk(t)).join("") || `<span class="mut" style="font-size:11px;text-align:center;padding-top:10px">—</span>`}</div></div>`; }).join("")}</div>`;
   } else {
     const m0 = new Date(ref.getFullYear(), ref.getMonth(), 1, 12), g0 = seg2(m0); titulo = `${MESESL[m0.getMonth()]} ${m0.getFullYear()}`;
     corpo = `<div style="display:flex;flex-direction:column;height:100%;gap:6px"><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">${DIAS.map(d => `<div class="mut" style="font-size:11px;font-weight:600;text-transform:uppercase;padding-left:4px">${d}</div>`).join("")}</div>
       <div style="flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:6px;min-height:0">${Array.from({length: 42}, (_, k) => { const d = addD(g0, k), ts = porDia[iso(d)] || [], fora = d.getMonth() !== m0.getMonth(), hj = iso(d) === dados.hoje;
-        const nv = ts.filter(vencida).length;
-        return `<div class="mcell ${fora ? "fora" : ""} ${hj ? "hoje" : ""}"${MESA ? ` data-soltar="${iso(d)}"` : ""}><div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:11px"><b style="display:flex;align-items:center;gap:4px">${d.getDate()}${MESA ? `<button type="button" class="maisdia" data-act="novadia" data-v="${iso(d)}" title="Nova tarefa em ${fmt(iso(d))}" aria-label="Nova tarefa em ${fmt(iso(d))}">+</button>` : ""}</b>${ts.length ? `<button type="button" data-act="${diaAct}" data-v="${iso(d)}" style="border:0;background:none;padding:0;cursor:pointer;font-size:11px;color:${nv ? "var(--laf)" : "var(--mut)"};font-weight:600" data-tip="${pl(ts.length, "tarefa")}${nv ? ` · ${nv} vencida(s)` : ""}\nClique para ver a semana">${ts.length}</button>` : ""}</div>
-          ${ts.slice(0, 3).map(t => `<button type="button" class="mchip" data-act="${MESA ? 'tarefa' : 'sel'}" data-v="${MESA ? t.id : t.proj.id}"${MESA && !t.feita ? ` draggable="true" data-arrasta="${t.id}"` : ""} style="background:${vencida(t) ? "#FBE7E4" : t.feita ? "var(--okb)" : "var(--soft)"};border-left:3px solid ${cor(t.proj.codigo)};${t.feita ? "text-decoration:line-through;opacity:.7" : ""}" data-tip="${esc(dica(t))}">${comResp ? `<b>${esc(ini(t.resp[0]))}</b> ` : ""}${esc(t.proj.codigo)} ${esc(t.nome)}</button>`).join("")}
+        const nv = ts.filter(vencida).length, fo = folgaDia(iso(d));
+        return `<div class="mcell ${fora ? "fora" : ""} ${hj ? "hoje" : ""} ${fo ? fo.tipo : ""}"${fo ? ` title="${esc(fo.nome)}"` : ""}${MESA ? ` data-soltar="${iso(d)}"` : ""}><div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:11px"><b style="display:flex;align-items:center;gap:4px">${d.getDate()}${MESA ? `<button type="button" class="maisdia" data-act="novadia" data-v="${iso(d)}" title="Nova tarefa em ${fmt(iso(d))}" aria-label="Nova tarefa em ${fmt(iso(d))}">+</button>` : ""}</b>${ts.length ? `<button type="button" data-act="${diaAct}" data-v="${iso(d)}" style="border:0;background:none;padding:0;cursor:pointer;font-size:11px;color:${nv ? "var(--laf)" : "var(--mut)"};font-weight:600" data-tip="${pl(ts.length, "tarefa")}${nv ? ` · ${nv} vencida(s)` : ""}\nClique para ver a semana">${ts.length}</button>` : ""}</div>
+          ${fo ? `<span class="ferx">${esc(fo.nome)}</span>` : ""}${ts.slice(0, 3).map(t => `<button type="button" class="mchip" data-act="${MESA ? 'tarefa' : 'sel'}" data-v="${MESA ? t.id : t.proj.id}"${MESA && !t.feita ? ` draggable="true" data-arrasta="${t.id}"` : ""} style="background:${vencida(t) ? "#FBE7E4" : t.feita ? "var(--okb)" : "var(--soft)"};border-left:3px solid ${cor(t.proj.codigo)};${t.feita ? "text-decoration:line-through;opacity:.7" : ""}" data-tip="${esc(dica(t))}">${comResp ? `<b>${esc(ini(t.resp[0]))}</b> ` : ""}${esc(t.proj.codigo)} ${esc(t.nome)}</button>`).join("")}
           ${ts.length > 3 ? `<button type="button" class="mchip" data-act="${diaAct}" data-v="${iso(d)}" style="background:none;color:var(--ac);font-weight:600">+${ts.length - 3} mais</button>` : ""}</div>`; }).join("")}</div></div>`;
   }
   const venc = T.filter(vencida).sort((a, b) => a.prazo.localeCompare(b.prazo)), sem = T.filter(t => !t.prazo && !t.feita);
@@ -645,7 +660,7 @@ function telaCal(C) {
     <div class="pad" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;border-bottom:1px solid var(--line)">
       <div style="display:flex;flex-direction:column"><h2>Tarefas</h2><span class="mut" style="font-size:12px">${pl(T.filter(t => !t.feita).length, "tarefa aberta", "tarefas abertas")} · ${V.venc.length} vencidas${ui.cFeitas ? ` · ${T.filter(t => t.feita).length} concluídas` : ""} · pelo prazo de cada tarefa</span></div>
       <button type="button" class="btn" data-act="cfeitas" aria-pressed="${ui.cFeitas}" style="${ui.cFeitas ? "border-color:var(--title);color:var(--title);font-weight:600" : ""}">${ico(ui.cFeitas ? '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>' : '<rect x="3" y="3" width="18" height="18" rx="3"/>', 16)} Mostrar concluídas</button>
-      <div style="margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px">${navPeriodo("c", ui.cModo, D(ui.cRef) || C.hoje, V.titulo)}</div>
+      <div style="margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px">${MESA && MESA.modalFeriados ? `<button type="button" class="btn" data-act="feriados" data-tip="Marcar feriado, recesso ou meio expediente para todo o escritório">${ico('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4M9 15l2 2 4-4"/>', 16)} Feriados e dias sem expediente</button>` : ""}${navPeriodo("c", ui.cModo, D(ui.cRef) || C.hoje, V.titulo)}</div>
     </div>
     <div style="display:flex;flex-direction:column;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line2)">
       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-height:70px;overflow:auto">
@@ -780,6 +795,8 @@ document.addEventListener("click", e => {
     case "limpager": ui.gers = []; ui.pagina = 1; animar = true; break;
     case "sel": ui.sel = +v; ui.drawer = true; break;
     case "tarefa": if (MESA) MESA.editarTarefaId(+v); return;
+    case "feriados": if (MESA) MESA.modalFeriados(); return;
+    case "tmenu": abrirMenuTarefa(+v, el); return;
     case "editproj": if (MESA) { ui.drawer = false; render(); MESA.modalProjeto(+v); } return;
     case "novadia": if (MESA) { const pes = ui.aba === "equipe" ? (ui.pessoa || "") : (ui.cPess.length === 1 ? ui.cPess[0] : "");
       MESA.novaTarefaPara(pes === "Sem atribuição" ? "" : pes, ui.aba === "cal" && ui.cProjs.length === 1 ? ui.cProjs[0] : null, el.dataset.v); } return;
@@ -813,6 +830,32 @@ document.addEventListener("change", e => {
   if (e.target.id === "porPagina") { ui.porPagina = +e.target.value; ui.pagina = 1; render(); }
 });
 document.addEventListener("input", e => { if (e.target.id === "busca") { ui.busca = e.target.value; ui.pagina = 1; render(); } if (e.target.id === "cbusca") { ui.cBusca = e.target.value; render(); } });
+// menu "⋯" da tarefa (Editar, Duplicar, Concluir, Excluir)
+function fecharMenuTarefa() { const m = document.getElementById("menuT"); if (m) { const b = document.querySelector('.tkmenu[aria-expanded="true"]'); b && b.setAttribute("aria-expanded", "false"); m.remove(); return true; } return false; }
+function abrirMenuTarefa(id, el, x, y) {
+  if (!MESA) return; fecharMenuTarefa();
+  const m = document.createElement("div"); m.className = "menut"; m.id = "menuT"; m.setAttribute("role", "menu");
+  m.innerHTML = `<button type="button" role="menuitem" data-m="editar">Editar</button><button type="button" role="menuitem" data-m="duplicar">Duplicar</button><button type="button" role="menuitem" data-m="concluir">Concluir</button><hr><button type="button" role="menuitem" class="perigo" data-m="excluir">Excluir tarefa…</button>`;
+  document.body.appendChild(m);
+  const r = el ? el.getBoundingClientRect() : {left: x, bottom: y, right: x};
+  m.style.left = Math.max(8, Math.min((el ? r.right - m.offsetWidth : x), innerWidth - m.offsetWidth - 8)) + "px";
+  m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8) + "px";
+  if (el) el.setAttribute("aria-expanded", "true");
+  m.addEventListener("click", ev => { const b = ev.target.closest("[data-m]"); if (!b) return; ev.stopPropagation(); fecharMenuTarefa();
+    if (b.dataset.m === "editar") MESA.editarTarefaId(id);
+    else if (b.dataset.m === "duplicar") MESA.acao("duplicar", {id}).catch(() => {});
+    else if (b.dataset.m === "concluir") MESA.acao("concluir", {id}).catch(() => {});
+    else MESA.excluirTarefa(id); });
+  m.querySelector("button").focus();
+}
+document.addEventListener("mousedown", e => { if (!e.target.closest("#menuT") && !e.target.closest(".tkmenu")) fecharMenuTarefa(); });
+document.addEventListener("contextmenu", e => { if (!MESA) return; const el = e.target.closest("[data-arrasta]"); if (!el) return; e.preventDefault(); abrirMenuTarefa(+el.dataset.arrasta, null, e.clientX, e.clientY); });
+document.addEventListener("keydown", e => {
+  if (!MESA || e.key !== "Delete" || e.target.closest("input,textarea,select")) return;
+  const el = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-act="tarefa"],.tkmenu');
+  if (!el) return; e.preventDefault(); MESA.excluirTarefa(+el.dataset.v);
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && fecharMenuTarefa()) { e.stopImmediatePropagation(); return; } }, true);
 document.addEventListener("keydown", e => { if (e.key === "Escape") { if (ui.cMenu) { ui.cMenu = false; render(); } else if (ui.drawer) { ui.drawer = false; render(); } else if (ui.tv) { modoTV(false); render(); } } });
 // dica flutuante
 const tip = document.getElementById("tip");

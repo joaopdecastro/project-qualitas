@@ -25,6 +25,21 @@ configuração e anotações).
 Se algo der errado ao abrir, os detalhes ficam em project-erros.log, na
 pasta do PROJECT.
 
+MONTAR SCRUM (gerentes)
+Escritório > Montar scrum mostra a semana das pessoas escolhidas (as
+"bolinhas" no alto), com a jornada e as folgas de cada uma tiradas do
+Odoo. Arraste tarefas do backlog (dos seus projetos, ou de todos) para a
+pessoa e o dia. Nada vai para o Odoo até "Revisar e aplicar no Odoo";
+a revisão avisa quem fica acima da jornada. A opção de deixar nota na
+tarefa para avisar a pessoa vem desmarcada. Depois, Desfazer volta tudo.
+
+FERIADOS E EXCLUIR TAREFA
+No Calendário, "Feriados e dias sem expediente" marca um dia ou período
+(sem expediente ou meio expediente) para todo o escritório. Fica no Odoo
+como folga coletiva do horário de trabalho da empresa; pode exigir
+permissão de quem administra o Odoo. O menu "⋯" de cada tarefa (ou a
+tecla Delete) exclui: a tarefa é arquivada, não apagada.
+
 SEUS DADOS EM QUALQUER COMPUTADOR
 Anotações, pacotes e ajustes de jornada ficam no Odoo, ligados ao seu
 usuário. Instalou o PROJECT em outro PC e entrou com o mesmo login: está

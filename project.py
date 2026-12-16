@@ -35,7 +35,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSAO = "1.1.2"
+VERSAO = "1.2.0"
 URL_VERSOES = "https://raw.githubusercontent.com/joaopdecastro/project-qualitas-versoes/main/versao.json"
 # primeira execução a partir do repositório: cria o config.ini a partir do modelo
 if not os.path.exists(os.path.join(BASE, "config.ini")) and os.path.exists(os.path.join(BASE, "config.exemplo.ini")):
@@ -283,6 +283,9 @@ class Odoo:
     def gravar(self, modelo, ids, vals):
         return self.chamar(modelo, "write", args=[ids, vals], ids=ids, vals=vals)
 
+    def apagar(self, modelo, ids):
+        return self.chamar(modelo, "unlink", [list(ids)], ids=list(ids))
+
     def nota(self, modelo, id_, corpo):
         try:
             self.chamar(modelo, "message_post", args=[[id_]], ids=[id_], body=corpo, message_type="comment",
@@ -336,7 +339,270 @@ class Mesa:
 
     def fer(self):
         a = self.hoje().year
-        return feriados(range(a - 2, a + 3), self.cfg.feriados_extras)
+        base = feriados(range(a - 2, a + 3), self.cfg.feriados_extras)
+        dias = self.folgas_coletivas().get("dias", {})
+        return base | {dt.date.fromisoformat(k) for k, v in dias.items() if v["tipo"] == "sem"}
+
+    def parciais(self):
+        """Dias de meio expediente: {AAAA-MM-DD: horas de trabalho}."""
+        return {k: v["horas"] for k, v in self.folgas_coletivas().get("dias", {}).items() if v["tipo"] == "meio"}
+
+    # ---------- feriados e dias sem expediente: folgas coletivas do horário de trabalho no Odoo
+    def _horas_fora(self, d, h0, h1):
+        """Horas de trabalho do dia d que caem dentro de [h0, h1] (pula o almoço)."""
+        j0, j1 = self.cfg.hm(self.cfg.inicio), self.cfg.hm(self.cfg.fim)
+        a0, a1 = self.cfg.almoco_ini, self.cfg.almoco_fim
+        ini, fim = max(h0, j0), min(h1, j1)
+        if fim <= ini:
+            return 0.0
+        tot = fim - ini
+        if a1 > a0:
+            tot -= max(0.0, min(fim, a1) - max(ini, a0))
+        return tot
+
+    def folgas_coletivas(self, forcar=False):
+        import time as _t
+        cache = getattr(self, "_folgas", None)
+        if cache and not forcar and _t.time() - cache[0] < 600:
+            return cache[1]
+        r = {"dias": {}, "lista": []}
+        try:
+            hoje = self.hoje()
+            a = self.para_utc(hoje - dt.timedelta(days=400), 0)
+            b = self.para_utc(hoje + dt.timedelta(days=800), 0)
+            regs = self.odoo.ler("resource.calendar.leaves", [["resource_id", "=", False], ["date_to", ">=", a], ["date_from", "<=", b]],
+                                 ["name", "date_from", "date_to"])
+            for x in sorted(regs, key=lambda x: x.get("date_from") or ""):
+                ini, fim = self.de_utc(x["date_from"]), self.de_utc(x["date_to"])
+                if not ini or not fim:
+                    continue
+                d = ini.date()
+                tipo_geral, horas_geral = "sem", 0.0
+                while d <= fim.date():
+                    h0 = (ini.hour + ini.minute / 60) if d == ini.date() else 0.0
+                    h1 = (fim.hour + fim.minute / 60) if d == fim.date() else 24.0
+                    cap = self.cfg.cap(d)
+                    fora = self._horas_fora(d, h0, h1)
+                    trab = round(max(0.0, cap - fora), 2)
+                    tipo = "sem" if trab <= 0.01 or (h0 <= 0.01 and h1 >= 23.9) else "meio"
+                    if fora > 0.01 or d.weekday() >= 5 or tipo == "sem":
+                        r["dias"][d.isoformat()] = {"nome": x.get("name") or "Sem expediente", "tipo": tipo,
+                                                    "horas": 0.0 if tipo == "sem" else trab, "id": x["id"]}
+                        if tipo == "meio":
+                            tipo_geral, horas_geral = "meio", trab
+                    d += dt.timedelta(days=1)
+                r["lista"].append({"id": x["id"], "nome": x.get("name") or "Sem expediente", "de": ini.date().isoformat(),
+                                   "ate": fim.date().isoformat(), "tipo": tipo_geral, "horas": horas_geral})
+        except Exception as e:  # noqa: BLE001
+            r["erro"] = str(e)
+        self._folgas = (_t.time(), r)
+        return r
+
+    def lista_feriados(self):
+        f = self.folgas_coletivas(forcar=True)
+        a = self.hoje().year
+        lim = self.hoje() - dt.timedelta(days=31)
+        padrao = sorted(d for d in feriados([a, a + 1], self.cfg.feriados_extras) if d >= lim)
+        return {"odoo": [x for x in f["lista"] if x["ate"] >= lim.isoformat()], "erro": f.get("erro"),
+                "padrao": [d.isoformat() for d in padrao]}
+
+    def salvar_feriado(self, d):
+        with self.trava:
+            nome = " ".join(str(d.get("nome") or "").split())[:80] or "Sem expediente"
+            de = dt.date.fromisoformat(d["de"])
+            ate = dt.date.fromisoformat(d.get("ate") or d["de"])
+            if ate < de:
+                de, ate = ate, de
+            if (ate - de).days > 60:
+                return {"ok": False, "msg": "Período longo demais (no máximo 60 dias)."}
+            tipo = "meio" if d.get("tipo") == "meio" else "sem"
+            vals_list = []
+            if tipo == "sem":
+                vals_list.append({"name": nome, "date_from": self.para_utc(de, 0), "date_to": self.para_utc(ate, 23 + 59 / 60),
+                                  "resource_id": False, "time_type": "leave"})
+            else:
+                horas = max(0.5, min(float(d.get("horas") or 4), 12))
+                dia = de
+                while dia <= ate:
+                    j0, j1 = self.cfg.hm(self.cfg.inicio), self.cfg.hm(self.cfg.fim)
+                    a0, a1 = self.cfg.almoco_ini, self.cfg.almoco_fim
+                    corte = j0 + horas + ((a1 - a0) if a1 > a0 and j0 + horas > a0 else 0)
+                    if corte < j1:
+                        vals_list.append({"name": nome, "date_from": self.para_utc(dia, corte), "date_to": self.para_utc(dia, j1),
+                                          "resource_id": False, "time_type": "leave"})
+                    dia += dt.timedelta(days=1)
+            if not vals_list:
+                return {"ok": False, "msg": "Com essas horas o dia fica completo; nada a marcar."}
+            try:
+                ids = self.odoo.criar("resource.calendar.leaves", vals_list)
+            except OdooErro as e:
+                if "calendar" not in str(e).lower():
+                    raise OdooErro(f"O Odoo não aceitou cadastrar o dia: {e}") from None
+                uid = self.odoo.meu_uid()
+                us = self.odoo.ler("res.users", [["id", "=", uid]], ["company_id"])
+                comp = m2o(us[0].get("company_id"))[0] if us else None
+                cal = self.odoo.ler("res.company", [["id", "=", comp]], ["resource_calendar_id"]) if comp else []
+                cid = m2o(cal[0].get("resource_calendar_id"))[0] if cal else None
+                ids = self.odoo.criar("resource.calendar.leaves", [{**v, "calendar_id": cid} for v in vals_list])
+            self.empilhar("marcar feriado", [{"tipo": "apagar", "modelo": "resource.calendar.leaves", "ids": ids}])
+            self.registrar("feriado", {"nome": nome, "de": de.isoformat(), "ate": ate.isoformat(), "tipo": tipo})
+            self.folgas_coletivas(forcar=True)
+            return {"ok": True, "msg": f"{nome} marcado no calendário"}
+
+    def remover_feriado(self, fid):
+        with self.trava:
+            r = self.odoo.ler("resource.calendar.leaves", [["id", "=", int(fid)], ["resource_id", "=", False]],
+                              ["name", "date_from", "date_to"])
+            if not r:
+                return {"ok": False, "msg": "Esse dia não está mais cadastrado."}
+            x = r[0]
+            self.odoo.apagar("resource.calendar.leaves", [x["id"]])
+            self.empilhar("remover feriado", [{"tipo": "criar", "modelo": "resource.calendar.leaves",
+                                               "vals_list": [{"name": x["name"], "date_from": x["date_from"], "date_to": x["date_to"],
+                                                              "resource_id": False, "time_type": "leave"}]}])
+            self.registrar("remover feriado", {"nome": x["name"]})
+            self.folgas_coletivas(forcar=True)
+            return {"ok": True, "msg": f"{x['name']} removido do calendário"}
+
+    # ---------- horário de trabalho e folgas de cada pessoa (Odoo: cadastro de funcionários)
+    def jornadas(self, uids):
+        padrao = [self.cfg.capacidade] * 5 + [0.0, 0.0]
+        r = {u: {"cap": list(padrao), "fonte": "padrao", "folgas": {}} for u in uids}
+        if not uids:
+            return r
+        try:
+            emps = self.odoo.ler("hr.employee.public", [["user_id", "in", list(uids)]], ["user_id", "resource_calendar_id", "name"])
+            por_cal = {}
+            for e in emps:
+                cid = m2o(e.get("resource_calendar_id"))[0]
+                uid = m2o(e.get("user_id"))[0]
+                if cid and uid in r:
+                    por_cal.setdefault(cid, []).append(uid)
+            if por_cal:
+                att = self.odoo.ler("resource.calendar.attendance", [["calendar_id", "in", list(por_cal)]],
+                                    ["calendar_id", "dayofweek", "hour_from", "hour_to", "day_period"])
+                horas = {}
+                for a in att:
+                    if a.get("day_period") == "lunch":
+                        continue
+                    cid = m2o(a.get("calendar_id"))[0]
+                    hs = horas.setdefault(cid, [0.0] * 7)
+                    hs[int(a.get("dayofweek") or 0)] += float(a.get("hour_to") or 0) - float(a.get("hour_from") or 0)
+                for cid, us in por_cal.items():
+                    if cid in horas:
+                        for u in us:
+                            r[u]["cap"] = [round(h, 2) for h in horas[cid]]
+                            r[u]["fonte"] = "odoo"
+            nome_uid = {norm(e.get("name") or ""): m2o(e.get("user_id"))[0] for e in emps}
+            hoje = self.hoje()
+            lv = self.odoo.ler("resource.calendar.leaves", [["resource_id", "!=", False],
+                                                             ["date_to", ">=", self.para_utc(hoje - dt.timedelta(days=60), 0)],
+                                                             ["date_from", "<=", self.para_utc(hoje + dt.timedelta(days=240), 0)]],
+                               ["resource_id", "name", "date_from", "date_to"])
+            for x in lv:
+                uid = nome_uid.get(norm(m2o(x.get("resource_id"))[1] or ""))
+                if uid not in r:
+                    continue
+                ini, fim = self.de_utc(x["date_from"]), self.de_utc(x["date_to"])
+                d = ini.date()
+                while d <= fim.date():
+                    r[uid]["folgas"][d.isoformat()] = x.get("name") or "Folga"
+                    d += dt.timedelta(days=1)
+        except Exception as e:  # noqa: BLE001
+            for v in r.values():
+                v["aviso"] = str(e)
+        return r
+
+    # ---------- montar scrum (semana da equipe)
+    def scrum(self, ini, pessoas=None, todos=False):
+        c = self.preparar()
+        uid = self.odoo.meu_uid()
+        cs = self.campos_tarefa()
+        meus = self.odoo.ler("project.project", [["user_id", "=", uid]], ["id", "name"])
+        pids = [p["id"] for p in meus]
+        abertos = [["state", "not in", [FEITO, CANCELADO]]]
+        sugeridas = set()
+        if pids:
+            for t in self.odoo.ler("project.task", [["project_id", "in", pids]] + abertos, ["user_ids"], limit=3000):
+                sugeridas.update(t.get("user_ids") or [])
+        if not sugeridas:
+            sugeridas = {uid}
+        usuarios = self.usuarios()
+        validos = {u["id"] for u in usuarios}
+        sugeridas = sorted(u for u in sugeridas if u in validos)
+        sel = [int(x) for x in (pessoas or []) if int(x) in validos] or sugeridas
+        fim = ini + dt.timedelta(days=7)
+        tarefas = [t for t in self.ler_intervalo(ini, fim, pessoa="todos") if set(t["pessoas_ids"]) & set(sel)]
+        base = [["project_id", "in", pids]] if (pids and not todos) else [["project_id", "!=", False]]
+        hoje = self.hoje()
+        sem_data = sem_pessoa = atrasadas = []
+        if pids or todos:
+            dom_sem = [[c["fim"], "=", False]] + ([[c["ini"], "=", False]] if c.get("ini") else [])
+            sem_data = [self.simplificar(t) for t in self.odoo.ler("project.task", base + abertos + dom_sem, cs, limit=300)]
+            sem_pessoa = [self.simplificar(t) for t in self.odoo.ler("project.task", base + abertos + [["user_ids", "=", False]], cs, limit=300)]
+            atrasadas = [self.simplificar(t) for t in self.odoo.ler("project.task", base + abertos + [
+                [c["fim"], "<", self.para_utc(hoje, 0)], [c["fim"], ">=", self.para_utc(hoje - dt.timedelta(days=45), 0)]], cs, limit=300)]
+        fer = self.fer()
+        return {"ini": ini.isoformat(), "hoje": hoje.isoformat(), "usuarios": usuarios, "sugeridas": sugeridas, "selecionadas": sel,
+                "meus_projetos": len(pids), "jornadas": {str(k): v for k, v in self.jornadas(sel).items()},
+                "tarefas": tarefas, "backlog": {"sem_data": sem_data, "sem_pessoa": sem_pessoa, "atrasadas": atrasadas},
+                "feriados": sorted(d.isoformat() for d in fer if ini <= d < fim + dt.timedelta(days=7)),
+                "nomes_feriados": {k: v["nome"] for k, v in self.folgas_coletivas().get("dias", {}).items()},
+                "parciais": self.parciais()}
+
+    def aplicar_scrum(self, ops, avisar=False):
+        """ops = [{id, dia: 'AAAA-MM-DD' | None, pessoa: uid | None, de_pessoa: uid | None}]"""
+        with self.trava:
+            c = self.preparar()
+            ids = [int(o["id"]) for o in ops]
+            if not ids:
+                return {"ok": False, "msg": "Nenhuma mudança para aplicar"}
+            brutas = self.ler_brutas(ids)
+            chaves = [k for k in (c.get("ini"), c["fim"], c.get("status"), "user_ids") if k]
+            antes = self.guardar_antes(brutas, chaves)
+            eu = self.odoo.meu_uid()
+            nomes = {u["id"]: u["nome"] for u in self.usuarios()}
+            planejado, feitas = {}, 0
+            for o in ops:
+                t = brutas.get(int(o["id"]))
+                if not t:
+                    continue
+                s = self.simplificar(t)
+                donos = list(t.get("user_ids") or [])
+                vals = {}
+                pessoa = int(o["pessoa"]) if o.get("pessoa") else (donos[0] if donos else eu)
+                if o.get("pessoa") and pessoa not in donos:
+                    de = int(o["de_pessoa"]) if o.get("de_pessoa") else None
+                    vals["user_ids"] = [[6, 0, [x for x in donos if x != de] + [pessoa]]]
+                if o.get("dia"):
+                    dia = dt.date.fromisoformat(o["dia"])
+                    ocup = [self.cfg.hm(x["fim"]) for x in self.tarefas_do_dia(dia, exceto=ids, pessoa=pessoa) if x["fim"]]
+                    ocup += planejado.get((pessoa, dia), [])
+                    h0, h1 = self.encaixe(dia, s["horas"] or self.cfg.capacidade, ocup)
+                    planejado.setdefault((pessoa, dia), []).append(h1)
+                    vals.update(self.vals_horario(dia, h0, h1))
+                    vals.update(self.vals_status("Alocada"))
+                else:
+                    vals.update({c["fim"]: False, **({c["ini"]: False} if c.get("ini") else {}), **self.vals_status("Não Alocada")})
+                self.odoo.gravar("project.task", [t["id"]], vals)
+                feitas += 1
+                if avisar:
+                    quando = dt.date.fromisoformat(o["dia"]).strftime("%d/%m") if o.get("dia") else "sem data (backlog)"
+                    self.odoo.nota("project.task", t["id"], f"Planejada por {self.nome_usuario or 'gerente'} para "
+                                                             f"{nomes.get(pessoa, 'a equipe')} em {quando} (PROJECT · Montar scrum).")
+            self.empilhar("montar scrum", antes)
+            self.registrar("montar scrum", {"mudancas": feitas})
+            return {"ok": True, "msg": f"{feitas} {'mudança aplicada' if feitas == 1 else 'mudanças aplicadas'} no Odoo"}
+
+    def excluir(self, tid):
+        with self.trava:
+            r = self.odoo.ler("project.task", [["id", "=", int(tid)]], ["name"])
+            if not r:
+                return {"ok": False, "msg": "Tarefa não encontrada"}
+            self.odoo.gravar("project.task", [int(tid)], {"active": False})
+            self.empilhar("excluir tarefa", [{"tipo": "write", "ids": [int(tid)], "vals": {"active": True}}])
+            self.registrar("excluir", {"id": int(tid), "nome": r[0]["name"]})
+            return {"ok": True, "msg": f"Excluída: {r[0]['name']} (arquivada no Odoo)"}
 
     def util(self, d, fer=None):
         return d.weekday() < 5 and d not in (fer or self.fer())
@@ -1551,6 +1817,12 @@ class Mesa:
                     self.odoo.gravar(modelo, op["ids"], op["vals"])
                 elif op["tipo"] == "arquivar":
                     self.odoo.gravar(modelo, op["ids"], {"active": False})
+                elif op["tipo"] == "apagar":
+                    self.odoo.apagar(modelo, op["ids"])
+                elif op["tipo"] == "criar":
+                    self.odoo.criar(modelo, op["vals_list"])
+            if any(op.get("modelo") == "resource.calendar.leaves" for op in item["ops"]):
+                self.folgas_coletivas(forcar=True)
             self.registrar("desfazer", {"acao": item["desc"]})
             return {"ok": True, "msg": f"Desfeito: {item['desc']}"}
 
@@ -1779,8 +2051,15 @@ class OdooFalso:
                     "x_studio_prazo_oficial": {"string": "Prazo Oficial", "type": "date"}}
         if modelo == "project.project.stage" and metodo == "search_read":
             return [dict(x) for x in self.est_proj]
+        if not hasattr(self, "folgas_tab"):
+            self._dados_rh()
         tabela = {"account.analytic.line": self.horas, "project.task": self.tarefas, "project.project": self.projetos,
-                  "project.task.type": self.tipos, "project.tags": self.tags, "res.users": self.usuarios}.get(modelo)
+                  "project.task.type": self.tipos, "project.tags": self.tags, "res.users": self.usuarios,
+                  "resource.calendar.leaves": self.folgas_tab, "hr.employee.public": self.funcionarios,
+                  "resource.calendar.attendance": self.expediente}.get(modelo)
+        if metodo == "unlink":
+            tabela[:] = [x for x in tabela if x["id"] not in kw["ids"]]
+            return True
         if metodo == "search_read":
             dom = kw.get("domain") or []
             pede_ativo = any(isinstance(c, (list, tuple)) and c and c[0] == "active" for c in dom)
@@ -1836,11 +2115,46 @@ class OdooFalso:
     def ler(self, modelo, dominio, campos, **kw):
         return self.chamar(modelo, "search_read", domain=dominio, fields=campos, **kw)
 
+    def _dados_rh(self):
+        """Demonstração: horário de trabalho, folgas e um feriado coletivo cadastrado."""
+        def utc(d, h):
+            return (dt.datetime.combine(d, dt.time()) + dt.timedelta(hours=h + 3)).strftime("%Y-%m-%d %H:%M:%S")
+        seg = self.hoje - dt.timedelta(days=self.hoje.weekday())
+        self.funcionarios = [{"id": 1, "name": "Você (demonstração)", "user_id": [2, "Você"], "resource_calendar_id": [1, "40h"]},
+                             {"id": 2, "name": "Carla Souza", "user_id": [7, "Carla Souza"], "resource_calendar_id": [1, "40h"]},
+                             {"id": 3, "name": "Pedro Alves", "user_id": [8, "Pedro Alves"], "resource_calendar_id": [1, "40h"]},
+                             {"id": 4, "name": "Marina Costa", "user_id": [9, "Marina Costa"], "resource_calendar_id": [2, "30h"]}]
+        self.expediente = []
+        k = 0
+        for cal, faixas in ((1, [(8, 12, "morning"), (12, 13, "lunch"), (13, 17, "afternoon")]), (2, [(8, 14, "morning")])):
+            for dia in range(5):
+                for h0, h1, per in faixas:
+                    k += 1
+                    self.expediente.append({"id": k, "calendar_id": [cal, ""], "dayofweek": str(dia), "hour_from": h0, "hour_to": h1, "day_period": per})
+        qui = seg + dt.timedelta(days=10)
+        self.folgas_tab = [{"id": 1, "name": "Recesso do escritório", "resource_id": False,
+                            "date_from": utc(seg + dt.timedelta(days=11), 0), "date_to": utc(seg + dt.timedelta(days=11), 23.98)},
+                           {"id": 2, "name": "Férias", "resource_id": [9, "Pedro Alves"],
+                            "date_from": utc(qui, 0), "date_to": utc(qui, 23.98)}]
+        self.prox_folga = 10
+
     def criar(self, modelo, vals_list):
+        if modelo == "resource.calendar.leaves":
+            if not hasattr(self, "folgas_tab"):
+                self._dados_rh()
+            ids = []
+            for v in vals_list:
+                self.prox_folga += 1
+                self.folgas_tab.append({"id": self.prox_folga, **v})
+                ids.append(self.prox_folga)
+            return ids
         return self.chamar(modelo, "create", vals_list=vals_list)
 
     def gravar(self, modelo, ids, vals):
         return self.chamar(modelo, "write", ids=ids, vals=vals)
+
+    def apagar(self, modelo, ids):
+        return self.chamar(modelo, "unlink", ids=list(ids))
 
     def nota(self, modelo, id_, corpo):
         self.notas.append(([id_], corpo))
@@ -2239,6 +2553,15 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                     return self.enviar(200, html, tipos[".html"])
                 if u.path == "/api/ping":
                     return self.enviar(200, {"app": "PROJECT", "modo": "demo" if demo else "normal", "inst": inst, "versao": VERSAO})
+                if u.path == "/api/scrum":
+                    ini = dt.date.fromisoformat(q.get("ini") or (mesa.hoje() - dt.timedelta(days=mesa.hoje().weekday())).isoformat())
+                    pes = [x for x in (q.get("pessoas") or "").split(",") if x.strip().isdigit()]
+                    return self.enviar(200, mesa.scrum(ini, pes, q.get("todos") == "1"))
+                if u.path == "/api/feriados":
+                    return self.enviar(200, mesa.lista_feriados())
+                if u.path == "/api/folgas":
+                    f = mesa.folgas_coletivas()
+                    return self.enviar(200, {"dias": f.get("dias", {}), "feriados": sorted(x.isoformat() for x in mesa.fer())})
                 if u.path == "/api/versao":
                     q = urllib.parse.parse_qs(u.query)
                     return self.enviar(200, verificar_atualizacao(cfg, forcar=q.get("forcar") == ["1"]))
@@ -2268,7 +2591,8 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                     fer = sorted(x.isoformat() for x in mesa.fer())
                     return self.enviar(200, {**d, "hoje": mesa.hoje().isoformat(), "feriados": fer, "crono": mesa.crono(),
                                              "capacidade": cfg.capacidade, "jornada": [cfg.inicio, cfg.fim],
-                                             "ajustes": mesa.jornada(),
+                                             "ajustes": mesa.jornada(), "parciais": mesa.parciais(),
+                                             "nomes_feriados": {k: v["nome"] for k, v in mesa.folgas_coletivas().get("dias", {}).items()},
                                              "usuario": mesa.nome_usuario, "demo": demo,
                                              "tem_status": bool(mesa.campos.get("status")),
                                              "agora_utc": utcnow().isoformat(timespec="seconds"),
@@ -2334,6 +2658,14 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                     r = abrir_externo(d.get("url"))
                 elif a == "atualizar":
                     r = iniciar_atualizacao(cfg)
+                elif a == "aplicar_scrum":
+                    r = mesa.aplicar_scrum(d.get("ops") or [], bool(d.get("avisar")))
+                elif a == "excluir":
+                    r = mesa.excluir(d["id"])
+                elif a == "feriado_salvar":
+                    r = mesa.salvar_feriado(d)
+                elif a == "feriado_remover":
+                    r = mesa.remover_feriado(d["id"])
                 elif a == "mover":
                     r = mesa.mover(d["movimentos"], d.get("motivo") or "PROJECT")
                 elif a == "concluir":
@@ -2383,7 +2715,7 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                 else:
                     return self.enviar(404, {"erro": "ação desconhecida"})
                 if escritorio and a in ("mover", "concluir", "reabrir", "criar", "duplicar", "editar", "faxina", "desfazer",
-                                        "aplicar_pacote", "agendar"):
+                                        "aplicar_pacote", "agendar", "aplicar_scrum", "excluir", "feriado_salvar", "feriado_remover"):
                     escritorio.atualizar_ja()
                 return self.enviar(200, r)
             except OdooErro as e:

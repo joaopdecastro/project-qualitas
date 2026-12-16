@@ -1,4 +1,5 @@
-Quando o Odoo limita os acessos (erro 429) ou está ocupado, o PROJECT espera e tenta de novo sozinho, em vez de desistir
-Os pedidos ao Odoo agora saem num ritmo mais calmo, para não esbarrar nesse limite
-Anotações: se o Odoo estiver ocupado, o painel avisa e grava assim que ele responder; o que ficou só no computador é levado para o Odoo
-Anotações criadas em outro computador ou no celular nunca são arquivadas por engano
+Nova tela Montar scrum (Escritório): o gerente monta a semana da equipe arrastando tarefas para a pessoa e o dia, com a jornada e as folgas de cada um vindas do Odoo
+No Montar scrum tudo fica em rascunho até "Revisar e aplicar no Odoo"; dá para desfazer e, se quiser, avisar cada pessoa com uma nota na tarefa
+Calendário: excluir tarefa pelo menu "⋯", pelo botão Excluir ou pela tecla Delete (a tarefa é arquivada no Odoo e pode ser recuperada)
+Calendário: cadastro de feriados, recessos e meio expediente para todo o escritório, gravados no Odoo e mostrados em todas as telas
+Menu lateral com os textos em caixa alta

@@ -5,7 +5,8 @@ Planejador pessoal de tarefas sobre o Odoo (projetos e tarefas), feito para o fl
 ## O que tem
 
 - **Meu trabalho:** Semana (com a próxima semana e o mapa de calor "Minhas semanas"), Calendário (semana/mês, por pessoa e projeto), Backlog, Meus projetos, Planejar, Pacotes, Resumo, Faxina e Jornada.
-- **Escritório:** Visão geral, Cronograma, Projetos (kanban por estágio) e Equipe, com edição direto no Odoo.
+- **Escritório:** Visão geral, Cronograma, Projetos (kanban por estágio), Montar scrum (o gerente planeja a semana da equipe em rascunho e aplica no Odoo) e Equipe, com edição direto no Odoo.
+- **Feriados e dias sem expediente:** cadastrados pelo Calendário como folga coletiva no Odoo; valem para todas as telas.
 - **Anotações:** lista rápida de lembretes que vira cartão quando você quiser.
 - Cronômetro, lançamento de horas, desfazer, modo noturno, menu recolhível.
 
