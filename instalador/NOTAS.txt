@@ -1,2 +1,2 @@
-Montar scrum: sem equipes. Todos os funcionários aparecem juntos, como uma equipe só, já marcados
-O botão "Todos" volta a mostrar todo mundo depois de você tirar alguém da grade
+Montar scrum: lista suspensa acima da busca do backlog para escolher um dos projetos que você gerencia
+Com "Ver todos os projetos do escritório" marcado, a lista passa a ter todos os projetos

@@ -35,7 +35,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSAO = "1.2.1"
+VERSAO = "1.2.2"
 URL_VERSOES = "https://raw.githubusercontent.com/joaopdecastro/project-qualitas-versoes/main/versao.json"
 # primeira execução a partir do repositório: cria o config.ini a partir do modelo
 if not os.path.exists(os.path.join(BASE, "config.ini")) and os.path.exists(os.path.join(BASE, "config.exemplo.ini")):
@@ -543,7 +543,13 @@ class Mesa:
             atrasadas = [self.simplificar(t) for t in self.odoo.ler("project.task", base + abertos + [
                 [c["fim"], "<", self.para_utc(hoje, 0)], [c["fim"], ">=", self.para_utc(hoje - dt.timedelta(days=45), 0)]], cs, limit=300)]
         fer = self.fer()
+        if todos:
+            projetos = self.odoo.ler("project.project", [], ["id", "name"], limit=2000)
+        else:
+            projetos = meus
+        projetos = sorted(({"id": p["id"], "nome": p["name"]} for p in projetos), key=lambda p: p["nome"])
         return {"ini": ini.isoformat(), "hoje": hoje.isoformat(), "usuarios": usuarios, "sugeridas": sugeridas, "selecionadas": sel,
+                "projetos": projetos,
                 "meus_projetos": len(pids), "jornadas": {str(k): v for k, v in self.jornadas(sel).items()},
                 "tarefas": tarefas, "backlog": {"sem_data": sem_data, "sem_pessoa": sem_pessoa, "atrasadas": atrasadas},
                 "feriados": sorted(d.isoformat() for d in fer if ini <= d < fim + dt.timedelta(days=7)),

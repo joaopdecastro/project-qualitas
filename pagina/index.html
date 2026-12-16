@@ -707,6 +707,8 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 <section class="painel sc-back" id="scBack" data-scsoltar="backlog" aria-label="Backlog">
 <h2 id="scBackTit">Backlog</h2>
 <div class="orelhas" role="tablist" aria-label="Listas do backlog" id="scAbas"></div>
+<label for="scProj" style="position:absolute;left:-9999px">Projeto</label>
+<select id="scProj" class="in" style="height:36px;font-size:13px"><option value="">Todos os projetos</option></select>
 <input id="scBusca" class="in" type="search" placeholder="Buscar número, nome ou projeto" aria-label="Buscar no backlog" style="height:36px;font-size:13px">
 <label class="sc-tog"><input type="checkbox" id="scTodos">Ver todos os projetos do escritório</label>
 <div class="sc-lista" id="scLista"></div>
@@ -1865,7 +1867,7 @@ async function modalProjeto(pid){
 
 
 /* ---------------- montar scrum (gerente planeja a semana da equipe, em rascunho) */
-const SC = { ini:null, dados:null, sel:null, todos:false, aba:"sem_data", busca:"", verTodas:false, rasc:{}, hist:[], arr:null };
+const SC = { ini:null, dados:null, sel:null, todos:false, aba:"sem_data", busca:"", proj:"", verTodas:false, rasc:{}, hist:[], arr:null };
 try { const r = JSON.parse(localStorage.getItem("scrum_rasc")||"{}"); SC.rasc = r && typeof r==="object" ? r : {};
   const p = JSON.parse(localStorage.getItem("scrum_sel")||"null"); if (Array.isArray(p) && p.length) SC.sel = p;
   SC.fds = localStorage.getItem("scrum_fds")!=="0"; SC.fer = localStorage.getItem("scrum_fer")!=="0"; } catch(e){ SC.fds = SC.fer = true; }
@@ -1965,10 +1967,13 @@ function desenharScBacklog(){
   const voltaram = Object.values(SC.rasc).filter(r=>!r.dia).map(r=>scTarefa(r.id)).filter(Boolean);
   const listas = {sem_data:[...voltaram, ...b.sem_data.filter(t=>!SC.rasc[t.id])], sem_pessoa:b.sem_pessoa.filter(t=>!emRasc.has(t.id)), atrasadas:b.atrasadas.filter(t=>!SC.rasc[t.id])};
   const rot = {sem_data:"Sem data", sem_pessoa:"Sem pessoa", atrasadas:"Atrasadas"};
-  $("#scAbas").innerHTML = Object.keys(rot).map(k=>`<button type="button" role="tab" aria-selected="${SC.aba===k}" class="${SC.aba===k?"on":""}" data-scaba="${k}">${rot[k]} <span class="cont">${listas[k].length}</span></button>`).join("");
+  $("#scAbas").innerHTML = Object.keys(rot).map(k=>`<button type="button" role="tab" aria-selected="${SC.aba===k}" class="${SC.aba===k?"on":""}" data-scaba="${k}">${rot[k]} <span class="cont">${listas[k].filter(t=>!SC.proj || String(t.projeto_id)===SC.proj).length}</span></button>`).join("");
   $("#scBackTit").innerHTML = d.meus_projetos && !SC.todos ? `Backlog <span class="sub" style="font-size:12px;font-weight:500">· seus ${d.meus_projetos} projetos</span>` : `Backlog <span class="sub" style="font-size:12px;font-weight:500">· todos os projetos</span>`;
+  const ps = d.projetos || [];
+  if (SC.proj && !ps.some(p=>String(p.id)===SC.proj)) SC.proj = "";
+  $("#scProj").innerHTML = `<option value="">${SC.todos ? "Todos os projetos do escritório" : "Todos os meus projetos"} (${ps.length})</option>` + ps.map(p=>`<option value="${p.id}"${String(p.id)===SC.proj?" selected":""}>${esc(p.nome)}</option>`).join("");
   const q = semAcento(SC.busca.trim());
-  const l = listas[SC.aba].filter(t=>!q || semAcento(t.nome+" "+(t.projeto||"")).includes(q));
+  const l = listas[SC.aba].filter(t=>(!SC.proj || String(t.projeto_id)===SC.proj) && (!q || semAcento(t.nome+" "+(t.projeto||"")).includes(q)));
   $("#scLista").innerHTML = l.slice(0,200).map(t=>{ const r = SC.rasc[t.id];
     return `<button type="button" class="sc-t${r?" rasc":""}" draggable="true" data-scarr="${t.id}" data-de="${(t.pessoas_ids||[])[0]||""}" data-scabrir="${t.id}" style="border-left-color:${cor(t.projeto_id)}" title="${esc(t.nome)}">
       ${r?'<span class="tag">volta ao backlog</span>':""}<span class="n">${esc(limpaNome(t.nome))}</span><span class="p">${esc(t.codigo||"")} · ${fmtH(t.horas)}${t.dia?` · era ${ddmm(t.dia)}`:""}${(t.pessoas_ids||[]).length?` · ${esc(nomeUsuario(t.pessoas_ids[0]).split(" ")[0])}`:" · sem pessoa"}</span></button>`; }).join("")
@@ -2034,6 +2039,7 @@ function scRevisar(){
   $("#scFer").onchange = e=>{ SC.fer = e.target.checked; try { localStorage.setItem("scrum_fer", SC.fer?"1":"0"); } catch(_){} desenharScrum(); };
   $("#scTodos").onchange = e=>{ SC.todos = e.target.checked; carregarScrum().catch(er=>toast(er.message,{erro:true})); };
   $("#scBusca").oninput = e=>{ SC.busca = e.target.value; desenharScBacklog(); };
+  $("#scProj").onchange = e=>{ SC.proj = e.target.value; desenharScBacklog(); };
   v.addEventListener("click", e=>{
     const p = e.target.closest("[data-scpes]");
     if (p){ const id = +p.dataset.scpes; SC.sel = SC.sel.includes(id) ? SC.sel.filter(x=>x!==id) : SC.sel.concat([id]);
