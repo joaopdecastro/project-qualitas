@@ -397,9 +397,12 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 .sc-pes{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .sc-pes .rot,.sc-rot{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);width:118px;flex:none}
 .sc-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:2px 12px 2px 3px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;color:var(--ink);cursor:pointer}
-.sc-chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
-.sc-chip.mais{padding:2px 12px;color:var(--coral);font-weight:600;border-style:dashed}
-.sc-chip.mais[aria-pressed="true"]{color:#fff;border-style:solid}
+.sc-chip[aria-pressed="false"]{opacity:.55}
+.sc-chip[aria-pressed="false"]:hover{opacity:.85}
+.sc-chip[aria-pressed="true"]{background:var(--teal-l);border-color:var(--teal);color:var(--teal-ink);font-weight:600}
+.sc-chip.mais{padding:2px 12px;font-weight:600}
+.sc-aplicar{height:32px;padding:0 14px;font-size:13px}
+.sc-aplicar:disabled{opacity:.45;cursor:default}
 .sc-tog{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2)}
 .sc-rasc{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:var(--amber-l);border:1px solid var(--amber-b);color:var(--amber-ink);border-radius:14px;padding:10px 14px;font-size:13px}
 .sc-rasc b{font-weight:700}
@@ -1934,8 +1937,7 @@ function desenharScrum(){
   const d = SC.dados, hoje = d.hoje, dias = scDias(), w = deIso(SC.ini), f = soma(w,6);
   $("#scTitulo").textContent = `Montar scrum · ${w.getDate()}/${w.getMonth()+1} a ${f.getDate()}/${f.getMonth()+1}`;
   /* colaboradores (bolinhas) */
-  const todosU = d.usuarios, todosSel = todosU.every(u=>SC.sel.includes(u.id));
-  $("#scPes").innerHTML = `<span class="rot">Colaboradores</span><button type="button" class="sc-chip mais" data-sctodos aria-pressed="${todosSel}" style="padding:2px 12px">Todos ${todosU.length}</button>` + todosU.map(u=>`<button type="button" class="sc-chip" data-scpes="${u.id}" aria-pressed="${SC.sel.includes(u.id)}">${avatar(u.id)}${u.id===(S.usuarios&&S.usuarios.eu)?"Você":esc(u.nome.split(" ")[0])}</button>`).join("");
+  SC.pend = [...SC.sel]; desenharScPes();
   /* rascunho */
   const n = scN(), rb = $("#scRasc");
   rb.classList.toggle("oculto", !n);
@@ -1964,6 +1966,14 @@ function desenharScrum(){
   $("#scGrade").innerHTML = SC.sel.length ? `<table><colgroup><col style="width:170px">${dias.map(()=>"<col>").join("")}</colgroup><thead><tr><th>Pessoa</th>${cab}</tr></thead><tbody>${linhas}</tbody></table>`
     : '<div class="sub" style="padding:18px">Escolha os colaboradores acima.</div>';
   desenharScBacklog();
+}
+/* bolinhas dos colaboradores: a escolha só vale ao clicar em Aplicar */
+function desenharScPes(){
+  const todosU = SC.dados.usuarios, pend = SC.pend || SC.sel, todosSel = todosU.every(u=>pend.includes(u.id));
+  const mudou = JSON.stringify([...pend].sort())!==JSON.stringify([...SC.sel].sort());
+  $("#scPes").innerHTML = `<span class="rot">Colaboradores</span><button type="button" class="sc-chip mais" data-sctodos aria-pressed="${todosSel}">Todos ${todosU.length}</button>`
+    + todosU.map(u=>`<button type="button" class="sc-chip" data-scpes="${u.id}" aria-pressed="${pend.includes(u.id)}">${avatar(u.id)}${u.id===(S.usuarios&&S.usuarios.eu)?"Você":esc(u.nome.split(" ")[0])}</button>`).join("")
+    + `<button type="button" class="btn pri sc-aplicar" id="scAplicarPes"${mudou && pend.length ? "" : " disabled"} title="${!pend.length ? "Escolha pelo menos uma pessoa" : mudou ? "Atualizar o quadro com essas pessoas" : "O quadro já mostra essas pessoas"}">Aplicar</button>`;
 }
 function desenharScBacklog(){
   const d = SC.dados, b = d.backlog, emRasc = new Set(Object.values(SC.rasc).filter(r=>r.dia).map(r=>r.id));
@@ -2045,12 +2055,12 @@ function scRevisar(){
   $("#scProj").onchange = e=>{ SC.proj = e.target.value; desenharScBacklog(); };
   v.addEventListener("click", e=>{
     const p = e.target.closest("[data-scpes]");
-    if (p){ const id = +p.dataset.scpes; SC.sel = SC.sel.includes(id) ? SC.sel.filter(x=>x!==id) : SC.sel.concat([id]);
-      try { localStorage.setItem("scrum_sel", JSON.stringify(SC.sel)); } catch(_){}
-      if (!SC.sel.length){ desenharScrum(); return; }
+    if (p){ const id = +p.dataset.scpes; SC.pend = SC.pend.includes(id) ? SC.pend.filter(x=>x!==id) : SC.pend.concat([id]); desenharScPes(); return; }
+    if (e.target.closest("[data-sctodos]")){ const todos = SC.dados.usuarios.map(u=>u.id);
+      SC.pend = SC.pend.length===todos.length ? [] : todos; desenharScPes(); return; }
+    if (e.target.closest("#scAplicarPes")){ if (!SC.pend.length) return; SC.sel = [...SC.pend];
+      try { if (SC.sel.length===SC.dados.usuarios.length) localStorage.removeItem("scrum_sel"); else localStorage.setItem("scrum_sel", JSON.stringify(SC.sel)); } catch(_){}
       carregarScrum().catch(er=>toast(er.message,{erro:true})); return; }
-    if (e.target.closest("[data-sctodos]")){ SC.sel = SC.dados.usuarios.map(u=>u.id);
-      try { localStorage.removeItem("scrum_sel"); } catch(_){} carregarScrum().catch(er=>toast(er.message,{erro:true})); return; }
     const a = e.target.closest("[data-scaba]"); if (a){ SC.aba = a.dataset.scaba; desenharScBacklog(); return; }
     if (e.target.closest("#scDescartar")){ if (confirm("Descartar todas as mudanças do rascunho? Nada foi enviado ao Odoo.")){ SC.rasc = {}; SC.hist = []; scGuardar(); desenharScrum(); } return; }
     if (e.target.closest("#scDesf")){ scDesfazerUltima(); return; }

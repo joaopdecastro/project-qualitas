@@ -1,2 +1,3 @@
-Nova janela: abre a tela atual numa janela separada, para usar o PROJECT em dois monitores (botão no menu ou Ctrl+Shift+N)
-As janelas abertas se atualizam sozinhas quando uma delas grava algo no Odoo
+Montar scrum: colaboradores escolhidos em cor clara (verde-água), os não escolhidos ficam esmaecidos
+Montar scrum: botão Aplicar ao lado dos colaboradores; o quadro só muda quando você clica nele
+"Todos" marca ou desmarca todo mundo de uma vez
