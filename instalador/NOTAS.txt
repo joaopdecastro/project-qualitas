@@ -1,2 +1,7 @@
-Versão 1.9.6
-- Janela Editar: os botões do rodapé (Excluir, Backlog, Dividir, Cancelar e Salvar) têm a mesma largura e ocupam a linha toda.
+Versão 1.10.0
+- Planejar com rascunho: arrastar para um dia e "Hoje" não vão mais direto ao Odoo. As mudanças ficam tracejadas, e a barra mostra quantas são, com "Desfazer última", "Descartar" e "Aplicar no Odoo".
+- "Aplicar no Odoo" mostra a revisão (de → para) e envia tudo de uma vez, em uma só requisição; o Desfazer volta tudo.
+- O rascunho fica guardado no computador: dá para sair do Planejar ou fechar o PROJECT e continuar depois. O menu mostra quantas mudanças estão pendentes.
+- Criar, editar, dividir e "Já fiz" continuam indo direto ao Odoo.
+- Saíram do Planejar o "Próximo livre" e o "Encaixar automaticamente". A caixa da barra agora se chama "Mostrar sáb/dom".
+- "Resumo semanal" e "Planejar" viraram botões; o ✓ saiu (o número só aparece quando há algo a resolver).

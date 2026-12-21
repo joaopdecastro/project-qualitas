@@ -244,3 +244,9 @@ DIVIDIR TAREFA
 Botão com tesoura no cartão (Minha semana e Planejar), "Dividir…" na janela Editar e no menu
 da tarefa no Calendário. Escolha o número de partes, horas iguais ou por parte, e as datas
 (dias seguintes livres ou escolhidas). A tarefa original vira a parte 1; o Desfazer volta tudo.
+
+
+RASCUNHO DO PLANEJAR
+No Planejar, arrastar atividades para os dias e o botão "Hoje" ficam em rascunho (tracejado),
+sem ir ao Odoo. A barra de baixo mostra quantas mudanças há, com Desfazer última, Descartar e
+Aplicar no Odoo, que revisa e envia tudo de uma vez. O rascunho fica guardado neste computador.

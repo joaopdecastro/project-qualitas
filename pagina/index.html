@@ -728,6 +728,16 @@ html.noite .grade .dia.hoje .zona{background:#3A2A26}
 /* janela Editar: botões do rodapé com a mesma largura, ocupando toda a linha */
 .modal footer:has(#eOk){gap:8px}
 .modal footer:has(#eOk) .btn{flex:1 1 0;min-width:0;justify-content:center;margin:0!important;padding:0 10px}
+#vPlanejar .peq.rasc,#vPlanejar .sobra.rasc{outline:1.5px dashed var(--amber-ink);background:var(--amber-l)}
+#vPlanejar .barra-acao.tem-rasc{background:#3A2E12}
+#plRascBtns .btn{height:38px;color:var(--ink)}
+#plRascBtns .btn:not(.pri){background:#fff;border-color:#fff}
+#plRascBtns .btn.pri{color:#fff}
+.pl-botoes{display:flex;gap:8px;flex:none;align-self:center}
+.pl-botoes .btn{height:40px;min-width:150px;justify-content:center;font-size:13.5px;font-weight:600;gap:8px}
+.pl-botoes .btn:not(.pri){background:var(--surface);color:var(--ink);border:1px solid var(--line3)}
+.pl-botoes .pl-n{background:var(--amber-b);color:var(--amber-ink);border-radius:999px;font-size:11px;font-weight:700;padding:1px 7px}
+.pl-botoes .btn.pri .pl-n{background:#fff;color:var(--coral-d)}
 </style>
 <script>
 (function(){ var z=1, e=null, c=false;
@@ -749,7 +759,7 @@ html.noite .grade .dia.hoje .zona{background:#3A2A26}
 <button type="button" class="nav on" data-vista="inicio" title="Início"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span class="tx">Início</span></button>
 <div class="secao">MEU TRABALHO</div>
 <button type="button" class="nav" data-vista="semana" title="Minha semana"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M9 4v17M15 4v17"/></svg><span class="tx">Minha semana</span></button>
-<button type="button" class="nav" data-vista="planejar" title="Planejar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span class="tx">Planejar</span><span class="badge oculto" id="nSobras"></span></button>
+<button type="button" class="nav" data-vista="planejar" title="Planejar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span class="tx">Planejar</span><span class="badge oculto" id="nSobras"></span><span class="badge oculto" id="nRascPl" title="Mudanças em rascunho no Planejar" style="background:var(--amber-b);color:var(--amber-ink);margin-left:4px"></span></button>
 <button type="button" class="nav" data-vista="escritorio" data-aba="cal" title="Calendário"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4M7 14h2M11 14h2M15 14h2M7 18h2M11 18h2"/></svg><span class="tx">Calendário</span></button>
 <button type="button" class="nav oculto" data-vista="backlog" title="Backlog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="tx">Backlog</span><span class="badge oculto" id="nBacklog" style="background:#DCD6CA"></span></button>
 <button type="button" class="nav oculto" data-vista="projetos" title="Meus projetos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h18v13H3zM8 7V4h8v3"/></svg><span class="tx">Meus projetos</span></button>
@@ -946,9 +956,9 @@ html.noite .grade .dia.hoje .zona{background:#3A2A26}
 <h1 id="plTitulo">Planejar a semana</h1>
 </div>
 <button type="button" class="pill livrepill oculto" id="livrePl" data-irlivre style="align-self:center"></button>
-<div class="orelhas pl-abas" role="tablist" aria-label="Etapas do planejamento">
-<button type="button" role="tab" id="plTabF" data-pltab="fechar" aria-selected="false">Resumo semanal <span class="cont" id="plTabFN"></span></button>
-<button type="button" role="tab" id="plTabP" data-pltab="planejar" aria-selected="true">Planejar</button>
+<div class="pl-botoes" role="group" aria-label="Etapas do planejamento">
+<button type="button" class="btn" id="plTabF" data-pltab="fechar" aria-pressed="false">Resumo semanal <span class="pl-n oculto" id="plTabFN"></span></button>
+<button type="button" class="btn" id="plTabP" data-pltab="planejar" aria-pressed="true">Planejar</button>
 </div>
 <div style="display:flex;gap:6px"><button type="button" class="btn sq" id="plAntes" aria-label="Semana anterior"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" class="btn sq" id="plDepois" aria-label="Próxima semana"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>
 </div>
@@ -993,7 +1003,7 @@ html.noite .grade .dia.hoje .zona{background:#3A2A26}
 <div class="pl-sem"><div class="pl-semtit" id="plTit2">Semana seguinte</div>
 <div id="plGrade2" class="pl-gr" style="display:grid;gap:10px"></div></div>
 </div>
-<div class="barra-acao" style="position:static"><span style="margin-right:auto;font-size:14px" id="plTxt">Arraste para um dia, ou deixe o PROJECT encaixar.</span><label class="chk" style="color:#DDE0EA"><label><input type="checkbox" id="plFds">Pode usar fim de semana e feriado</label></label><button type="button" class="btn pri" id="plAuto">Encaixar automaticamente</button></div>
+<div class="barra-acao" style="position:static"><span style="margin-right:auto;font-size:14px" id="plTxt">Arraste as atividades para os dias. Tudo fica em rascunho até você aplicar.</span><span id="plRascBtns" class="oculto" style="display:flex;gap:8px"><button type="button" class="btn" id="plRascDesf">Desfazer última</button><button type="button" class="btn" id="plRascDesc">Descartar</button><button type="button" class="btn pri" id="plRascAplicar">Aplicar no Odoo</button></span><label class="chk" style="color:#DDE0EA"><label><input type="checkbox" id="plFds">Mostrar sáb/dom</label></label></div>
 </section>
 </div>
 </div>
@@ -1670,7 +1680,9 @@ document.addEventListener("drop", ev=>{
   const z = ev.target.closest(".zona"); if (!z || arrastando===null) return;
   ev.preventDefault(); z.classList.remove("alvo");
   const id = arrastando; arrastando = null;
-  const t = achar(id); const dia = z.dataset.dia || null;
+  const dia = z.dataset.dia || null;
+  if (S.vista==="planejar" && z.closest("#vPlanejar")) return rascMover(id, dia);
+  const t = achar(id);
   if (t && (t.dia||null) === dia) return;
   acao("mover", {movimentos:[{id, dia}]});
 });
@@ -1740,7 +1752,7 @@ async function planoProximos(lista, aPartirDe, usarFds){
       x = soma(x,1); const k = iso(x);
       if (!usarFds && (x.getDay()===0 || x.getDay()===6 || fer.has(k))) continue;
       const sem = await semanaDe(k);
-      const carga = horasDia(sem.semana.filter(y=>y.dia===k && y.id!==t.id)) + (extra[k]||0);
+      const carga = horasDia(rascSemana(sem.semana, segunda(x)).filter(y=>y.dia===k && y.id!==t.id)) + (extra[k]||0);
       const cap = capDia(k), h = t.horas || S.dados.capacidade;
       if (cap > 0 && carga + h <= cap + 0.01){ extra[k] = (extra[k]||0) + h; plano.push({t, dia:k}); break; }
     }
@@ -1994,6 +2006,7 @@ function mudarVista(v, aba){
   if (v==="resumo"){ PL.aba = "fechar"; PL.mantem = true; v = "planejar"; }
   else if (v==="backlog"){ PL.aba = "planejar"; PL.mantem = true; v = "planejar"; }
   if (v==="planejar" && S.vista!=="planejar"){ if (!PL.mantem) PL.aba = null; PL.mantem = false; }
+  if (S.vista==="planejar" && v!=="planejar" && rascN()) toast(`${rascN()} mudança${rascN()>1?"s":""} do Planejar continua${rascN()>1?"m":""} em rascunho, ainda fora do Odoo`);
   else if (v==="projetos") v = "kanban";
   S.vista = v;
   if (v==="escritorio") abrirEscritorio(aba);
@@ -2810,7 +2823,7 @@ async function carregarPlanejar(){
   $("#plSobrasTit").textContent = `Ficou de ${ant.getDate()} a ${soma(ant,4).getDate()}/${soma(ant,4).getMonth()+1}`;
   $("#plSobras").innerHTML = (!PL.sobras.length ? '<span class="vazio">Nada ficou para trás. Semana anterior fechada.</span>' : "") +
     nao.map(t=>`<div class="sobra" draggable="true" data-id="${t.id}"><div class="lin"><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span><span class="st" style="color:var(--warn)">não concluída · era ${DIAS[deIso(t.dia).getDay()].toLowerCase()} ${ddmm(t.dia)}</span></div><b style="font-size:13px">${esc(limpaNome(t.nome))}</b>
-      <div class="lin"><button type="button" class="sm" data-plhoje="${t.id}">Hoje</button><button type="button" class="sm" data-pllivre="${t.id}">Próximo livre</button><button type="button" class="sm ok" data-concluir="${t.id}">Já fiz ✓</button></div></div>`).join("") +
+      <div class="lin"><button type="button" class="sm" data-plhoje="${t.id}">Hoje</button><button type="button" class="sm ok" data-concluir="${t.id}">Já fiz ✓</button></div></div>`).join("") +
     semh.map(t=>`<div class="sobra horas" data-id="${t.id}"><div class="lin"><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span><span class="st" style="color:var(--amber-ink)">concluída sem horas lançadas</span></div><b style="font-size:13px">${esc(limpaNome(t.nome))}</b>
       <div class="lin"><label for="h${t.id}" class="sub">Horas reais</label><input id="h${t.id}" class="in" style="width:70px;height:34px;font-size:13px" value="${String(t.horas||"").replace(".",",")}"><button type="button" class="sm" data-lancar="${t.id}" data-dia="${t.dia}">Lançar</button><button type="button" class="sm" data-ocultar="${t.id}">Não lançar</button></div></div>`).join("");
   desenharPlBacklog();
@@ -2819,7 +2832,7 @@ async function carregarPlanejar(){
   // aba ① Fechar a semana
   $("#plNF").textContent = PL.sobras.length;
   $("#plResolver").classList.toggle("recolhido", !PL.sobras.length);
-  $("#plTabFN").textContent = PL.sobras.length ? "· "+PL.sobras.length : "· ✓";
+  $("#plTabFN").textContent = PL.sobras.length || ""; $("#plTabFN").classList.toggle("oculto", !PL.sobras.length);
   $("#plLimparN").textContent = (S.dados && S.dados.n_antigas) || 0;
   $("#plLimpar").classList.toggle("oculto", !(S.dados && S.dados.n_antigas));
   $("#plFTit").textContent = `Semana de ${ant.getDate()}/${ant.getMonth()+1} a ${soma(ant,4).getDate()}/${soma(ant,4).getMonth()+1}`;
@@ -2829,14 +2842,16 @@ async function carregarPlanejar(){
   const fs = (x,y)=>`${x.getDate()}/${x.getMonth()+1} a ${y.getDate()}/${y.getMonth()+1}`;
   $("#plTit1").textContent = `Semana de ${fs(PL.ini, soma(PL.ini,4))}`;
   $("#plTit2").textContent = `Semana seguinte · ${fs(soma(PL.ini,7), soma(PL.ini,11))}`;
+  PL.sem = sem; PL.sem2 = sem2;
   desenharPlGrade($("#plGrade"), sem, PL.ini);
   desenharPlGrade($("#plGrade2"), sem2, soma(PL.ini,7));
-  $("#plAuto").disabled = !nao.length;
+  plRascUI();
 }
 /* abas ① Fechar a semana / ② Planejar */
 function plTab(a){
   PL.aba = a;
-  $("#plTabF").setAttribute("aria-selected", a==="fechar"); $("#plTabP").setAttribute("aria-selected", a==="planejar");
+  $("#plTabF").setAttribute("aria-pressed", a==="fechar"); $("#plTabP").setAttribute("aria-pressed", a==="planejar");
+  $("#plTabF").classList.toggle("pri", a==="fechar"); $("#plTabP").classList.toggle("pri", a==="planejar");
   $("#plPainelF").classList.toggle("oculto", a!=="fechar"); $("#plPainelP").classList.toggle("oculto", a!=="planejar");
   $("#plTitulo").textContent = a==="fechar" ? `Resumo semanal · ${soma(PL.ini,-7).getDate()}/${soma(PL.ini,-7).getMonth()+1} a ${soma(PL.ini,-3).getDate()}/${soma(PL.ini,-3).getMonth()+1}` : `Semanas de ${PL.ini.getDate()}/${PL.ini.getMonth()+1} a ${soma(PL.ini,11).getDate()}/${soma(PL.ini,11).getMonth()+1}`;
   if (!$("#plMapaLugar").contains($("#mapaSem"))) $("#plMapaLugar").appendChild($("#mapaSem"));
@@ -2866,12 +2881,12 @@ function marcoPerto(t){
 }
 function cartaoPl(t, linha){
   const mp = marcoPerto(t);
-  return `<div class="sobra${mp?" marco-perto"+(mp.dd<0?" atr":""):""}" draggable="true" data-id="${t.id}"><div class="lin"><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span>${marcoChip(t)}<span class="st" style="color:var(--muted)">${linha}</span></div><b style="font-size:13px">${esc(limpaNome(t.nome))}</b>
+  return `<div class="sobra${mp?" marco-perto"+(mp.dd<0?" atr":""):""}${t._rasc?" rasc":""}" draggable="true" data-id="${t.id}"><div class="lin"><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span>${marcoChip(t)}<span class="st" style="color:var(--muted)">${linha}</span></div><b style="font-size:13px">${esc(limpaNome(t.nome))}</b>
     ${mp?`<span class="mk-alerta">⚠ ${esc(mp.m.nome)} ${mp.dd<0?`atrasado ${-mp.dd} dia(s)`:mp.dd===0?"vence hoje":`vence em ${mp.dd} dia(s)`}</span>`:""}
-    <div class="lin"><button type="button" class="sm" data-plhoje="${t.id}">Hoje</button><button type="button" class="sm" data-pllivre="${t.id}">Próximo livre</button><button type="button" class="sm" data-editar="${t.id}">Editar</button><button type="button" class="sm sm-ic" data-dividir="${t.id}" data-tip="Dividir em partes" aria-label="Dividir em partes"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg></button></div></div>`;
+    <div class="lin"><button type="button" class="sm" data-plhoje="${t.id}">Hoje</button><button type="button" class="sm" data-editar="${t.id}">Editar</button><button type="button" class="sm sm-ic" data-dividir="${t.id}" data-tip="Dividir em partes" aria-label="Dividir em partes"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg></button></div></div>`;
 }
 function desenharPlAtrPend(){
-  const d = S.dados;
+  const d0 = S.dados, d = {atrasadas: d0.atrasadas.filter(t=>!PLR.rasc[t.id]), pendencias: d0.pendencias.filter(t=>!PLR.rasc[t.id])};
   $("#plAN").textContent = d.atrasadas.length; $("#plPN").textContent = d.pendencias.length;
   $("#plPAtr").innerHTML = d.atrasadas.length ? d.atrasadas.map(t=>cartaoPl(t, `era ${ddmm(t.dia_fim)}`)).join("") : '<span class="vazio">Nada atrasado.</span>';
   $("#plPPend").innerHTML = d.pendencias.length ? d.pendencias.map(t=>cartaoPl(t, "com pendências")).join("") : '<span class="vazio">Nenhuma pendência.</span>';
@@ -2895,21 +2910,23 @@ document.addEventListener("click", async ev=>{
   abrirModal(`${cabModal("ENCAIXAR ANTES DO MARCO")}<div class="mc"><p style="margin:0;font-size:14px">Tarefas do marco <b>${esc(x.m.nome)}</b> (cliente ${ddmm(x.m.data)}${x.m.interno?`, interno ${ddmm(x.m.interno)}`:""}) no primeiro dia com espaço:</p>
     <div class="previa">${plano.map(p=>`<div class="it"><b${x.m.data && p.dia > x.m.data ? ' style="color:var(--warn)"':""}>${DIAS[deIso(p.dia).getDay()]} ${ddmm(p.dia)}</b><span style="flex:1">${esc(limpaNome(p.t.nome))}</span><span class="sub">${fmtH(p.t.horas)}</span></div>`).join("")}</div>
     ${plano.some(p=>x.m.data && p.dia > x.m.data) ? '<div class="dica" style="color:var(--warn)">Atenção: alguma tarefa cai depois da data do cliente.</div>' : ""}</div>
-    <footer><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="mkeOk">Mover ${plano.length}</button></footer>`);
-  $("#mkeOk").onclick = ()=>{ fecharModal(); acao("mover", {movimentos: plano.map(p=>({id:p.t.id, dia:p.dia})), motivo:"PROJECT (marco)"}); };
+    <footer><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="mkeOk">${S.vista==="planejar"?"Pôr "+plano.length+" no rascunho":"Mover "+plano.length}</button></footer>`);
+  $("#mkeOk").onclick = ()=>{ fecharModal(); if (S.vista==="planejar") return rascMoverVarios(plano.map(p=>({id:p.t.id, dia:p.dia, t:p.t}))); acao("mover", {movimentos: plano.map(p=>({id:p.t.id, dia:p.dia})), motivo:"PROJECT (marco)"}); };
 });
 function desenharPlGrade(g, sem, ini){
+  sem = {...sem, semana: rascSemana(sem.semana, ini)};
   const d = S.dados, fer = new Set(d.feriados), usarFds = $("#plFds").checked;
   const dias = []; for (let i=0;i<7;i++){ const k = iso(soma(ini,i)); if (i<5 || usarFds || sem.semana.some(t=>t.dia===k)) dias.push(k); }
   g.style.gridTemplateColumns = `repeat(${dias.length}, minmax(0,1fr))`;
   g.innerHTML = dias.map(k=>{
     const lst = sem.semana.filter(t=>t.dia===k), h = horasDia(lst), livre = capDia(k) - h, x = deIso(k);
     return `<div class="colplan"><div class="cab${k===d.hoje?" hoje":""}"><div class="l1"><b>${DIAS[x.getDay()]} ${x.getDate()}</b><span class="h" style="${livre>0.01&&k!==d.hoje?"color:var(--ok)":""}">${livre>0.01?fmtH(livre)+" livres":(livre<-0.01?fmtH(-livre)+" a mais":"cheio")}</span></div></div>
-      <div class="zona${livre<=0.01?" cheia":""}" data-dia="${k}">${fer.has(k)?'<div class="feriado-tag">Feriado</div>':""}${lst.map(t=>{ const mp = t.estado!=="1_done" && marcoPerto(t); return `<div class="peq${mp?" marco-perto"+(mp.dd<0?" atr":""):""}" draggable="${t.estado!=="1_done"}" data-id="${t.id}"${mp?` title="${esc(mp.m.nome)} · cliente ${ddmm(mp.m.data)}"`:""}><i style="background:${cor(t.projeto_id)}"></i><span${t.estado==="1_done"?' style="text-decoration:line-through;color:var(--muted)"':""}>${mp?"⚠ ":""}${esc(limpaNome(t.nome))} · ${fmtH(t.horas)}</span>${t.estado!=="1_done"?`<button type="button" class="peq-div" data-dividir="${t.id}" aria-label="Dividir em partes" title="Dividir em partes">✂</button>`:""}</div>`; }).join("")}</div></div>`;
+      <div class="zona${livre<=0.01?" cheia":""}" data-dia="${k}">${fer.has(k)?'<div class="feriado-tag">Feriado</div>':""}${lst.map(t=>{ const mp = t.estado!=="1_done" && marcoPerto(t); return `<div class="peq${mp?" marco-perto"+(mp.dd<0?" atr":""):""}${t._rasc?" rasc":""}" draggable="${t.estado!=="1_done"}" data-id="${t.id}"${mp?` title="${esc(mp.m.nome)} · cliente ${ddmm(mp.m.data)}"`:""}><i style="background:${cor(t.projeto_id)}"></i><span${t.estado==="1_done"?' style="text-decoration:line-through;color:var(--muted)"':""}>${mp?"⚠ ":""}${esc(limpaNome(t.nome))} · ${fmtH(t.horas)}</span>${t.estado!=="1_done"?`<button type="button" class="peq-div" data-dividir="${t.id}" aria-label="Dividir em partes" title="Dividir em partes">✂</button>`:""}</div>`; }).join("")}</div></div>`;
   }).join("");
 }
 function desenharPlBacklog(){
-  const lst = (S.dados.sem_data||[]).filter(t=>t.estado!=="1_done" && t.estado!=="1_canceled");
+  const lst = (S.dados.sem_data||[]).filter(t=>t.estado!=="1_done" && t.estado!=="1_canceled" && !PLR.rasc[t.id])
+    .concat(Object.values(PLR.rasc).filter(r=>r.dia===null && r.orig_dia!==null).map(r=>({...r.t, dia:null, _rasc:true})));
   $("#plBN").textContent = lst.length;
   $("#plBBusca").classList.toggle("oculto", lst.length < 8);
   const termo = semAcento(($("#plBBusca").value||"").trim().toLowerCase());
@@ -2931,25 +2948,10 @@ $("#plDepois").onclick = ()=>{ PL.ini = soma(PL.ini,7); carregarPlanejar(); };
 $("#plFds").onchange = ()=> carregarPlanejar();
 document.addEventListener("click", async ev=>{
   const b = ev.target.closest("button"); if (!b) return; const ds = b.dataset;
-  if (ds.plhoje) return acao("mover", {movimentos:[{id:+ds.plhoje, dia:S.dados.hoje}], motivo:"PROJECT (planejar)"});
-  if (ds.pllivre){
-    const t = PL.sobras.find(x=>x.id===+ds.pllivre) || achar(ds.pllivre); if (!t) return;
-    const base = iso(soma(deIso(S.dados.hoje > iso(PL.ini) ? S.dados.hoje : iso(PL.ini)), -1));
-    const plano = await planoProximos([t], base, $("#plFds").checked);
-    if (plano.length) return acao("mover", {movimentos:[{id:t.id, dia:plano[0].dia}], motivo:"PROJECT (planejar)"});
-  }
+  if (ds.plhoje) return rascMover(+ds.plhoje, S.dados.hoje);
   if (ds.lancar){ const v = $("#h"+ds.lancar).value; return acao("lancar_horas", {id:+ds.lancar, horas:v, dia:ds.dia}); }
   if (ds.ocultar){ PL.ocultas.add(+ds.ocultar); return carregarPlanejar(); }
 });
-$("#plAuto").onclick = async ()=>{
-  const nao = PL.sobras.filter(t=>t.motivo==="nao_concluida"); if (!nao.length) return;
-  const base = iso(soma(deIso(S.dados.hoje > iso(PL.ini) ? S.dados.hoje : iso(PL.ini)), -1));
-  const plano = await planoProximos(nao, base, $("#plFds").checked);
-  abrirModal(`${cabModal("ENCAIXAR AUTOMATICAMENTE")}<div class="mc"><p style="margin:0;font-size:14px">Cada tarefa vai para o primeiro dia com espaço${$("#plFds").checked?"":", sem usar fim de semana e feriado"}.</p>
-    <div class="previa">${plano.map(p=>`<div class="it"><b>${DIAS[deIso(p.dia).getDay()]} ${ddmm(p.dia)}</b><span style="flex:1">${esc(limpaNome(p.t.nome))}</span><span class="sub">${fmtH(p.t.horas)}</span></div>`).join("")}</div></div>
-    <footer><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="auOk">Mover ${plano.length}</button></footer>`);
-  $("#auOk").onclick = ()=>{ fecharModal(); acao("mover", {movimentos: plano.map(p=>({id:p.t.id, dia:p.dia})), motivo:"PROJECT (planejar)"}); };
-};
 
 /* ---------------- PACOTES */
 let PK = { lista:[], sel:null, rascunho:null, proj:null, timer:null };
@@ -3402,6 +3404,75 @@ document.addEventListener("click", ev=>{
   const it = ev.target.closest("#vPlanejar .peq"); if (!it || ev.target.closest("button")) return;
   editarTarefaId(+it.dataset.id);
 });
+
+/* ---------------- rascunho do Planejar: mover não vai ao Odoo até "Aplicar" (uma só requisição) */
+const PLR = { rasc:{}, hist:[] };
+try { const r = JSON.parse(localStorage.getItem("planejar_rasc")||"{}"); PLR.rasc = r && typeof r==="object" ? r : {}; } catch(e){}
+const rascN = ()=>Object.keys(PLR.rasc).length;
+const rascGuardar = ()=>{ try { localStorage.setItem("planejar_rasc", JSON.stringify(PLR.rasc)); } catch(e){} };
+function rascSemana(lista, ini){
+  /* lista de uma semana do Odoo com o rascunho aplicado por cima */
+  if (!rascN()) return lista;
+  const i0 = iso(typeof ini==="string" ? deIso(ini) : ini), i7 = iso(soma(typeof ini==="string" ? deIso(ini) : ini, 7));
+  const out = lista.filter(t=>!PLR.rasc[t.id]);
+  for (const r of Object.values(PLR.rasc)) if (r.dia && r.dia >= i0 && r.dia < i7) out.push({...r.t, dia:r.dia, dia_fim:r.dia, _rasc:true});
+  return out;
+}
+function plAchar(id){
+  id = +id; if (PLR.rasc[id]) return PLR.rasc[id].t;
+  const todas = [...((PL.sem&&PL.sem.semana)||[]), ...((PL.sem2&&PL.sem2.semana)||[]), ...(PL.sobras||[]),
+    ...((S.dados&&S.dados.sem_data)||[]), ...((S.dados&&S.dados.atrasadas)||[]), ...((S.dados&&S.dados.pendencias)||[])];
+  return todas.find(t=>t.id===id) || achar(id);
+}
+function rascMoverVarios(lista){
+  const antes = lista.map(x=>({id:+x.id, antes: PLR.rasc[x.id] ? JSON.parse(JSON.stringify(PLR.rasc[x.id])) : null}));
+  let n = 0;
+  for (const x of lista){
+    const id = +x.id, t = x.t || plAchar(id); if (!t) continue;
+    const base = PLR.rasc[id] || {id, orig_dia: t.dia || null, t: {...t}};
+    base.dia = x.dia || null;
+    if ((base.dia||null) === (base.orig_dia||null)) delete PLR.rasc[id]; else PLR.rasc[id] = base;
+    n++;
+  }
+  if (!n) return;
+  PLR.hist.push(antes); PLR.hist = PLR.hist.slice(-50);
+  rascGuardar(); plRedesenhar();
+}
+const rascMover = (id, dia)=> rascMoverVarios([{id, dia}]);
+function plRedesenhar(){
+  if (PL.sem) desenharPlGrade($("#plGrade"), PL.sem, PL.ini);
+  if (PL.sem2) desenharPlGrade($("#plGrade2"), PL.sem2, soma(PL.ini,7));
+  desenharPlBacklog(); desenharPlAtrPend();
+  document.querySelectorAll("#plSobras .sobra[data-id]").forEach(el=>el.classList.toggle("oculto", !!PLR.rasc[+el.dataset.id]));
+  plRascUI();
+}
+function plRascUI(){
+  const n = rascN(), b = $("#nRascPl");
+  if (b){ b.classList.toggle("oculto", !n); b.textContent = n ? String(n) : ""; }
+  const box = $("#plRascBtns"); if (!box) return;
+  box.classList.toggle("oculto", !n); box.style.display = n ? "flex" : "none";
+  $("#plTxt").innerHTML = n ? `<b>${n} mudança${n>1?"s":""} em rascunho</b> · ainda nada foi para o Odoo` : "Arraste as atividades para os dias. Tudo fica em rascunho até você aplicar.";
+  $("#plRascDesf").disabled = !PLR.hist.length;
+  $("#plRascAplicar").textContent = `Aplicar ${n} no Odoo`;
+  document.querySelector("#vPlanejar .barra-acao").classList.toggle("tem-rasc", !!n);
+}
+$("#plRascDesf").onclick = ()=>{ const h = PLR.hist.pop(); if (!h) return; for (const x of h){ if (x.antes) PLR.rasc[x.id] = x.antes; else delete PLR.rasc[x.id]; } rascGuardar(); plRedesenhar(); };
+$("#plRascDesc").onclick = ()=>{ if (!confirm(`Descartar ${rascN()} mudança(s) do rascunho? Nada foi enviado ao Odoo.`)) return; PLR.rasc = {}; PLR.hist = []; rascGuardar(); plRedesenhar(); };
+$("#plRascAplicar").onclick = ()=>{
+  const itens = Object.values(PLR.rasc).sort((a,b)=>(a.dia||"9999").localeCompare(b.dia||"9999"));
+  const q = d => d ? `${DIAS[deIso(d).getDay()].toLowerCase()} ${ddmm(d)}` : "backlog";
+  abrirModal(`${cabModal("APLICAR O RASCUNHO NO ODOO")}<div class="mc"><p class="sub" style="margin:0">Estas mudanças vão para o Odoo de uma vez. Depois, o Desfazer volta tudo.</p>
+    <div class="previa">${itens.map(r=>`<div class="it"><span class="chip" data-tip="${esc(r.t.projeto||"")}" style="background:${cor(r.t.projeto_id)}">${esc(chipTxt(r.t))}</span><span style="flex:1">${esc(limpaNome(r.t.nome))}</span><span class="sub">${q(r.orig_dia)} → <b style="color:var(--ink)">${q(r.dia)}</b></span><button type="button" class="ib" data-rtirar="${r.id}" aria-label="Tirar do rascunho" title="Tirar do rascunho">×</button></div>`).join("")}</div></div>
+    <footer><button type="button" class="btn" data-fechar>Voltar ao rascunho</button><button type="button" class="btn pri" id="plrOk">Aplicar ${itens.length} no Odoo</button></footer>`);
+  $("#modais").addEventListener("click", e=>{ const b = e.target.closest("[data-rtirar]"); if (!b) return; delete PLR.rasc[+b.dataset.rtirar]; rascGuardar(); plRedesenhar(); if (rascN()) $("#plRascAplicar").click(); else fecharModal(); });
+  $("#plrOk").onclick = async ()=>{
+    const movs = Object.values(PLR.rasc).map(r=>({id:r.id, dia:r.dia||null}));
+    fecharModal();
+    const r = await acao("mover", {movimentos:movs, motivo:"PROJECT (planejar · rascunho)"}).catch(()=>null);
+    if (r && r.ok !== false){ PLR.rasc = {}; PLR.hist = []; rascGuardar(); plRascUI(); carregarPlanejar().catch(()=>{}); }
+  };
+};
+plRascUI();
 /* ---------------- dividir tarefa (a original vira a parte 1) */
 async function modalDividir(id){
   const E = {id, partes:2, modoH:"iguais", modoD:"seguintes", pular:true, cheios:true, horas:null, dias:null, nomes:null, plano:null};
