@@ -13,3 +13,5 @@ log.txt
 # instalador gerado
 instalador/build/
 project-erros.log
+mesa-capa.img
+demo-capa.img

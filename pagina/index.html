@@ -584,6 +584,78 @@ html.noite .grade .dia.hoje .zona{background:#3A2A26}
 .pp-lista{display:flex;flex-direction:column;gap:4px;max-height:50vh;overflow:auto}
 .pp-it{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--line2);background:var(--surface);cursor:pointer;font-size:13px;color:var(--ink)}
 .pp-it:hover{border-color:var(--coral-b)}
+
+#vInicio{display:flex;flex-direction:column;gap:14px}
+.in-topo{position:relative;background:var(--surface);border-radius:18px;overflow:hidden}
+.in-capa{height:150px;background:#121A33;overflow:hidden}
+.in-capa svg,.in-capa img{display:block;width:100%;height:150px;object-fit:cover}
+.in-trocar{position:absolute;top:12px;right:14px;height:32px;padding:0 12px;border-radius:9px;background:rgba(18,26,51,.35);color:#fff;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.35);cursor:pointer;backdrop-filter:blur(4px)}
+.in-trocar:hover{background:rgba(18,26,51,.55)}
+.in-foto{position:absolute;left:26px;top:96px;width:104px;height:104px;border-radius:50%;border:4px solid var(--surface);box-shadow:0 4px 14px rgba(18,26,51,.25);background:linear-gradient(135deg,#E8B04B,#C9502A);display:flex;align-items:center;justify-content:center;color:#fff;font-family:Jost,Arial,sans-serif;font-weight:600;font-size:38px;overflow:hidden;box-sizing:border-box}
+.in-foto img{width:100%;height:100%;object-fit:cover}
+.in-saud{display:flex;align-items:flex-end;gap:16px;padding:12px 22px 16px 148px;flex-wrap:wrap}
+.in-data{font-size:12px;letter-spacing:.16em;color:var(--coral);font-weight:600;text-transform:uppercase}
+#inOla{margin:2px 0 0;font-family:Jost,Arial,sans-serif;font-size:30px;font-weight:600;color:var(--title)}
+.in-acoes{margin-left:auto;display:flex;gap:8px}
+.in-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.in-k{background:var(--surface);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.in-k .r{font-size:12px;color:var(--muted)}
+.in-k b.v{font-family:Jost,Arial,sans-serif;font-size:28px;font-weight:600;line-height:1;color:var(--title)}
+.in-k .s{font-size:12px;color:var(--muted)}
+.in-barra{position:relative;height:8px;background:var(--line2);border-radius:999px}
+.in-barra>i{display:block;height:100%;border-radius:999px}
+.in-barra>em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.in-tg{display:flex;gap:6px;flex-wrap:wrap;font-size:11.5px}
+.in-tg span{border-radius:8px;padding:4px 8px;white-space:nowrap}
+.in-linha{display:flex;gap:14px;align-items:stretch}
+.in-p{flex:1;background:var(--surface);border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.in-p header{display:flex;align-items:center;gap:8px}
+.in-p h3{margin:0;font-family:Jost,Arial,sans-serif;font-size:13px;letter-spacing:.14em;font-weight:600;color:var(--title)}
+.in-lk{margin-left:auto;background:none;border:0;color:var(--coral);font-weight:600;font-size:12.5px;cursor:pointer;padding:4px}
+.in-n{margin-left:auto;background:var(--coral-l);color:var(--coral);border-radius:999px;font-size:11px;font-weight:700;padding:2px 9px}
+.in-col{display:flex;flex-direction:column;gap:7px}
+.in-rod{margin-top:auto;font-size:12px;color:var(--muted)}
+.in-ag{display:grid;grid-template-columns:92px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--soft)}
+.in-ag.rod{background:var(--coral-l);outline:2px solid var(--coral)}
+.in-ag .h{font-size:12px;color:var(--muted)}
+.in-ag b{font-size:13px;display:block;margin-top:3px}
+.in-ag .ac{display:flex;gap:6px;align-items:center}
+.in-bt{height:30px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:12px;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.in-bt.pri{background:var(--coral);border-color:var(--coral);color:#fff;font-weight:600}
+.in-mk{display:grid;grid-template-columns:56px 1fr auto;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line2);cursor:pointer;border-radius:8px;background:none;border-left:0;border-right:0;border-top:0;text-align:left;color:var(--ink);font:inherit}
+.in-mk:hover{background:var(--soft)}
+.in-mk .d{text-align:center;line-height:1.1}
+.in-mk .d b{font-family:Jost,Arial,sans-serif;font-size:20px;font-weight:600}
+.in-mk .d small{font-size:10.5px;color:var(--muted)}
+.in-mk .i{font-size:12px;color:var(--muted);margin-top:3px}
+.in-mk .q{font-size:12px;font-weight:600}
+.in-pd{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--soft);font-size:12.5px;cursor:pointer;border:0;color:var(--ink);font-family:inherit;text-align:left;width:100%}
+.in-pd .t{font-size:10.5px;font-weight:700;width:74px;flex:0 0 74px}
+.in-pd b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.in-pd small{color:var(--muted);font-size:11.5px;white-space:nowrap}
+.in-pd.atr{background:var(--coral-l)} .in-pd.atr .t{color:var(--coral)}
+.in-pd.sh{background:var(--amber-l)} .in-pd.sh .t{color:var(--amber-ink)}
+.in-pd.pe .t{color:var(--amber-ink)} .in-pd.bk .t{color:var(--muted)}
+.in-hp{display:grid;grid-template-columns:minmax(120px,220px) 1fr 56px;gap:10px;align-items:center;font-size:12.5px}
+.in-hp span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.in-hp .b{height:12px;background:var(--soft);border-radius:4px}
+.in-hp .b i{display:block;height:100%;border-radius:4px}
+.in-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.in-cal .w{font-size:10.5px;color:var(--muted);text-align:center}
+.in-cal .c{border-radius:8px;font-size:11px;padding:3px 7px;line-height:1.15;min-height:30px;box-sizing:border-box;border:1px solid transparent}
+.in-cal .c small{font-size:10px;display:block}
+.in-cal .c.fds{background:var(--soft);color:var(--muted);opacity:.7}
+.in-cal .c.fer{background:repeating-linear-gradient(135deg,var(--amber-l) 0 6px,var(--amber-b) 6px 12px);color:var(--amber-ink)}
+.in-cal .c.vz{background:var(--surface);border-color:var(--line)}
+.in-cal .c.hoje{outline:2px solid var(--ink)}
+.in-leg{display:flex;gap:6px;align-items:center;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.in-leg i{width:14px;height:10px;border-radius:3px;display:inline-block}
+.in-capas{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.in-capas button{display:flex;flex-direction:column;gap:6px;background:none;border:0;padding:0;cursor:pointer;color:var(--ink);font:inherit;font-size:12.5px;text-align:left}
+.in-capas button>span:first-child{border-radius:12px;overflow:hidden;height:90px;display:block}
+.in-capas button.on>span:first-child{outline:3px solid var(--coral);outline-offset:2px}
+.in-capas svg,.in-capas img{display:block;width:100%;height:90px;object-fit:cover}
+@media (max-width:1250px){.in-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.in-linha{flex-wrap:wrap}.in-linha>.in-p{flex:1 1 360px!important}}
 </style>
 <script>
 (function(){ var z=1, e=null, c=false;
@@ -602,8 +674,9 @@ html.noite .grade .dia.hoje .zona{background:#3A2A26}
 <div class="marca"><b>PRO</b>JECT</div>
 <div id="quem" style="text-align:center;font-size:12px;color:#C8CBD8;margin:-14px 0 12px"></div>
 <nav aria-label="Seções" style="display:flex;flex-direction:column;gap:2px">
+<button type="button" class="nav on" data-vista="inicio" title="Início"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span class="tx">Início</span></button>
 <div class="secao">MEU TRABALHO</div>
-<button type="button" class="nav on" data-vista="semana" title="Minha semana"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M9 4v17M15 4v17"/></svg><span class="tx">Minha semana</span></button>
+<button type="button" class="nav" data-vista="semana" title="Minha semana"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M9 4v17M15 4v17"/></svg><span class="tx">Minha semana</span></button>
 <button type="button" class="nav" data-vista="planejar" title="Planejar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span class="tx">Planejar</span><span class="badge oculto" id="nSobras"></span></button>
 <button type="button" class="nav" data-vista="escritorio" data-aba="cal" title="Calendário"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4M7 14h2M11 14h2M15 14h2M7 18h2M11 18h2"/></svg><span class="tx">Calendário</span></button>
 <button type="button" class="nav oculto" data-vista="backlog" title="Backlog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="tx">Backlog</span><span class="badge oculto" id="nBacklog" style="background:#DCD6CA"></span></button>
@@ -642,7 +715,28 @@ html.noite .grade .dia.hoje .zona{background:#3A2A26}
 <div class="lin" style="justify-content:space-between;margin-top:6px;border-top:1px solid var(--line2);padding-top:10px"><span class="lb" style="margin:0;white-space:nowrap" id="versaoTx">PROJECT</span><button type="button" class="btn" id="procurarAtu" style="height:30px;font-size:12px;white-space:nowrap" title="Procurar atualização">Verificar versão</button></div>
 </div>
 
-<main id="vSemana">
+<main id="vInicio">
+<section class="in-topo">
+  <div class="in-capa" id="inCapa"></div>
+  <button type="button" class="in-trocar" id="inTrocar"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg> Trocar capa</button>
+  <div class="in-foto" id="inFoto"></div>
+  <div class="in-saud">
+    <div><div class="in-data" id="inData"></div><h1 id="inOla">Olá</h1><div class="sub" id="inSub"></div></div>
+    <span class="in-acoes"><button type="button" class="btn" id="inFechar">Fechar o dia</button><button type="button" class="btn pri" data-vista="semana">Abrir Minha semana →</button></span>
+  </div>
+</section>
+<div class="in-kpis" id="inKpis"><span class="vazio">Carregando seu mês…</span></div>
+<div class="in-linha">
+  <section class="in-p" style="flex:1.15"><header><h3>AGENDA DE HOJE</h3><button type="button" class="in-lk" data-vista="semana">Minha semana →</button></header><div id="inAgenda" class="in-col"></div><div class="in-rod" id="inAgRod"></div></section>
+  <section class="in-p"><header><h3>PRÓXIMOS MARCOS · 14 DIAS</h3><button type="button" class="in-lk" data-vista="escritorio" data-aba="cron">Cronograma →</button></header><div id="inMarcos" class="in-col"></div><div class="in-rod">Só projetos em que você tem tarefa. Clique para ver os marcos.</div></section>
+  <section class="in-p"><header><h3>PENDÊNCIAS E ATRASADAS</h3><span class="in-n" id="inPendN"></span></header><div id="inPend" class="in-col"></div><div class="in-rod" style="display:flex;justify-content:flex-end"><button type="button" class="btn pri" data-vista="planejar">Resolver no Planejar →</button></div></section>
+</div>
+<div class="in-linha in-baixo">
+  <section class="in-p" style="flex:1.15"><header><h3 id="inHorasT">HORAS POR PROJETO</h3></header><div id="inHoras" class="in-col"></div><div class="in-rod" id="inHorasRod"></div></section>
+  <section class="in-p"><header><h3 id="inCalT">HORAS POR DIA</h3></header><div id="inCal" class="in-cal"></div><div class="in-leg" id="inLeg"></div></section>
+</div>
+</main>
+<main id="vSemana" class="oculto">
 <div class="topo">
 <div style="display:flex;flex-direction:column;gap:2px;margin-right:auto">
 <span class="eyebrow" id="hojeTxt"></span>
@@ -965,7 +1059,7 @@ const cor = id => CORES[Math.abs((id||0)*7) % CORES.length];
 const chipTxt = t => t.codigo || projCurto(t.projeto).slice(0,10) || "—";
 const projCurto = p => String(p||"").replace(/^\s*\d{3,5}\s*-\s*/,"").replace(/_/g," ");
 
-let S = { ini:null, dados:null, projetos:null, cacheSemanas:{}, offsetUTC:0, carregando:false, vista:"semana", hist:null, fds:false };
+let S = { ini:null, dados:null, projetos:null, cacheSemanas:{}, offsetUTC:0, carregando:false, vista:"inicio", hist:null, fds:false };
 try { S.fds = localStorage.getItem("mesa_fds")==="1"; S.verProx = localStorage.getItem("mesa_prox")!=="0"; } catch(e){ S.verProx = true; }
 if (S.verProx===undefined) S.verProx = true;
 const capDia = k => { const a = S.dados && S.dados.ajustes, p = S.dados && S.dados.parciais; let c = a ? a.cap[(deIso(k).getDay()+6)%7] : 8; if (p && p[k] != null) c = Math.min(c, p[k]); return c; };
@@ -1788,7 +1882,7 @@ $("#fxOk").onclick = ()=>{
   $("#fxSim").onclick = async ()=>{ fecharModal(); await acao("faxina", {ids}); carregarFaxina(); };
 };
 
-const VISTAS = {kanban:"#vKanban", escritorio:"#vEscritorio", semana:"#vSemana", mes:"#vMes", backlog:"#vBacklog", projetos:"#vProjetos", planejar:"#vPlanejar", pacotes:"#vPacotes", resumo:"#vResumo", faxina:"#vFaxina", scrum:"#vScrum"};
+const VISTAS = {inicio:"#vInicio", kanban:"#vKanban", escritorio:"#vEscritorio", semana:"#vSemana", mes:"#vMes", backlog:"#vBacklog", projetos:"#vProjetos", planejar:"#vPlanejar", pacotes:"#vPacotes", resumo:"#vResumo", faxina:"#vFaxina", scrum:"#vScrum"};
 function abrirEscritorio(aba){
   const f = $("#escFrame"); S.abaEsc = aba || S.abaEsc || "visao";
   if (!f.src || !f.src.includes("/escritorio/")) f.src = "/escritorio/#" + S.abaEsc;
@@ -1809,6 +1903,7 @@ function mudarVista(v, aba){
   window.scrollTo(0,0);
 }
 async function recarregarVista(){
+  if (S.vista==="inicio") return carregarInicio();
   if (S.vista==="faxina") return carregarFaxina();
   if (S.vista==="mes") return carregarMes();
   if (S.vista==="kanban") return carregarKanban();
@@ -2900,6 +2995,173 @@ document.addEventListener("keydown", e=>{ if (e.key==="n" && !e.target.closest("
 
 S.ini = segunda(new Date());
 garantirUsuarios().then(()=>{ if (S.dados) desenhar(); });
+
+/* ---------------- tela inicial (Início) */
+const IN = {d:null};
+const CAPAS = [["grelha","Grelha de pilares"],["trelica","Treliça"],["curvas","Curvas de nível"],["planta","Planta de formas"]];
+function capaSvg(tipo, w=1400, h=150){
+  let fundo = "", g = "";
+  if (tipo==="trelica"){
+    fundo = `<linearGradient id="cg${tipo}${w}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#17766E"/><stop offset="1" stop-color="#0F4F4A"/></linearGradient>`;
+    const a = h*.25, b = h*.8;
+    for (let x=0, i=0; x<=w; x+=70, i++) g += `<line x1="${x}" y1="${a}" x2="${x+70}" y2="${a}" stroke="#fff" stroke-opacity=".35" stroke-width="2"/><line x1="${x}" y1="${b}" x2="${x+70}" y2="${b}" stroke="#fff" stroke-opacity=".35" stroke-width="2"/><line x1="${x}" y1="${a}" x2="${x}" y2="${b}" stroke="#fff" stroke-opacity=".22"/><line x1="${x}" y1="${i%2?b:a}" x2="${x+70}" y2="${i%2?a:b}" stroke="#fff" stroke-opacity=".22"/>`;
+  } else if (tipo==="curvas"){
+    fundo = `<linearGradient id="cg${tipo}${w}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9502A"/><stop offset="1" stop-color="#8E3216"/></linearGradient>`;
+    for (let k=0; k<8; k++) g += `<path d="M0 ${h*.2+k*14} C ${w*.3} ${h*.9+k*6}, ${w*.6} ${-h*.2+k*12}, ${w} ${h*.6+k*8}" fill="none" stroke="#fff" stroke-opacity="${.08+k*.03}" stroke-width="1.5"/>`;
+  } else if (tipo==="planta"){
+    fundo = `<linearGradient id="cg${tipo}${w}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F4E7D6"/><stop offset="1" stop-color="#EBD9C2"/></linearGradient>`;
+    const R = [[40,20,220,110],[260,20,160,70],[260,90,160,40],[420,20,260,110],[700,30,180,90],[900,20,300,110],[1220,25,200,100]];
+    for (let rep=0; rep*1400 < w; rep++) for (const [x,y,a,b] of R) g += `<rect x="${x+rep*1400}" y="${y}" width="${a}" height="${b}" fill="none" stroke="#18203A" stroke-opacity=".18" stroke-width="1.5"/>`;
+    for (let x=40; x<w; x+=110) for (const y of [20,130]) g += `<circle cx="${x}" cy="${y}" r="5" fill="#C9502A" fill-opacity=".6"/>`;
+  } else {
+    fundo = `<linearGradient id="cg${tipo}${w}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#121A33"/><stop offset="1" stop-color="#26355F"/></linearGradient>`;
+    for (let x=0; x<=w; x+=60) g += `<line x1="${x}" y1="0" x2="${x}" y2="${h}" stroke="#fff" stroke-opacity=".10"/>`;
+    for (let y=0; y<=h; y+=60) g += `<line x1="0" y1="${y}" x2="${w}" y2="${y}" stroke="#fff" stroke-opacity=".10"/>`;
+    for (let x=120; x<w; x+=240) for (const y of [60,120]) if (y<h) g += `<rect x="${x-7}" y="${y-7}" width="14" height="14" fill="#E08A63" fill-opacity=".55"/>`;
+  }
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${fundo}</defs><rect width="${w}" height="${h}" fill="url(#cg${tipo}${w})"/>${g}</svg>`;
+}
+function desenharCapa(c){
+  const el = $("#inCapa"); if (!el) return;
+  el.innerHTML = c && c.tipo==="imagem" ? `<img src="/api/capa?v=${c.v}" alt="">` : capaSvg(c ? c.tipo : "grelha", 2000, 150);
+}
+function saudacao(){ const h = new Date().getHours(); return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"; }
+const primeiroNome = n => String(n||"").replace(/\(.*?\)/g,"").trim().split(/\s+/)[0] || "";
+async function carregarInicio(){
+  let d;
+  try { d = IN.d = await api("/api/inicio"); }
+  catch(e){ $("#inKpis").innerHTML = `<span class="vazio">Não consegui carregar seu mês: ${esc(e.message)}</span>`; return; }
+  desenharInicio();
+}
+function desenharInicio(){
+  const d = IN.d; if (!d) return;
+  const hoje = deIso(d.hoje), m = d.mes, MES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"][hoje.getMonth()];
+  const DS = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+  desenharCapa(d.capa);
+  const nome = primeiroNome(d.nome || S.dados?.usuario);
+  $("#inFoto").innerHTML = d.tem_foto ? `<img src="/api/foto" alt="Foto de ${esc(nome)}">` : esc((nome||"?")[0].toUpperCase());
+  $("#inData").textContent = `${DS[hoje.getDay()]}, ${hoje.getDate()} de ${MES}`;
+  $("#inOla").textContent = `${saudacao()}${nome ? ", " + nome : ""}`;
+  const hj = d.agenda.filter(t=>t.estado!=="1_done"), hh = hj.reduce((a,t)=>a+(+t.horas||0),0);
+  $("#inSub").textContent = [d.cargo, m.uteis_restantes ? `faltam ${m.uteis_restantes} dia${m.uteis_restantes>1?"s":""} úte${m.uteis_restantes>1?"is":"il"} em ${MES}` : `último dia útil de ${MES}`,
+    hj.length ? `hoje: ${hj.length} tarefa${hj.length>1?"s":""}, ${fmtH(hh)}` : "hoje: nada agendado"].filter(Boolean).join(" · ");
+  // números do mês
+  const dif = m.lancadas_ate_ontem - m.esperado;
+  const ritmo = m.esperado <= 0 ? "começo do mês" : dif >= -0.5 ? `<b style="color:var(--teal)">no ritmo${dif>=0.5?" (+"+fmtH(dif)+")":""}</b>` : `<b style="color:var(--coral)">faltam ${fmtH(-dif)} para o ritmo</b>`;
+  const pc = x => Math.max(0, Math.min(100, x)).toFixed(1);
+  const t = d.tarefas, P = d.precisao, PA = d.precisao_anterior;
+  const livreTxt = d.livre ? (()=>{ const x = deIso(d.livre.dia), k = d.livre.dia;
+      return k===d.hoje ? "hoje" : k===iso(soma(hoje,1)) ? "amanhã" : `${DIAS[x.getDay()].toLowerCase()} ${ddmm(k)}`; })() : "—";
+  const fer = d.folgas_mes.length ? d.folgas_mes.map(f=>`${f.tipo==="meio"?"meio dia ":""}${ddmm(f.dia)}`).join(", ") : "nenhum";
+  $("#inKpis").innerHTML = `
+  <div class="in-k"><span class="r">Horas do mês</span><b class="v">${fmtH(m.lancadas)}</b>
+    <div class="in-barra" title="Marca preta: onde você deveria estar no fim de ontem"><i style="width:${pc(m.capacidade?m.lancadas/m.capacidade*100:0)}%;background:var(--teal)"></i><em style="left:${pc(m.capacidade?m.esperado/m.capacidade*100:0)}%"></em></div>
+    <span class="s">de ${fmtH(m.capacidade)} · esperado até ontem: ${fmtH(m.esperado)} · ${ritmo}</span></div>
+  <div class="in-k"><span class="r">Tarefas do mês</span><b class="v" style="color:var(--teal)">${t.feitas} <span style="font-size:16px;color:var(--muted)">concluída${t.feitas===1?"":"s"}</span></b>
+    <div class="in-tg"><span style="background:var(--teal-l);color:var(--teal-ink)">✓ ${t.feitas} · ${fmtH(t.h_feitas)}</span><span style="background:var(--soft)">○ ${t.abertas} aberta${t.abertas===1?"":"s"} · ${fmtH(t.h_abertas)}</span>${t.atrasadas?`<span style="background:var(--coral-l);color:var(--coral)">⚠ ${t.atrasadas} atrasada${t.atrasadas===1?"":"s"} · ${fmtH(t.h_atrasadas)}</span>`:""}</div></div>
+  <div class="in-k"><span class="r">Precisão de previsão</span><b class="v">${P.valor==null?"—":Math.round(P.valor*100)+"%"}</b>
+    <div class="in-barra"><i style="width:${pc((P.valor||0)*100)}%;background:#E8B04B"></i></div>
+    <span class="s">${P.total?`${P.certeiras} de ${P.total} tarefas concluídas com horas dentro de ±10% do previsto`:"ainda sem tarefas concluídas com horas lançadas"}${PA.valor!=null?` · mês passado: ${Math.round(PA.valor*100)}%`:""}</span></div>
+  <div class="in-k"><span class="r">Próximo dia livre</span><b class="v">${livreTxt}</b>
+    <div style="display:flex;gap:4px" title="Ocupação desta semana">${d.semana.map(x=>{ const r = x.cap ? x.horas/x.cap : 0;
+      const c = !x.cap ? "repeating-linear-gradient(135deg,var(--amber-l) 0 4px,var(--amber-b) 4px 8px)" : r>=1 ? "var(--coral)" : r>=.5 ? "#E8B04B" : "var(--teal-l)";
+      return `<span style="flex:1;height:8px;border-radius:3px;background:${c}" title="${ddmm(x.dia)}: ${fmtH(x.horas)} de ${fmtH(x.cap)}"></span>`; }).join("")}</div>
+    <span class="s">${d.livre?fmtH(d.livre.livre)+" livres · ":""}feriados e folgas no mês: ${fer}</span></div>`;
+  // agenda
+  const cr = d.crono;
+  $("#inAgenda").innerHTML = d.agenda.length ? d.agenda.map(x=>{
+    const rod = cr && cr.id===x.id, feita = x.estado==="1_done";
+    const bt = rod ? `<button type="button" class="in-bt pri" data-pausar="1" title="Pausar e lançar horas">⏸ <span class="vivo" data-desde="${cr.inicio}">0:00</span></button>`
+      : feita ? `<span style="font-size:12px;color:var(--teal)">✓ feita</span>`
+      : `<button type="button" class="in-bt" data-inplay="${x.id}">▶ Iniciar</button><button type="button" class="in-bt" data-concluir="${x.id}" title="Concluir" style="color:var(--teal)">✓</button>`;
+    return `<div class="in-ag${rod?" rod":""}"><span class="h">${x.ini?x.ini+(x.fim?"–"+x.fim:""):"dia todo"}</span>
+      <span style="min-width:0"><span style="display:flex;gap:6px;align-items:center"><span class="chip" style="background:${cor(x.projeto_id)}">${esc(x.codigo||"ESC")}</span>${marcoChip(x)}</span><b>${esc(x.nome)}</b></span>
+      <span class="ac">${bt}</span></div>`; }).join("") : `<span class="vazio">Nada agendado para hoje. Que tal puxar algo do backlog?</span>`;
+  $("#inAgRod").innerHTML = `Lançado hoje: <b style="color:var(--ink)">${fmtH(d.lancado_hoje)}</b> de ${fmtH((m.dias.find(x=>x.dia===d.hoje)||{cap:8}).cap)}${cr?" · cronômetro rodando":""}`;
+  // marcos
+  $("#inMarcos").innerHTML = d.marcos.length ? d.marcos.slice(0,5).map(x=>{
+    const dd = Math.round((deIso(x.alvo) - hoje)/864e5);
+    const corM = dd < 0 ? "var(--coral)" : dd <= 7 ? "#B56A12" : "var(--ink)";
+    const qd = dd < 0 ? `atrasado ${-dd} dia${dd===-1?"":"s"}` : dd===0 ? "hoje" : `em ${dd} dia${dd===1?"":"s"}`;
+    const xd = deIso(x.alvo);
+    return `<button type="button" class="in-mk" data-inmarcos="${x.projeto_id}"><span class="d"><b style="color:${corM}">${String(xd.getDate()).padStart(2,"0")}</b><br><small>${MESES[xd.getMonth()]}${x.interno?" · interno":""}</small></span>
+      <span style="min-width:0"><span style="display:flex;gap:6px;align-items:center"><span class="chip" style="background:${cor(x.projeto_id)}">${esc(x.codigo||"—")}</span><b style="font-size:12.5px">${esc(x.sigla)} · ${esc(projCurto(x.projeto))}</b></span>
+      <div class="i">${x.total?`suas tarefas: ${x.feitas} de ${x.total} feita${x.total>1?"s":""}`:"nenhuma tarefa sua ligada a este marco"}${x.interno&&x.data?` · cliente ${ddmm(x.data)}`:""}</div></span>
+      <span class="q" style="color:${corM}">${qd}</span></button>`; }).join("") : `<span class="vazio">Nenhum marco nos próximos 14 dias nos seus projetos.</span>`;
+  // pendências
+  const pd = d.pendencias, linhas = [];
+  const G = [pd.atrasadas.map(x=>["atr","ATRASADA",x,`era ${ddmm(x.dia_fim)}`]), pd.sem_horas.map(x=>["sh","SEM HORAS",x,"concluída"]),
+             pd.pendencias.map(x=>["pe","PENDÊNCIA",x,"com ressalva"]), pd.backlog.map(x=>["bk","BACKLOG",x,"sem data"])];
+  const cota = [4,2,2,2], usados = [0,0,0,0];   /* um pouco de cada tipo, atrasadas primeiro */
+  for (let k=0; k<4; k++) for (const l of G[k].slice(0,cota[k])){ linhas.push(l); usados[k]++; }
+  for (let k=0; k<4 && linhas.length<7; k++) for (const l of G[k].slice(usados[k])){ if (linhas.length>=7) break; linhas.push(l); }
+  linhas.sort((a,b)=>["atr","sh","pe","bk"].indexOf(a[0]) - ["atr","sh","pe","bk"].indexOf(b[0]));
+  const tot = pd.n.atrasadas + pd.n.sem_horas + pd.n.pendencias + pd.n.backlog;
+  $("#inPendN").textContent = tot; $("#inPendN").classList.toggle("oculto", !tot);
+  $("#inPend").innerHTML = linhas.length ? linhas.slice(0,7).map(([cl,tag,x,sub])=>`<button type="button" class="in-pd ${cl}" data-editar="${x.id}"><span class="t">${tag}</span><span class="chip" style="background:${cor(x.projeto_id)}">${esc(x.codigo||"ESC")}</span><b>${esc(x.nome)}</b><small>${sub}</small></button>`).join("")
+    + (linhas.length > 7 ? `<span class="sub" style="font-size:12px">+ ${tot-7} no Planejar</span>` : "")
+    : `<span class="vazio">Tudo em dia. Nada atrasado nem pendente. ✓</span>`;
+  // horas por projeto
+  $("#inHorasT").textContent = `HORAS POR PROJETO · ${MES.toUpperCase()}`;
+  const mx = Math.max(1, ...m.por_projeto.map(p=>p.horas));
+  $("#inHoras").innerHTML = m.por_projeto.length ? m.por_projeto.slice(0,8).map(p=>`<div class="in-hp"><span title="${esc(p.projeto)}">${esc(String(p.projeto||"Sem projeto").replace(/_/g," "))}</span><div class="b"><i style="width:${(p.horas/mx*100).toFixed(0)}%;background:${cor(p.projeto_id)}"></i></div><b style="text-align:right">${fmtH(p.horas)}</b></div>`).join("")
+    : `<span class="vazio">Nenhuma hora lançada neste mês ainda.</span>`;
+  $("#inHorasRod").textContent = m.por_projeto.length ? `Total ${fmtH(m.lancadas)} lançadas em ${m.por_projeto.length} projeto${m.por_projeto.length>1?"s":""}` : "";
+  // calendário
+  $("#inCalT").textContent = `${MES.toUpperCase()} · HORAS POR DIA`;
+  const fol = Object.fromEntries(d.folgas_mes.map(f=>[f.dia,f]));
+  const niv = r => r<=0 ? null : r<.5 ? ["var(--h1)","var(--hf1)"] : r<.75 ? ["var(--h2)","var(--hf1)"] : r<1 ? ["var(--h3)","var(--hf3)"] : r<=1.07 ? ["var(--h4)","var(--hf4)"] : ["var(--h5)","var(--hf5)"];
+  let cal = ["SEG","TER","QUA","QUI","SEX","SÁB","DOM"].map(x=>`<span class="w">${x}</span>`).join("");
+  const pad = (deIso(m.ini).getDay()+6)%7; cal += "<span></span>".repeat(pad);
+  for (const x of m.dias){
+    const dt_ = deIso(x.dia), n = dt_.getDate(), wd = dt_.getDay(), eHoje = x.dia===d.hoje, f = fol[x.dia];
+    const tip = `${ddmm(x.dia)}: ${fmtH(x.horas)} lançadas${x.cap?" de "+fmtH(x.cap):""}${f?" · "+f.nome:""}`;
+    if (wd===0 || wd===6){ cal += `<span class="c fds" title="${tip}">${n}${x.horas?`<small>${fmtH(x.horas)}</small>`:""}</span>`; continue; }
+    if (f && f.tipo!=="meio" && !x.horas){ cal += `<span class="c fer${eHoje?" hoje":""}" title="${esc(tip)}"><b>${n}</b><small>${f.tipo==="feriado"?"feriado":"folga"}</small></span>`; continue; }
+    const c = niv(x.cap ? x.horas/x.cap : (x.horas?1:0));
+    cal += c ? `<span class="c${eHoje?" hoje":""}" style="background:${c[0]};color:${c[1]}" title="${esc(tip)}"><b>${n}</b><small>${fmtH(x.horas)}</small></span>`
+             : `<span class="c vz${eHoje?" hoje":""}" title="${esc(tip)}"><b>${n}</b><small>${eHoje?"hoje":x.dia<d.hoje?"—":""}</small></span>`;
+  }
+  $("#inCal").innerHTML = cal;
+  $("#inLeg").innerHTML = `menos ${["--h1","--h2","--h3","--h4","--h5"].map(v=>`<i style="background:var(${v})"></i>`).join("")} acima da jornada · <i style="background:repeating-linear-gradient(135deg,var(--amber-l) 0 4px,var(--amber-b) 4px 8px)"></i> feriado/folga`;
+}
+document.addEventListener("click", ev=>{
+  const p = ev.target.closest("[data-inplay]");
+  if (p && IN.d){ const t = IN.d.agenda.find(x=>x.id===+p.dataset.inplay); if (t) acao("crono_iniciar", {id:t.id, nome:t.nome, projeto_id:t.projeto_id}); return; }
+  const m = ev.target.closest("[data-inmarcos]"); if (m) return modalMarcos(+m.dataset.inmarcos);
+});
+$("#inFechar").onclick = ()=> modalFecharDia();
+$("#inTrocar").onclick = ()=>{
+  const atual = IN.d && IN.d.capa ? IN.d.capa : {tipo:"grelha", v:0};
+  let escolha = atual.tipo, imagem = null;
+  abrirModal(`${cabModal("CAPA E FOTO")}<div class="mc">
+    <p class="sub" style="margin:0">A capa fica só neste computador. A foto vem do seu cadastro de funcionário no Odoo.</p>
+    <div class="in-capas" id="capOps">${CAPAS.map(([k,n])=>`<button type="button" data-cap="${k}" class="${k===escolha?"on":""}"><span>${capaSvg(k,500,90)}</span><span>${n}</span></button>`).join("")}
+      ${atual.tipo==="imagem"?`<button type="button" data-cap="imagem" class="on"><span><img src="/api/capa?v=${atual.v}" alt=""></span><span>Sua imagem</span></button>`:""}</div>
+    <div style="border:1.5px dashed var(--line);border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)">
+      <span style="flex:1">Ou use uma imagem sua (JPG ou PNG, de preferência larga). Ela é reduzida antes de salvar.</span>
+      <label class="btn" style="cursor:pointer">Escolher arquivo…<input type="file" id="capArq" accept="image/jpeg,image/png,image/webp" style="display:none"></label></div>
+    <div style="display:flex;align-items:center;gap:12px;background:var(--soft);border-radius:12px;padding:10px 12px;font-size:12.5px">
+      <span class="in-foto" style="position:static;width:46px;height:46px;border-width:2px;font-size:18px">${$("#inFoto").innerHTML}</span>
+      <span style="flex:1">Para trocar a foto, altere-a no Odoo em Funcionários. Sem foto, aparece a inicial do seu nome.</span></div>
+  </div><footer><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="capOk">Usar esta capa</button></footer>`);
+  $("#capOps").addEventListener("click", e=>{ const b = e.target.closest("[data-cap]"); if (!b) return; escolha = b.dataset.cap; if (escolha!=="imagem") imagem = null;
+    $("#capOps").querySelectorAll("[data-cap]").forEach(x=>x.classList.toggle("on", x===b)); });
+  $("#capArq").onchange = e=>{ const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader(); r.onload = ()=>{ const im = new Image(); im.onload = ()=>{
+      const W = Math.min(2400, im.width), H = Math.round(im.height * W / im.width), c = document.createElement("canvas"); c.width = W; c.height = H;
+      c.getContext("2d").drawImage(im, 0, 0, W, H); imagem = c.toDataURL("image/jpeg", .85); escolha = "imagem";
+      $("#capOps").querySelectorAll("[data-cap]").forEach(x=>x.classList.remove("on"));
+      const old = $("#capOps").querySelector('[data-cap="imagem"]'); if (old) old.remove();
+      $("#capOps").insertAdjacentHTML("beforeend", `<button type="button" data-cap="imagem" class="on"><span><img src="${imagem}" alt=""></span><span>Sua imagem</span></button>`); };
+      im.onerror = ()=> toast("Não consegui abrir essa imagem.", {erro:true}); im.src = r.result; };
+    r.readAsDataURL(f); };
+  $("#capOk").onclick = async ()=>{
+    if (escolha==="imagem" && !imagem && atual.tipo==="imagem"){ fecharModal(); return; }
+    try { const r = await api("/api/capa", escolha==="imagem" ? {tipo:"imagem", imagem} : {tipo:escolha});
+      fecharModal(); if (IN.d) IN.d.capa = r.capa; desenharCapa(r.capa); toast("Capa trocada"); }
+    catch(e){ toast(e.message, {erro:true}); } };
+};
 /* ---------------- várias janelas (dois monitores) */
 const CANAL = (()=>{ try { return new BroadcastChannel("project-mudancas"); } catch(e){ return null; } })();
 const EU_JANELA = Math.random().toString(36).slice(2);
@@ -2933,7 +3195,7 @@ $("#novaJanelaBtn").onclick = abrirNovaJanela;
 document.addEventListener("keydown", e=>{ if ((e.ctrlKey||e.metaKey) && e.shiftKey && (e.key==="N"||e.key==="n")){ e.preventDefault(); abrirNovaJanela(); } });
 
 carregar().then(()=>{ S.ini = segunda(deIso(S.dados.hoje)); setTimeout(lembrarFecharDia, 2500);
-  { const h = decodeURIComponent(location.hash.slice(1)).split("/"); if (h[0] && VISTAS[h[0]] && h[0]!=="semana") mudarVista(h[0], h[1]); }
+  { const h = decodeURIComponent(location.hash.slice(1)).split("/"); if (h[0] && VISTAS[h[0]] && h[0]!=="inicio") mudarVista(h[0], h[1]); else carregarInicio(); }
   api("/api/planejar?ini="+iso(S.ini)).then(l=>{ const b = $("#nSobras"); b.textContent = l.length; b.classList.toggle("oculto", !l.length); }).catch(()=>{});
 });
 setInterval(()=>{ if (!$("#fundo") && !document.hidden && !arrastando) carregar(); }, 120000);

@@ -215,3 +215,11 @@ PROBLEMAS COMUNS
 - Erro ao lançar horas: seu usuário precisa ter um funcionário vinculado
   no Odoo (é o que permite planilha de horas).
 - Porta ocupada: troque "porta" em [mesa] no config.ini.
+
+
+TELA INICIAL (INÍCIO)
+O PROJECT abre na tela Início, com o resumo do seu mês: horas lançadas e o ritmo,
+tarefas, agenda de hoje, próximos marcos, pendências, precisão de previsão, próximo
+dia livre, horas por projeto e um calendário do mês. A foto vem do seu cadastro de
+funcionário no Odoo. A capa se troca em "Trocar capa" e fica guardada só neste
+computador.

@@ -19,6 +19,7 @@ Nada é apagado: desfazer uma criação ARQUIVA a tarefa.
 import configparser
 import datetime as dt
 import hashlib
+import base64
 import json
 import os
 import re
@@ -35,7 +36,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSAO = "1.5.1"
+VERSAO = "1.6.0"
 URL_VERSOES = "https://raw.githubusercontent.com/joaopdecastro/project-qualitas-versoes/main/versao.json"
 # primeira execução a partir do repositório: cria o config.ini a partir do modelo
 if not os.path.exists(os.path.join(BASE, "config.ini")) and os.path.exists(os.path.join(BASE, "config.exemplo.ini")):
@@ -47,6 +48,7 @@ ARQ_CRONO = os.path.join(BASE, "mesa-cronometro.json")
 ARQ_PACOTES = os.path.join(BASE, "mesa-pacotes.json")
 ARQ_ANOTACOES = os.path.join(BASE, "mesa-anotacoes.json")
 ARQ_AJUSTES = os.path.join(BASE, "mesa-ajustes.json")
+ARQ_CAPA = os.path.join(BASE, "mesa-capa.img")
 
 FEITO, CANCELADO, ANDAMENTO, PENDENTE = "1_done", "1_canceled", "01_in_progress", "02_changes_requested"
 
@@ -2059,6 +2061,228 @@ class Mesa:
                 "n_com_horas": len(com_horas),
                 "historico": self.historico()}
 
+    # ---------- tela inicial: o mês do funcionário
+    def _eu_funcionario(self):
+        uid = self.odoo.meu_uid()
+        try:
+            f = self.odoo.chamar("hr.employee.public", "fields_get", attributes=["type"])
+            cs = [c for c in ("name", "job_title", "job_id", "image_128", "avatar_128") if c in f]
+            e = self.odoo.ler("hr.employee.public", [["user_id", "=", uid]], cs, limit=1)
+            return e[0] if e else {}
+        except Exception:  # noqa: BLE001
+            return {}
+
+    def foto(self):
+        """Foto do funcionário no Odoo (bytes) ou None. Guarda por 1 hora."""
+        agora = utcnow()
+        if getattr(self, "_foto", None) and (agora - self._foto[0]).total_seconds() < 3600:
+            return self._foto[1]
+        e = self._eu_funcionario()
+        img = e.get("image_128") or e.get("avatar_128")
+        dados = None
+        if img:
+            try:
+                dados = base64.b64decode(img)
+            except Exception:  # noqa: BLE001
+                dados = None
+        if not dados:
+            try:
+                u = self.odoo.ler("res.users", [["id", "=", self.odoo.meu_uid()]], ["image_128"], limit=1)
+                if u and u[0].get("image_128"):
+                    dados = base64.b64decode(u[0]["image_128"])
+            except Exception:  # noqa: BLE001
+                pass
+        if dados and dados.lstrip().startswith(b"<svg"):
+            dados = None  # avatar automático do Odoo (só a inicial): a tela desenha a nossa
+        self._foto = (agora, dados)
+        return dados
+
+    def inicio(self):
+        self.preparar()
+        uid = self.odoo.meu_uid()
+        hoje = self.hoje()
+        m0 = hoje.replace(day=1)
+        m1 = (m0 + dt.timedelta(days=32)).replace(day=1)
+        fer, parc = self.fer(), self.parciais()
+        try:
+            minhas = self.jornadas([uid]).get(uid, {})
+        except Exception:  # noqa: BLE001
+            minhas = {}
+        folgas = minhas.get("folgas", {})
+        nomes_fer = {k: v.get("nome") for k, v in self.folgas_coletivas().get("dias", {}).items()}
+
+        def cap(d):
+            if d.weekday() >= 5 or d in fer or d.isoformat() in folgas:
+                return 0.0
+            return float(parc.get(d.isoformat(), self.cfg.cap(d)))
+
+        dias_mes = [m0 + dt.timedelta(days=i) for i in range((m1 - m0).days)]
+        capacidade = sum(cap(d) for d in dias_mes)
+        esperado = sum(cap(d) for d in dias_mes if d < hoje)
+        uteis_rest = sum(1 for d in dias_mes if d >= hoje and cap(d) > 0)
+        # horas lançadas no mês
+        try:
+            linhas = self.odoo.ler("account.analytic.line", [["user_id", "=", uid], ["date", ">=", m0.isoformat()],
+                                                             ["date", "<", m1.isoformat()]], ["project_id", "unit_amount", "date"])
+        except OdooErro:
+            linhas = []
+        por_dia, por_proj = {}, {}
+        for l_ in linhas:
+            h = float(l_.get("unit_amount") or 0)
+            k = str(l_.get("date"))[:10]
+            por_dia[k] = round(por_dia.get(k, 0) + h, 2)
+            pid, nome = m2o(l_.get("project_id"))
+            p = por_proj.setdefault(pid, {"projeto_id": pid, "projeto": nome, "horas": 0.0})
+            p["horas"] = round(p["horas"] + h, 2)
+        lancadas = round(sum(por_dia.values()), 2)
+        lanc_ate = round(sum(v for k, v in por_dia.items() if k < hoje.isoformat()), 2)
+        # tarefas do mês
+        tarefas = self.ler_intervalo(m0, m1)
+
+        def no_mes(t):
+            return t["dia_fim"] and m0.isoformat() <= t["dia_fim"] < m1.isoformat()
+        tm = [t for t in tarefas if no_mes(t) and t["estado"] != CANCELADO]
+        feitas = [t for t in tm if t["estado"] == FEITO]
+        abertas = [t for t in tm if t["estado"] not in (FEITO, CANCELADO)]
+        atrasadas = [t for t in abertas if t["dia_fim"] < hoje.isoformat()]
+        soma = lambda L: round(sum(t["horas"] or 0 for t in L), 2)
+
+        def precisao(L):
+            com = [t for t in L if t["estado"] == FEITO and t["gastas"]]
+            ok = [t for t in com if t["horas"] and abs(t["gastas"] / t["horas"] - 1) <= 0.10]
+            return {"valor": round(len(ok) / len(com), 2) if com else None, "certeiras": len(ok), "total": len(com)}
+        prec = precisao(tm)
+        try:
+            a0 = (m0 - dt.timedelta(days=1)).replace(day=1)
+            prec_ant = precisao([t for t in self.ler_intervalo(a0, m0) if t["dia_fim"] and a0.isoformat() <= t["dia_fim"] < m0.isoformat()])
+        except OdooErro:
+            prec_ant = {"valor": None}
+        # agenda de hoje, pendências e próximo dia livre
+        seg = hoje - dt.timedelta(days=hoje.weekday())
+        sem = self.ler_semana(seg)
+        agenda = sorted([t for t in sem["semana"] if t["dia"] == hoje.isoformat() and t["estado"] != CANCELADO],
+                        key=lambda t: (t["ini"] or "99", t["nome"]))
+        lanc_hoje = self._lancado_hoje(hoje)
+        sobras = []
+        try:
+            sobras = [t for t in self.sobras(seg) if t["motivo"] == "sem_horas"]
+        except OdooErro:
+            pass
+        futuras = self.ler_intervalo(hoje, hoje + dt.timedelta(days=84))
+        ocup = {}
+        for t in futuras:
+            if t["dia"] and t["estado"] not in (CANCELADO,):
+                ocup[t["dia"]] = ocup.get(t["dia"], 0) + (t["horas"] or 0)
+        livre = None
+        for i in range(84):
+            d = hoje + dt.timedelta(days=i)
+            sobra = cap(d) - ocup.get(d.isoformat(), 0)
+            if cap(d) > 0 and sobra >= 0.5:
+                livre = {"dia": d.isoformat(), "livre": round(sobra, 2)}
+                break
+        ocup_sem = [{"dia": (seg + dt.timedelta(days=i)).isoformat(),
+                     "cap": cap(seg + dt.timedelta(days=i)),
+                     "horas": round(sum(t["horas"] or 0 for t in sem["semana"] if t["dia"] == (seg + dt.timedelta(days=i)).isoformat()
+                                        and t["estado"] != CANCELADO), 2)} for i in range(5)]
+        folgas_mes = []
+        for d in dias_mes:
+            k = d.isoformat()
+            if d.weekday() < 5 and d in fer:
+                folgas_mes.append({"dia": k, "nome": nomes_fer.get(k) or "Feriado", "tipo": "feriado"})
+            elif k in folgas and d.weekday() < 5:
+                folgas_mes.append({"dia": k, "nome": folgas[k], "tipo": "folga"})
+            elif k in parc:
+                folgas_mes.append({"dia": k, "nome": nomes_fer.get(k) or "Meio expediente", "tipo": "meio"})
+        # próximos marcos dos projetos em que tenho tarefa
+        marcos = []
+        try:
+            import painel
+            cs_, ci = self._campos_marco()
+            eu_t = self.odoo.ler("project.task", [["user_ids", "in", [uid]], ["project_id", "!=", False],
+                                                  ["state", "not in", [FEITO, CANCELADO]]], ["project_id"])
+            pids = sorted({m2o(t["project_id"])[0] for t in eu_t if t.get("project_id")})
+            if pids:
+                fs = [f for f in ("name", "deadline", "is_reached", "project_id", ci) if f and f in cs_]
+                lim = (hoje + dt.timedelta(days=14)).isoformat()
+                ms = []
+                for m in self.odoo.ler("project.milestone", [["project_id", "in", pids], ["is_reached", "=", False]], fs):
+                    data = (m.get(ci) if ci else None) or m.get("deadline")
+                    if not data or str(data)[:10] > lim:
+                        continue
+                    ms.append(m)
+                if ms:
+                    ligadas = self.odoo.ler("project.task", [["milestone_id", "in", [m["id"] for m in ms]],
+                                                             ["user_ids", "in", [uid]]], ["milestone_id", "state"]) if self.campos.get("marco") else []
+                    for m in ms:
+                        mine = [t for t in ligadas if m2o(t.get("milestone_id"))[0] == m["id"] and t.get("state") != CANCELADO]
+                        pid, pnome = m2o(m.get("project_id"))
+                        interno = (m.get(ci) or None) if ci else None
+                        marcos.append({"id": m["id"], "nome": m.get("name") or "", "sigla": painel.sigla_marco(m.get("name")),
+                                       "projeto_id": pid, "projeto": pnome,
+                                       "codigo": (re.match(r"^\s*(\d{3,5})", pnome or "") or [None, ""])[1],
+                                       "data": m.get("deadline") or None, "interno": interno,
+                                       "alvo": str(interno or m.get("deadline"))[:10],
+                                       "feitas": sum(1 for t in mine if t.get("state") == FEITO), "total": len(mine)})
+            marcos.sort(key=lambda m: m["alvo"])
+        except Exception:  # noqa: BLE001
+            marcos = []
+        e = self._eu_funcionario()
+        cargo = e.get("job_title") or (m2o(e.get("job_id"))[1] if e.get("job_id") else "") or ""
+        return {
+            "hoje": hoje.isoformat(), "nome": (e.get("name") or self.nome_usuario or ""), "cargo": cargo,
+            "tem_foto": bool(self.foto()), "capa": self.capa_info(),
+            "mes": {"ini": m0.isoformat(), "fim": m1.isoformat(), "capacidade": round(capacidade, 2),
+                    "esperado": round(esperado, 2), "lancadas": lancadas, "lancadas_ate_ontem": lanc_ate,
+                    "uteis_restantes": uteis_rest,
+                    "dias": [{"dia": d.isoformat(), "cap": cap(d), "horas": por_dia.get(d.isoformat(), 0)} for d in dias_mes],
+                    "por_projeto": sorted(por_proj.values(), key=lambda x: -x["horas"])},
+            "tarefas": {"feitas": len(feitas), "h_feitas": soma(feitas), "abertas": len(abertas), "h_abertas": soma(abertas),
+                        "atrasadas": len(atrasadas), "h_atrasadas": soma(atrasadas)},
+            "precisao": prec, "precisao_anterior": prec_ant,
+            "agenda": [{**t, "lancado": lanc_hoje.get(t["id"], 0)} for t in agenda],
+            "lancado_hoje": round(sum(lanc_hoje.values()), 2), "crono": self.crono(),
+            "marcos": marcos[:6],
+            "pendencias": {"atrasadas": sem["atrasadas"][:8], "pendencias": sem["pendencias"][:8],
+                           "sem_horas": sobras[:5], "backlog": sem["sem_data"][:5],
+                           "n": {"atrasadas": len(sem["atrasadas"]), "pendencias": len(sem["pendencias"]),
+                                 "sem_horas": len(sobras), "backlog": len(sem["sem_data"])}},
+            "livre": livre, "semana": ocup_sem, "folgas_mes": folgas_mes,
+        }
+
+    # capa da tela inicial: guardada só neste computador
+    def capa_info(self):
+        try:
+            with open(ARQ_AJUSTES, encoding="utf-8") as f:
+                tipo = json.load(f).get("capa") or "grelha"
+        except (OSError, ValueError):
+            tipo = "grelha"
+        if tipo == "imagem" and not os.path.isfile(ARQ_CAPA):
+            tipo = "grelha"
+        return {"tipo": tipo, "v": int(os.path.getmtime(ARQ_CAPA)) if tipo == "imagem" else 0}
+
+    def salvar_capa(self, d):
+        tipo = str(d.get("tipo") or "")
+        if tipo not in ("grelha", "trelica", "curvas", "planta", "imagem"):
+            raise OdooErro("Capa desconhecida.")
+        if tipo == "imagem":
+            m = re.match(r"^data:image/(jpeg|png|webp);base64,(.+)$", str(d.get("imagem") or ""), re.S)
+            if not m:
+                raise OdooErro("Escolha uma imagem JPG ou PNG.")
+            dados = base64.b64decode(m.group(2))
+            if len(dados) > 4_000_000:
+                raise OdooErro("Imagem grande demais (máximo 4 MB depois de reduzida).")
+            with open(ARQ_CAPA, "wb") as f:
+                f.write(dados)
+        try:
+            with open(ARQ_AJUSTES, encoding="utf-8") as f:
+                aj = json.load(f)
+        except (OSError, ValueError):
+            aj = {}
+        aj["capa"] = tipo
+        with open(ARQ_AJUSTES, "w", encoding="utf-8") as f:
+            json.dump(aj, f, ensure_ascii=False, indent=1)
+        return {"ok": True, "msg": "Capa trocada", "capa": self.capa_info()}
+
     def duplicar(self, tid, dia=None):
         with self.trava:
             c = self.preparar()
@@ -2381,6 +2605,8 @@ class OdooFalso:
                     "x_studio_prazo_interno": {"string": "Prazo interno", "type": "date"}}
         if metodo == "fields_get" and modelo == "resource.calendar.leaves":  # como no Odoo da Qualitas: sem time_type
             return {k: {"type": "char"} for k in ("name", "date_from", "date_to", "resource_id", "calendar_id", "company_id")}
+        if metodo == "fields_get" and modelo == "hr.employee.public":
+            return {k: {"type": "char"} for k in ("name", "user_id", "job_title", "resource_calendar_id", "image_128")}
         if metodo == "fields_get" and modelo == "project.project":
             return {"name": {"string": "Nome", "type": "char"}, "stage_id": {"string": "Estágio", "type": "many2one"},
                     "user_id": {"string": "Gerente do Projeto", "type": "many2one"}, "partner_id": {"string": "Cliente", "type": "many2one"},
@@ -2483,7 +2709,7 @@ class OdooFalso:
         def utc(d, h):
             return (dt.datetime.combine(d, dt.time()) + dt.timedelta(hours=h + 3)).strftime("%Y-%m-%d %H:%M:%S")
         seg = self.hoje - dt.timedelta(days=self.hoje.weekday())
-        self.funcionarios = [{"id": 1, "name": "Você (demonstração)", "user_id": [2, "Você"], "resource_calendar_id": [1, "40h"]},
+        self.funcionarios = [{"id": 1, "name": "Você (demonstração)", "user_id": [2, "Você"], "resource_calendar_id": [1, "40h"], "job_title": "Projetista estrutural"},
                              {"id": 2, "name": "Carla Souza", "user_id": [7, "Carla Souza"], "resource_calendar_id": [1, "40h"]},
                              {"id": 3, "name": "Pedro Alves", "user_id": [8, "Pedro Alves"], "resource_calendar_id": [1, "40h"]},
                              {"id": 4, "name": "Marina Costa", "user_id": [9, "Marina Costa"], "resource_calendar_id": [2, "30h"]}]
@@ -2936,6 +3162,21 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                     return self.enviar(200, mesa.scrum(ini, pes, q.get("todos") == "1"))
                 if u.path == "/api/fechar_dia":
                     return self.enviar(200, mesa.fechar_dia_dados(q.get("dia") or None))
+                if u.path == "/api/inicio":
+                    return self.enviar(200, mesa.inicio())
+                if u.path == "/api/foto":
+                    img = mesa.foto()
+                    if not img:
+                        return self.enviar(404, {"erro": "sem foto"})
+                    tipo = "image/png" if img[:4] == b"\x89PNG" else "image/jpeg"
+                    return self.enviar(200, img, tipo)
+                if u.path == "/api/capa":
+                    try:
+                        with open(ARQ_CAPA, "rb") as f:
+                            img = f.read()
+                    except OSError:
+                        return self.enviar(404, {"erro": "sem capa"})
+                    return self.enviar(200, img, "image/png" if img[:4] == b"\x89PNG" else "image/jpeg")
                 if u.path == "/api/marcos":
                     return self.enviar(200, mesa.marcos_projeto(q.get("projeto")))
                 if u.path == "/api/marco_sugerido":
@@ -3047,6 +3288,8 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                     r = mesa.aplicar_scrum(d.get("ops") or [], bool(d.get("avisar")))
                 elif a == "excluir":
                     r = mesa.excluir(d["id"])
+                elif a == "capa":
+                    r = mesa.salvar_capa(d)
                 elif a == "fechar_dia":
                     r = mesa.fechar_dia(d.get("itens") or [], d.get("dia") or None)
                 elif a == "marcos_salvar":
@@ -3156,7 +3399,8 @@ def preparar_servidor(demo=False, porta=None):
     porta = porta or cfg.porta
     token = secrets.token_urlsafe(24)
     if demo:
-        global ARQ_CRONO, ARQ_HIST, ARQ_PACOTES, ARQ_ANOTACOES, ARQ_AJUSTES
+        global ARQ_CRONO, ARQ_HIST, ARQ_PACOTES, ARQ_ANOTACOES, ARQ_AJUSTES, ARQ_CAPA
+        ARQ_CAPA = os.path.join(BASE, "demo-capa.img")
         # a demonstração nunca mexe nos seus arquivos de verdade
         ARQ_PACOTES = os.path.join(BASE, "demo-pacotes.json")
         ARQ_ANOTACOES = os.path.join(BASE, "demo-anotacoes.json")
