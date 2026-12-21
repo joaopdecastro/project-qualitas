@@ -698,7 +698,7 @@ html.noite .grade .dia.hoje .zona{background:#3A2A26}
 .mk-pacmenu button:hover{background:var(--soft)}
 .mk-l.mk-novo{background:var(--amber-l);outline:1.5px solid var(--amber-b)}
 .mk-dt.falta{border-color:var(--coral-b)!important;box-shadow:0 0 0 2px var(--coral-l)}
-#dicaFlut{position:fixed;z-index:200;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;line-height:1.45;padding:6px 10px;border-radius:8px;white-space:pre-line;max-width:340px;box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;transition:opacity .12s}
+#dicaFlut{position:fixed;z-index:200;pointer-events:none;font-family:Inter,system-ui,sans-serif;font-weight:500;background:var(--navy);color:#fff;font-size:12px;line-height:1.45;padding:6px 10px;border-radius:8px;white-space:pre-line;max-width:340px;box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;transition:opacity .12s}
 .dv-ctl{display:flex;flex-wrap:wrap;gap:18px;align-items:center;font-size:13px}
 .dv-ctl>span{display:flex;align-items:center;gap:8px}
 .dv-ctl label{display:flex;align-items:center;gap:6px}
@@ -3459,7 +3459,7 @@ async function modalDividir(id){
   };
 }
 /* ---------------- dica ao passar o mouse (ex.: nome do projeto na etiqueta do número) */
-const dicaFlut = (()=>{ const d = document.createElement("div"); d.id = "dicaFlut"; d.setAttribute("role","tooltip"); document.body.appendChild(d); return d; })();
+const dicaFlut = (()=>{ const d = document.createElement("div"); d.id = "dicaFlut"; d.setAttribute("role","tooltip"); document.documentElement.appendChild(d); return d; })();   /* fora do body: o zoom do PROJECT não desloca o balão */
 document.addEventListener("mousemove", e=>{
   const el = e.target.closest && e.target.closest("[data-tip]");
   const txt = el && el.getAttribute("data-tip");

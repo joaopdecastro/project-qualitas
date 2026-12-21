@@ -1,2 +1,2 @@
-Versão 1.9.1
-- Planejar: os botões dos cartões (Hoje, Próximo livre, Editar e Dividir) cabem numa linha só; Dividir virou o ícone da tesoura.
+Versão 1.9.2
+- O nome do projeto (ao passar o mouse na etiqueta) agora aparece colado ao mouse em qualquer zoom do PROJECT.
