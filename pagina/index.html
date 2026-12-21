@@ -722,6 +722,8 @@ html.noite .grade .dia.hoje .zona{background:#3A2A26}
 .sobra .lin:last-child{flex-wrap:nowrap}
 .sobra .lin:last-child .sm{padding:0 9px;white-space:nowrap;flex:0 0 auto}
 .sm.sm-ic{width:34px;padding:0!important;display:inline-flex;align-items:center;justify-content:center}
+#vPlanejar .peq{cursor:pointer}
+#vPlanejar .peq:hover{box-shadow:0 0 0 1.5px var(--line3)}
 </style>
 <script>
 (function(){ var z=1, e=null, c=false;
@@ -3388,6 +3390,11 @@ $("#inTrocar").onclick = ()=>{
     catch(e){ toast(e.message, {erro:true}); } };
 };
 
+/* Planejar: clicar numa atividade das semanas abre a tarefa para editar */
+document.addEventListener("click", ev=>{
+  const it = ev.target.closest("#vPlanejar .peq"); if (!it || ev.target.closest("button")) return;
+  editarTarefaId(+it.dataset.id);
+});
 /* ---------------- dividir tarefa (a original vira a parte 1) */
 async function modalDividir(id){
   const E = {id, partes:2, modoH:"iguais", modoD:"seguintes", pular:true, cheios:true, horas:null, dias:null, nomes:null, plano:null};

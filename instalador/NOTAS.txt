@@ -1,2 +1,2 @@
-Versão 1.9.2
-- O nome do projeto (ao passar o mouse na etiqueta) agora aparece colado ao mouse em qualquer zoom do PROJECT.
+Versão 1.9.3
+- Planejar: clicar numa atividade das semanas abre a tarefa para editar (a tesoura continua abrindo o Dividir; arrastar continua movendo).
