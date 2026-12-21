@@ -1,2 +1,2 @@
-Versão 1.9.3
-- Planejar: clicar numa atividade das semanas abre a tarefa para editar (a tesoura continua abrindo o Dividir; arrastar continua movendo).
+Versão 1.9.4
+- Janelas (Editar, Nova atividade, Marcos e outras): selecionar texto arrastando o mouse para fora da janela não a fecha mais. Clicar no fundo e Esc continuam fechando.

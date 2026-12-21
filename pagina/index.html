@@ -1676,7 +1676,10 @@ document.addEventListener("dragend", ()=>{ arrastando = null; document.querySele
 function abrirModal(html, aoAbrir){
   const m = $("#modais");
   m.innerHTML = `<div class="fundo" id="fundo"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;
-  $("#fundo").addEventListener("click", e=>{ if (e.target.id==="fundo" || e.target.closest("[data-fechar]")) fecharModal(); });
+  /* fecha pelo fundo só se o clique começou no fundo: selecionar texto e soltar o mouse fora da janela não fecha */
+  let desceuNoFundo = false;
+  $("#fundo").addEventListener("mousedown", e=>{ desceuNoFundo = e.target.id==="fundo"; });
+  $("#fundo").addEventListener("click", e=>{ if ((e.target.id==="fundo" && desceuNoFundo) || e.target.closest("[data-fechar]")) fecharModal(); desceuNoFundo = false; });
   document.addEventListener("keydown", escFecha);
   aoAbrir && aoAbrir();
   const f = m.querySelector("input,textarea,button:not([data-fechar])"); f && f.focus();
