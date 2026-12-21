@@ -1,5 +1,2 @@
-Versão 1.9.0
-- Dividir tarefa: divide uma tarefa já criada em 2 ou mais partes. A original vira a parte 1 (mantém horas lançadas e histórico); as outras são criadas com o mesmo projeto, estágio, responsáveis e marco.
-- Horas iguais ou escolhidas por parte; datas nos dias seguintes livres (pulando fins de semana, feriados e dias cheios) ou escolhidas.
-- Onde: tesoura no cartão do Minha semana, "✂ Dividir" e tesoura nos itens do Planejar, "Dividir…" na janela Editar e no menu ⋯ / clique direito do Calendário.
-- O Desfazer volta tudo.
+Versão 1.9.1
+- Planejar: os botões dos cartões (Hoje, Próximo livre, Editar e Dividir) cabem numa linha só; Dividir virou o ícone da tesoura.

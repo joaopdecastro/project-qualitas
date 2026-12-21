@@ -719,6 +719,9 @@ html.noite .grade .dia.hoje .zona{background:#3A2A26}
 .peq{position:relative}
 .peq .peq-div{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:1px solid var(--line);background:var(--surface);border-radius:7px;width:24px;height:24px;font-size:12px;cursor:pointer;opacity:0;transition:opacity .12s;color:var(--ink)}
 .peq:hover .peq-div,.peq .peq-div:focus{opacity:1}
+.sobra .lin:last-child{flex-wrap:nowrap}
+.sobra .lin:last-child .sm{padding:0 9px;white-space:nowrap;flex:0 0 auto}
+.sm.sm-ic{width:34px;padding:0!important;display:inline-flex;align-items:center;justify-content:center}
 </style>
 <script>
 (function(){ var z=1, e=null, c=false;
@@ -2856,7 +2859,7 @@ function cartaoPl(t, linha){
   const mp = marcoPerto(t);
   return `<div class="sobra${mp?" marco-perto"+(mp.dd<0?" atr":""):""}" draggable="true" data-id="${t.id}"><div class="lin"><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span>${marcoChip(t)}<span class="st" style="color:var(--muted)">${linha}</span></div><b style="font-size:13px">${esc(limpaNome(t.nome))}</b>
     ${mp?`<span class="mk-alerta">⚠ ${esc(mp.m.nome)} ${mp.dd<0?`atrasado ${-mp.dd} dia(s)`:mp.dd===0?"vence hoje":`vence em ${mp.dd} dia(s)`}</span>`:""}
-    <div class="lin"><button type="button" class="sm" data-plhoje="${t.id}">Hoje</button><button type="button" class="sm" data-pllivre="${t.id}">Próximo livre</button><button type="button" class="sm" data-editar="${t.id}">Editar</button><button type="button" class="sm" data-dividir="${t.id}" title="Dividir em partes">✂ Dividir</button></div></div>`;
+    <div class="lin"><button type="button" class="sm" data-plhoje="${t.id}">Hoje</button><button type="button" class="sm" data-pllivre="${t.id}">Próximo livre</button><button type="button" class="sm" data-editar="${t.id}">Editar</button><button type="button" class="sm sm-ic" data-dividir="${t.id}" data-tip="Dividir em partes" aria-label="Dividir em partes"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg></button></div></div>`;
 }
 function desenharPlAtrPend(){
   const d = S.dados;
