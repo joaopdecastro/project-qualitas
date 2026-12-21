@@ -25,6 +25,15 @@ configuração e anotações).
 Se algo der errado ao abrir, os detalhes ficam em project-erros.log, na
 pasta do PROJECT.
 
+MINHA SEMANA E PLANEJAR
+Minha semana é para fazer: o dia de hoje em destaque, cronômetro, concluir,
+"Fechar o dia" (lança as horas e conclui de uma vez), atrasadas e pendências
+num painel que recolhe, e "Puxar do backlog" numa gaveta. Planejar é para
+organizar: a aba ① Fechar a semana traz o resumo da semana anterior, o que
+ficou para trás, a limpeza de tarefas antigas e o mapa Minhas semanas; a
+aba ② Planejar traz o backlog, os marcos chegando e as duas semanas.
+Jornada e Pacotes ficam em Configurações.
+
 MARCOS DOS PROJETOS
 Cada projeto tem seus marcos (Pré-forma, Revisão R01, R02…, Executivo), com
 a data do cliente e, se quiser, um prazo interno. Ficam nos Marcos do Odoo

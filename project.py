@@ -35,7 +35,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSAO = "1.4.2"
+VERSAO = "1.5.0"
 URL_VERSOES = "https://raw.githubusercontent.com/joaopdecastro/project-qualitas-versoes/main/versao.json"
 # primeira execução a partir do repositório: cria o config.ini a partir do modelo
 if not os.path.exists(os.path.join(BASE, "config.ini")) and os.path.exists(os.path.join(BASE, "config.exemplo.ini")):
@@ -72,6 +72,12 @@ def codigo_estagio(nome):
 
 def lista(v):
     return [x.strip() for x in str(v or "").split(",") if x.strip()]
+
+
+def fmt_h(h):
+    """7.5 -> '7h30'"""
+    m = int(round(float(h or 0) * 60))
+    return f"{m // 60}h{m % 60:02d}" if m % 60 else f"{m // 60}h"
 
 
 def m2o(v):
@@ -853,6 +859,7 @@ class Mesa:
         c["horas"] = "allocated_hours" if "allocated_hours" in f else ("planned_hours" if "planned_hours" in f else None)
         c["gastas"] = "effective_hours" if "effective_hours" in f else None
         c["tags"] = "tag_ids" if "tag_ids" in f else None
+        c["marco"] = "milestone_id" if "milestone_id" in f else None
         alvo = norm(self.cfg.rot_status)
         st = self.cfg.rot_status if self.cfg.rot_status in f else None
         if not st:
@@ -886,7 +893,7 @@ class Mesa:
     def campos_tarefa(self):
         c = self.campos
         cs = ["id", "name", "project_id", "stage_id", "state", "user_ids", c["fim"]]
-        for k in ("ini", "horas", "gastas", "status"):
+        for k in ("ini", "horas", "gastas", "status", "marco"):
             if c.get(k):
                 cs.append(c[k])
         return cs
@@ -927,6 +934,7 @@ class Mesa:
             "id": t["id"], "nome": t.get("name") or "", "projeto_id": pid, "projeto": pnome, "codigo": codigo,
             "estagio": snome, "estagio_id": sid, "estado": t.get("state"),
             "pessoas_ids": list(t.get("user_ids") or []),
+            "marco_id": (m2o(t.get(c["marco"]))[0] if c.get("marco") and t.get(c["marco"]) else None),
             "status": st_rot,
             "dia": dia,
             "dia_fim": fim.date().isoformat() if fim else None,
@@ -979,9 +987,100 @@ class Mesa:
         atrasadas = [t for t in abertas if t["dia_fim"] and limite <= t["dia_fim"] < corte
                      and t["estado"] != PENDENTE]
         antigas = [t for t in abertas if t["dia_fim"] and t["dia_fim"] < corte and t["estado"] != PENDENTE]
-        return {"semana": semana, "sem_data": sem_data, "pendencias": pend,
-                "atrasadas": sorted(atrasadas, key=lambda t: t["dia_fim"], reverse=True)[:40],
-                "n_antigas": len(antigas)}
+        atrasadas = sorted(atrasadas, key=lambda t: t["dia_fim"], reverse=True)[:40]
+        return {"semana": semana, "sem_data": sem_data, "pendencias": pend, "atrasadas": atrasadas,
+                "n_antigas": len(antigas), "marcos": self._info_marcos(semana + sem_data + atrasadas + pend)}
+
+    def _info_marcos(self, tarefas):
+        """Marcos ligados às tarefas: {id: {nome, sigla, data, interno, entregue, projeto_id}} (para as etiquetas)."""
+        ids = sorted({t["marco_id"] for t in tarefas if t.get("marco_id")})
+        if not ids:
+            return {}
+        try:
+            import painel
+            campos, ci = self._campos_marco()
+            fs = [f for f in ("name", "deadline", "is_reached", "project_id", ci) if f and f in campos]
+            r = {}
+            for m in self.odoo.ler("project.milestone", [["id", "in", ids]], fs):
+                r[str(m["id"])] = {"nome": m.get("name") or "", "sigla": painel.sigla_marco(m.get("name")),
+                                   "data": m.get("deadline") or None, "interno": (m.get(ci) or None) if ci else None,
+                                   "entregue": bool(m.get("is_reached")), "projeto_id": m2o(m.get("project_id"))[0]}
+            return r
+        except Exception:  # noqa: BLE001
+            return {}
+
+    # ---------- fechar o dia: lançar as horas de hoje e concluir de uma vez
+    def _lancado_hoje(self, dia=None):
+        hoje = (dia or self.hoje()).isoformat()
+        uid = self.odoo.meu_uid()
+        r = {}
+        try:
+            for l in self.odoo.ler("account.analytic.line", [["user_id", "=", uid], ["date", "=", hoje]], ["task_id", "unit_amount"]):
+                tid = m2o(l.get("task_id"))[0] if l.get("task_id") else None
+                if tid:
+                    r[tid] = round(r.get(tid, 0) + float(l.get("unit_amount") or 0), 2)
+        except OdooErro:
+            pass
+        return r
+
+    def fechar_dia_dados(self, dia=None):
+        self.preparar()
+        hoje = dt.date.fromisoformat(dia) if dia else self.hoje()
+        tarefas = [t for t in self.ler_intervalo(hoje, hoje + dt.timedelta(days=1)) if t["dia"] == hoje.isoformat()]
+        lanc = self._lancado_hoje(hoje)
+        cr = self.crono() or {}
+        rodando = 0.0
+        if cr.get("inicio"):
+            rodando = round((utcnow() - dt.datetime.fromisoformat(cr["inicio"])).total_seconds() / 3600, 2)
+        itens = []
+        for t in tarefas:
+            if t["estado"] == CANCELADO:
+                continue
+            cron = rodando if cr.get("id") == t["id"] else 0.0
+            itens.append({"id": t["id"], "nome": t["nome"], "projeto_id": t["projeto_id"], "codigo": t["codigo"],
+                          "planejadas": t["horas"], "lancadas": lanc.get(t["id"], 0.0), "cronometro": cron,
+                          "feita": t["estado"] == FEITO})
+        return {"dia": hoje.isoformat(), "itens": itens, "total_lancado": round(sum(lanc.values()), 2),
+                "capacidade": self.cfg.cap(hoje)}
+
+    def fechar_dia(self, itens, dia=None):
+        """itens = [{id, horas (total do dia), concluir: bool}] — lança só o que falta e conclui; o resto vai para o próximo dia útil."""
+        feitos, horas_tot, adiadas = 0, 0.0, []
+        hoje = dt.date.fromisoformat(dia) if dia else self.hoje()
+        for it in itens:
+            tid = int(it["id"])
+            if self.crono() and self.crono().get("id") == tid:
+                with self.trava:
+                    self.parar_crono(se_for=tid)
+        lanc = self._lancado_hoje(hoje)
+        for it in itens:
+            tid = int(it["id"])
+            try:
+                h = float(str(it.get("horas") or 0).replace(",", ".").replace("h", ""))
+            except ValueError:
+                h = 0.0
+            falta = round(h - lanc.get(tid, 0.0), 2)
+            if falta > 0.01:
+                self.lancar_horas(tid, falta, hoje.isoformat())
+                horas_tot += falta
+            if it.get("concluir") and not it.get("feita"):
+                self.concluir(tid)
+                feitos += 1
+            elif not it.get("concluir") and not it.get("feita"):
+                adiadas.append(tid)
+        if adiadas:
+            prox = max(hoje + dt.timedelta(days=1), self.hoje())
+            while prox.weekday() >= 5 or prox in self.fer():
+                prox += dt.timedelta(days=1)
+            self.mover([{"id": t, "dia": prox.isoformat()} for t in adiadas], "PROJECT (fechar o dia)")
+        partes = []
+        if horas_tot:
+            partes.append(f"{fmt_h(horas_tot)} lançadas")
+        if feitos:
+            partes.append(f"{feitos} concluída{'s' if feitos > 1 else ''}")
+        if adiadas:
+            partes.append(f"{len(adiadas)} para o próximo dia útil")
+        return {"ok": True, "msg": "Dia fechado: " + (", ".join(partes) if partes else "nada a lançar")}
 
     def projetos(self):
         self.preparar()
@@ -1193,7 +1292,8 @@ class Mesa:
             with escritorio.estado.trava:
                 d = escritorio.estado.dados or {}
             for p in d.get("projetos", []):
-                prog[p["id"]] = {"feitas": p["feitas"], "total": p["total"], "situacao": p["situacao"], "dias": p["dias"]}
+                prog[p["id"]] = {"feitas": p["feitas"], "total": p["total"], "situacao": p["situacao"], "dias": p["dias"],
+                                 "n_marcos": len(p.get("marcos") or []), "proximo_marco": p.get("proximo")}
         uid = self.odoo.meu_uid()
         lista = []
         for p in projs:
@@ -2834,6 +2934,8 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                     ini = dt.date.fromisoformat(q.get("ini") or (mesa.hoje() - dt.timedelta(days=mesa.hoje().weekday())).isoformat())
                     pes = [x for x in (q.get("pessoas") or "").split(",") if x.strip().isdigit()]
                     return self.enviar(200, mesa.scrum(ini, pes, q.get("todos") == "1"))
+                if u.path == "/api/fechar_dia":
+                    return self.enviar(200, mesa.fechar_dia_dados(q.get("dia") or None))
                 if u.path == "/api/marcos":
                     return self.enviar(200, mesa.marcos_projeto(q.get("projeto")))
                 if u.path == "/api/marco_sugerido":
@@ -2945,6 +3047,8 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                     r = mesa.aplicar_scrum(d.get("ops") or [], bool(d.get("avisar")))
                 elif a == "excluir":
                     r = mesa.excluir(d["id"])
+                elif a == "fechar_dia":
+                    r = mesa.fechar_dia(d.get("itens") or [], d.get("dia") or None)
                 elif a == "marcos_salvar":
                     r = mesa.salvar_marcos(d["projeto"], d.get("marcos") or [], d.get("remover") or [])
                 elif a == "vincular_marcos":
@@ -3001,7 +3105,7 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                     r = mesa.pausar_crono()
                 else:
                     return self.enviar(404, {"erro": "ação desconhecida"})
-                if escritorio and a in ("mover", "concluir", "reabrir", "criar", "duplicar", "editar", "faxina", "desfazer",
+                if escritorio and a in ("mover", "concluir", "reabrir", "criar", "duplicar", "editar", "faxina", "desfazer", "fechar_dia",
                                         "aplicar_pacote", "agendar", "aplicar_scrum", "excluir", "feriado_salvar", "feriado_remover", "marcos_salvar", "vincular_marcos", "desfazer"):
                     escritorio.atualizar_ja()
                 return self.enviar(200, r)
