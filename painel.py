@@ -261,6 +261,30 @@ class Odoo:
 
 
 # ---------------------------------------------------------------- coleta
+def tipo_marco(nome):
+    n = norm(nome or "")
+    if n.startswith("pre") or "pre-forma" in n or "preforma" in n or "pre forma" in n:
+        return "preforma"
+    if n.startswith("revis") or re.match(r"^r\s*\d", n):
+        return "revisao"
+    if "execut" in n:
+        return "executivo"
+    return "outro"
+
+
+def sigla_marco(nome):
+    n = (nome or "").strip()
+    t = tipo_marco(n)
+    if t == "preforma":
+        return "PF"
+    if t == "executivo":
+        return "EX"
+    if t == "revisao":
+        m = re.search(r"(\d+)", n)
+        return f"R{int(m.group(1)):02d}" if m else "REV"
+    return re.sub(r"[^A-Za-z0-9]", "", norm(n).upper())[:3] or "M"
+
+
 def achar_campo(campos, rotulo, fallback=None):
     alvo = norm(rotulo)
     if rotulo in campos:  # já é um nome técnico
@@ -280,15 +304,9 @@ def coletar(cfg, odoo, hoje=None):
     pf = odoo.chamar("project.project", "fields_get", attributes=["string", "type"])
     tf = odoo.chamar("project.task", "fields_get", attributes=["string", "type"])
 
-    c_int = achar_campo(pf, cfg.rotulo_interno)
-    c_ofi = achar_campo(pf, cfg.rotulo_oficial, fallback="date")
-    if not c_int:
-        avisos.append(f"Campo '{cfg.rotulo_interno}' não encontrado no projeto.")
-    if not c_ofi:
-        avisos.append(f"Campo '{cfg.rotulo_oficial}' não encontrado no projeto.")
-
-    desejados = ["name", "stage_id", "user_id", "partner_id", "date_start", "create_date", "last_update_status",
-                 c_int, c_ofi]
+    # os prazos agora vêm dos Marcos do projeto (project.milestone); os campos antigos não são mais usados
+    c_int = c_ofi = None
+    desejados = ["name", "stage_id", "user_id", "partner_id", "date_start", "create_date", "last_update_status"]
     campos_p = [f for f in dict.fromkeys(desejados) if f and f in pf]
     if "stage_id" not in pf:
         avisos.append("Os estágios de projeto não estão ativos no Odoo.")
@@ -318,22 +336,8 @@ def coletar(cfg, odoo, hoje=None):
             if norm(partes[-1]) == norm(cliente) or (cliente and norm(cliente) in norm(partes[-1])):
                 nome = " - ".join(partes[:-1])
 
-        interno = data(p.get(c_int)) if c_int else None
-        oficial = data(p.get(c_ofi)) if c_ofi else None
         inicio = data(p.get("date_start")) or data(p.get("create_date"))
-
-        if concluido:
-            situacao, atraso = "done", 0
-        elif norm(fase) in cfg.fases_sem_atraso:
-            situacao, atraso = "ok", 0
-        elif oficial and hoje > oficial:
-            situacao, atraso = "late", (hoje - oficial).days
-        elif interno and hoje > interno:
-            situacao, atraso = "warn", (hoje - interno).days
-        elif not interno and not oficial:
-            situacao, atraso = "none", 0
-        else:
-            situacao, atraso = "ok", 0
+        situacao, atraso, interno, oficial = ("done" if concluido else "none"), 0, None, None
 
         projetos.append({
             "id": p["id"], "codigo": codigo, "nome": nome, "titulo": titulo, "cliente": cliente,
@@ -342,15 +346,65 @@ def coletar(cfg, odoo, hoje=None):
             "inicio": inicio.isoformat() if inicio else None,
             "interno": interno.isoformat() if interno else None,
             "oficial": oficial.isoformat() if oficial else None,
-            "situacao": situacao, "dias": atraso, "concluido": concluido,
-            "feitas": 0, "total": 0, "tarefas": [],
+            "situacao": situacao, "dias": atraso, "concluido": concluido, "sem_atraso": norm(fase) in cfg.fases_sem_atraso,
+            "feitas": 0, "total": 0, "tarefas": [], "marcos": [], "fim": None, "proximo": None,
         })
 
-    # ---- tarefas
+    # ---- marcos (prazos do cliente e prazo interno opcional)
     ids = [p["id"] for p in projetos]
     por_id = {p["id"]: p for p in projetos}
+    marcos_id = {}
+    c_mi = None
+    if ids:
+        try:
+            mf = odoo.chamar("project.milestone", "fields_get", attributes=["string", "type"]) or {}
+            c_mi = achar_campo(mf, "Prazo interno")
+            campos_m = [f for f in ["name", "deadline", "is_reached", "reached_date", "project_id", c_mi] if f and f in mf]
+            for m in odoo.chamar("project.milestone", "search_read", domain=[["project_id", "in", ids]], fields=campos_m) or []:
+                proj = por_id.get(id_m2o(m.get("project_id")))
+                if not proj:
+                    continue
+                dl = data(m.get("deadline"))
+                it = data(m.get(c_mi)) if c_mi else None
+                mm = {"id": m["id"], "nome": (m.get("name") or "").strip(), "sigla": sigla_marco(m.get("name")),
+                      "tipo": tipo_marco(m.get("name")), "data": dl.isoformat() if dl else None,
+                      "interno": it.isoformat() if it else None, "entregue": bool(m.get("is_reached")),
+                      "entregue_em": (data(m.get("reached_date")).isoformat() if data(m.get("reached_date")) else None),
+                      "feitas": 0, "total": 0, "sem_data": 0}
+                proj["marcos"].append(mm)
+                marcos_id[m["id"]] = mm
+        except OdooErro as e:
+            avisos.append(f"Não consegui ler os marcos dos projetos: {e}")
+    for p in projetos:
+        p["marcos"].sort(key=lambda m: (m["data"] or "9999", m["id"]))
+        datas = [m["data"] for m in p["marcos"] if m["data"]]
+        p["fim"] = max(datas) if datas else None
+        pend = [m for m in p["marcos"] if not m["entregue"] and m["data"]]
+        prox = pend[0] if pend else None
+        p["proximo"] = prox
+        if prox:
+            p["oficial"], p["interno"] = prox["data"], prox["interno"]
+        if p["concluido"]:
+            continue
+        of, it = data(p["oficial"]), data(p["interno"])
+        if p.pop("sem_atraso"):
+            p["situacao"] = "ok" if p["marcos"] else "none"
+        elif not p["marcos"]:
+            p["situacao"] = "none"
+        elif not prox:
+            p["situacao"] = "ok"
+        elif hoje > of:
+            p["situacao"], p["dias"] = "late", (hoje - of).days
+        elif it and hoje > it:
+            p["situacao"], p["dias"] = "warn", (hoje - it).days
+        else:
+            p["situacao"] = "ok"
+    for p in projetos:
+        p.pop("sem_atraso", None)
+
+    # ---- tarefas
     campo_resp = "user_ids" if "user_ids" in tf else ("user_id" if "user_id" in tf else None)
-    campos_t = [f for f in ["name", "project_id", campo_resp, "date_deadline", "planned_date_begin", "stage_id", "state", "is_closed"]
+    campos_t = [f for f in ["name", "project_id", campo_resp, "date_deadline", "planned_date_begin", "stage_id", "state", "is_closed", "milestone_id"]
                 if f and f in tf]
     tarefas = []
     if ids:
@@ -393,6 +447,11 @@ def coletar(cfg, odoo, hoje=None):
         etapa_txt = nome_m2o(t.get("stage_id"))
         proj["total"] += 1
         proj["feitas"] += 1 if feita else 0
+        mm = marcos_id.get(id_m2o(t.get("milestone_id"))) if t.get("milestone_id") else None
+        if mm:
+            mm["total"] += 1
+            mm["feitas"] += 1 if feita else 0
+            mm["sem_data"] += 1 if (not feita and prazo is None) else 0
         proj["tarefas"].append({
             "id": t.get("id"), "nome": t.get("name") or "", "resp": resp,
             "prazo": prazo.isoformat() if prazo else None,
@@ -427,7 +486,7 @@ def coletar(cfg, odoo, hoje=None):
         "fases": [f for f, _ in cfg.fases],
         "projetos": projetos,
         "pessoas": lista_pessoas,
-        "campos": {"prazo_interno": c_int, "prazo_oficial": c_ofi, "api": odoo.modo},
+        "campos": {"prazo_interno_marco": c_mi, "api": odoo.modo},
         "avisos": avisos,
     }
 

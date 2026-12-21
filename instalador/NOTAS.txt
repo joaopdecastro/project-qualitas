@@ -1,2 +1,5 @@
-Montar scrum: a tela cabe inteira na janela, sem rolagem geral
-A lista de projetos, as atividades e o quadro de pessoas por dia rolam cada um por dentro; no quadro, os dias e os nomes ficam fixos ao rolar
+Marcos do projeto: prazos do cliente (Pré-forma, Revisões, Executivo…) com prazo interno opcional, gravados nos Marcos do Odoo; só o gerente edita
+Cronograma com os marcos como losangos na linha do tempo, prazo interno pontilhado e a lista "Próximos marcos · 14 dias"
+A situação de cada projeto (atrasado, passou do interno, no prazo) agora vem do próximo marco; o Prazo Interno e o Prazo Oficial do projeto deixaram de ser usados
+Tarefas ligadas aos marcos: a Nova atividade já sugere o marco pela etapa (revisões vão para a revisão pendente mais próxima) e a janela de marcos vincula automaticamente as tarefas antigas, com revisão antes de gravar
+Corrigido o erro ao cadastrar feriado ou dia sem expediente (campo time_type)

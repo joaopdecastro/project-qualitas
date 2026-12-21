@@ -25,6 +25,16 @@ configuração e anotações).
 Se algo der errado ao abrir, os detalhes ficam em project-erros.log, na
 pasta do PROJECT.
 
+MARCOS DOS PROJETOS
+Cada projeto tem seus marcos (Pré-forma, Revisão R01, R02…, Executivo), com
+a data do cliente e, se quiser, um prazo interno. Ficam nos Marcos do Odoo
+(o prazo interno usa o campo "Prazo interno" criado nos Marcos) e só o
+gerente do projeto edita. O Cronograma mostra cada marco como um losango;
+a situação do projeto vem do próximo marco ainda não entregue. A Nova
+atividade sugere o marco pela etapa da tarefa (estágio de revisão vai para
+a revisão pendente mais próxima; reuniões e e-mails ficam sem marco), e a
+janela de marcos tem "Vincular automaticamente" para as tarefas antigas.
+
 DOIS MONITORES
 "Nova janela" (no menu lateral, ou Ctrl+Shift+N) abre a tela atual numa
 janela separada; arraste-a para o outro monitor. Quando uma janela grava

@@ -35,7 +35,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSAO = "1.3.3"
+VERSAO = "1.4.0"
 URL_VERSOES = "https://raw.githubusercontent.com/joaopdecastro/project-qualitas-versoes/main/versao.json"
 # primeira execução a partir do repositório: cria o config.ini a partir do modelo
 if not os.path.exists(os.path.join(BASE, "config.ini")) and os.path.exists(os.path.join(BASE, "config.exemplo.ini")):
@@ -406,6 +406,23 @@ class Mesa:
         return {"odoo": [x for x in f["lista"] if x["ate"] >= lim.isoformat()], "erro": f.get("erro"),
                 "padrao": [d.isoformat() for d in padrao]}
 
+    def _campos_folga(self, vals_list):
+        """Manda só os campos que existem no Odoo de vocês (time_type, por ex., só existe com o módulo de Folgas)."""
+        if not hasattr(self, "_cf_folga"):
+            try:
+                self._cf_folga = set(self.odoo.chamar("resource.calendar.leaves", "fields_get", attributes=["type"]))
+            except Exception:  # noqa: BLE001
+                self._cf_folga = None
+        out = []
+        for v in vals_list:
+            v = dict(v)
+            if self._cf_folga and "time_type" in self._cf_folga:
+                v.setdefault("time_type", "leave")
+            if self._cf_folga:
+                v = {k: x for k, x in v.items() if k in self._cf_folga}
+            out.append(v)
+        return out
+
     def salvar_feriado(self, d):
         with self.trava:
             nome = " ".join(str(d.get("nome") or "").split())[:80] or "Sem expediente"
@@ -419,7 +436,7 @@ class Mesa:
             vals_list = []
             if tipo == "sem":
                 vals_list.append({"name": nome, "date_from": self.para_utc(de, 0), "date_to": self.para_utc(ate, 23 + 59 / 60),
-                                  "resource_id": False, "time_type": "leave"})
+                                  "resource_id": False})
             else:
                 horas = max(0.5, min(float(d.get("horas") or 4), 12))
                 dia = de
@@ -429,11 +446,12 @@ class Mesa:
                     corte = j0 + horas + ((a1 - a0) if a1 > a0 and j0 + horas > a0 else 0)
                     if corte < j1:
                         vals_list.append({"name": nome, "date_from": self.para_utc(dia, corte), "date_to": self.para_utc(dia, j1),
-                                          "resource_id": False, "time_type": "leave"})
+                                          "resource_id": False})
                     dia += dt.timedelta(days=1)
             if not vals_list:
                 return {"ok": False, "msg": "Com essas horas o dia fica completo; nada a marcar."}
             try:
+                vals_list = self._campos_folga(vals_list)
                 ids = self.odoo.criar("resource.calendar.leaves", vals_list)
             except OdooErro as e:
                 if "calendar" not in str(e).lower():
@@ -443,7 +461,7 @@ class Mesa:
                 comp = m2o(us[0].get("company_id"))[0] if us else None
                 cal = self.odoo.ler("res.company", [["id", "=", comp]], ["resource_calendar_id"]) if comp else []
                 cid = m2o(cal[0].get("resource_calendar_id"))[0] if cal else None
-                ids = self.odoo.criar("resource.calendar.leaves", [{**v, "calendar_id": cid} for v in vals_list])
+                ids = self.odoo.criar("resource.calendar.leaves", self._campos_folga([{**v, "calendar_id": cid} for v in vals_list]))
             self.empilhar("marcar feriado", [{"tipo": "apagar", "modelo": "resource.calendar.leaves", "ids": ids}])
             self.registrar("feriado", {"nome": nome, "de": de.isoformat(), "ate": ate.isoformat(), "tipo": tipo})
             self.folgas_coletivas(forcar=True)
@@ -459,7 +477,7 @@ class Mesa:
             self.odoo.apagar("resource.calendar.leaves", [x["id"]])
             self.empilhar("remover feriado", [{"tipo": "criar", "modelo": "resource.calendar.leaves",
                                                "vals_list": [{"name": x["name"], "date_from": x["date_from"], "date_to": x["date_to"],
-                                                              "resource_id": False, "time_type": "leave"}]}])
+                                                              "resource_id": False}]}])
             self.registrar("remover feriado", {"nome": x["name"]})
             self.folgas_coletivas(forcar=True)
             return {"ok": True, "msg": f"{x['name']} removido do calendário"}
@@ -512,6 +530,191 @@ class Mesa:
             for v in r.values():
                 v["aviso"] = str(e)
         return r
+
+    # ---------- marcos do projeto (project.milestone): data do cliente + prazo interno opcional
+    def _campos_marco(self):
+        if not getattr(self, "_cm", None):
+            import painel
+            f = self.odoo.chamar("project.milestone", "fields_get", attributes=["string", "type"]) or {}
+            self._cm = (set(f), painel.achar_campo(f, "Prazo interno"))
+        return self._cm
+
+    def _tipo_tarefa(self, estagio, nome):
+        """Que tipo de marco a tarefa atende: revisao, preforma, executivo ou None (reunião, e-mail, fora das etapas)."""
+        import painel
+        n, st = norm(nome or ""), norm(estagio or "")
+        if any(w in n for w in ("reuniao", "e-mail", "email", "e mail")):
+            return None
+        if "revis" in st or "revis" in n:
+            return "revisao"
+        if not hasattr(self, "_cfg_painel"):
+            self._fase_projeto("x")
+        pc = self._cfg_painel
+        fase = painel.fase_do_estagio(pc, estagio) if (pc and pc.fases and estagio) else None
+        if fase is None:
+            m = re.match(r"^\s*etapa\s*0*([0-9]+)", estagio or "", re.I)
+            num = int(m.group(1)) if m else None
+            return None if num is None else ("preforma" if num <= 5 else "executivo" if num <= 8 else None)
+        f = norm(fase)
+        if f.startswith("inic") or f.startswith("conce") or f.startswith("pre"):
+            return "executivo" if "execut" in f else "preforma"
+        if "execut" in f:
+            return "executivo"
+        return None
+
+    @staticmethod
+    def _sugerir(tipo, marcos):
+        if not tipo:
+            return None
+        pend = sorted((m for m in marcos if m["tipo"] == tipo and not m["entregue"] and m["data"]), key=lambda m: m["data"])
+        return pend[0]["id"] if pend else None
+
+    def _ler_marcos(self, pid):
+        import painel
+        campos, ci = self._campos_marco()
+        fs = [f for f in ("name", "deadline", "is_reached", "reached_date", "project_id", ci) if f and f in campos]
+        r = []
+        for m in self.odoo.ler("project.milestone", [["project_id", "=", int(pid)]], fs):
+            r.append({"id": m["id"], "nome": (m.get("name") or "").strip(), "tipo": painel.tipo_marco(m.get("name")),
+                      "sigla": painel.sigla_marco(m.get("name")), "data": m.get("deadline") or None,
+                      "interno": (m.get(ci) or None) if ci else None, "entregue": bool(m.get("is_reached")),
+                      "entregue_em": m.get("reached_date") or None, "feitas": 0, "total": 0, "sem_data": 0})
+        r.sort(key=lambda m: (m["data"] or "9999", m["id"]))
+        return r
+
+    def marcos_projeto(self, pid):
+        c = self.preparar()
+        pid = int(pid)
+        pr = self.odoo.ler("project.project", [["id", "=", pid]], ["name", "user_id"])
+        if not pr:
+            raise OdooErro("Projeto não encontrado.")
+        uid = self.odoo.meu_uid()
+        marcos = self._ler_marcos(pid)
+        por_id = {m["id"]: m for m in marcos}
+        cs = [f for f in ("name", "stage_id", "state", "milestone_id", c["fim"], c.get("ini")) if f]
+        sem = []
+        for t in self.odoo.ler("project.task", [["project_id", "=", pid], ["state", "!=", CANCELADO]], cs, limit=2000):
+            feita = t.get("state") == FEITO
+            mid = m2o(t.get("milestone_id"))[0] if t.get("milestone_id") else None
+            if mid in por_id:
+                m = por_id[mid]
+                m["total"] += 1
+                m["feitas"] += 1 if feita else 0
+                m["sem_data"] += 1 if (not feita and not t.get(c["fim"])) else 0
+            elif not feita:
+                est = m2o(t.get("stage_id"))[1]
+                tipo = self._tipo_tarefa(est, t.get("name"))
+                sug = self._sugerir(tipo, marcos)
+                motivo = ("reunião ou e-mail" if tipo is None and any(w in norm(t.get("name") or "") for w in ("reuniao", "email", "e-mail"))
+                          else "estágio de revisão" if tipo == "revisao" and "revis" in norm(est)
+                          else "nome “REVISÃO” (exceção)" if tipo == "revisao"
+                          else "pela etapa" if sug else "não se encaixa" if tipo is None else "sem marco desse tipo pendente")
+                sem.append({"id": t["id"], "nome": t.get("name") or "", "estagio": est, "sugerido": sug, "motivo": motivo})
+        ger = m2o(pr[0].get("user_id"))
+        return {"projeto": {"id": pid, "nome": pr[0]["name"], "gerente": ger[1], "gerente_id": ger[0]},
+                "pode_editar": ger[0] == uid, "tem_interno": bool(self._campos_marco()[1]), "marcos": marcos, "sem_marco": sem}
+
+    def _gerente_ou_erro(self, pid):
+        pr = self.odoo.ler("project.project", [["id", "=", int(pid)]], ["user_id"])
+        if not pr or m2o(pr[0].get("user_id"))[0] != self.odoo.meu_uid():
+            raise OdooErro("Só o gerente do projeto pode alterar os marcos.")
+
+    def salvar_marcos(self, pid, marcos, remover=()):
+        with self.trava:
+            pid = int(pid)
+            self._gerente_ou_erro(pid)
+            campos, ci = self._campos_marco()
+            antes = {m["id"]: m for m in self._ler_marcos(pid)}
+            desfaz, novos, n = [], [], 0
+            for m in marcos:
+                nome = " ".join(str(m.get("nome") or "").split())[:80]
+                if not nome or not m.get("data"):
+                    raise OdooErro("Cada marco precisa de nome e data do cliente.")
+                vals = {"name": nome, "deadline": m["data"], "is_reached": bool(m.get("entregue"))}
+                if ci:
+                    vals[ci] = m.get("interno") or False
+                if m.get("id") and int(m["id"]) in antes:
+                    a = antes[int(m["id"])]
+                    velho = {"name": a["nome"], "deadline": a["data"] or False, "is_reached": a["entregue"]}
+                    if ci:
+                        velho[ci] = a["interno"] or False
+                    if any(velho.get(k) != v for k, v in vals.items()):
+                        self.odoo.gravar("project.milestone", [a["id"]], vals)
+                        desfaz.append({"tipo": "write", "modelo": "project.milestone", "ids": [a["id"]], "vals": velho})
+                        n += 1
+                elif not m.get("id"):
+                    novos.append({**vals, "project_id": pid})
+            if novos:
+                ids = self.odoo.criar("project.milestone", novos)
+                desfaz.append({"tipo": "apagar", "modelo": "project.milestone", "ids": list(ids)})
+                n += len(novos)
+            rem = [int(x) for x in (remover or []) if int(x) in antes]
+            if rem:
+                ligadas = self.odoo.ler("project.task", [["milestone_id", "in", rem]], ["milestone_id"], limit=5000)
+                self.odoo.apagar("project.milestone", rem)
+                vl = []
+                for x in rem:
+                    a = antes[x]
+                    v = {"name": a["nome"], "deadline": a["data"] or False, "is_reached": a["entregue"], "project_id": pid}
+                    if ci:
+                        v[ci] = a["interno"] or False
+                    vl.append(v)
+                desfaz.append({"tipo": "criar", "modelo": "project.milestone", "vals_list": vl})
+                n += len(rem)
+                if ligadas:
+                    self.registrar("marcos: tarefas soltas", {"tarefas": [t["id"] for t in ligadas]})
+            if "allow_milestones" in self._campos_proj_set():
+                try:
+                    pr = self.odoo.ler("project.project", [["id", "=", pid]], ["allow_milestones"])
+                    if pr and not pr[0].get("allow_milestones"):
+                        self.odoo.gravar("project.project", [pid], {"allow_milestones": True})
+                except OdooErro:
+                    pass
+            if not n:
+                return {"ok": True, "msg": "Nada mudou nos marcos"}
+            self.empilhar("marcos", desfaz)
+            self.registrar("marcos", {"projeto": pid, "mudancas": n})
+            return {"ok": True, "msg": f"Marcos salvos no Odoo ({n} {'mudança' if n == 1 else 'mudanças'})"}
+
+    def _campos_proj_set(self):
+        if not getattr(self, "_cps", None):
+            try:
+                self._cps = set(self.odoo.chamar("project.project", "fields_get", attributes=["type"]) or {})
+            except OdooErro:
+                self._cps = set()
+        return self._cps
+
+    def vincular_marcos(self, pares):
+        with self.trava:
+            pares = [(int(p["id"]), int(p["marco"])) for p in pares if p.get("marco")]
+            if not pares:
+                return {"ok": False, "msg": "Nenhuma tarefa escolhida"}
+            atuais = {t["id"]: t for t in self.odoo.ler("project.task", [["id", "in", [a for a, _ in pares]]], ["milestone_id", "project_id"])}
+            desfaz, n = [], 0
+            por_marco = {}
+            for tid, mid in pares:
+                t = atuais.get(tid)
+                if not t or t.get("milestone_id"):
+                    continue  # tarefa que já tem marco não é mexida
+                por_marco.setdefault(mid, []).append(tid)
+            for mid, ids in por_marco.items():
+                self.odoo.gravar("project.task", ids, {"milestone_id": mid})
+                desfaz.append({"tipo": "write", "ids": ids, "vals": {"milestone_id": False}})
+                n += len(ids)
+            if not n:
+                return {"ok": False, "msg": "Essas tarefas já têm marco"}
+            self.empilhar("vincular marcos", desfaz)
+            self.registrar("vincular marcos", {"tarefas": n})
+            return {"ok": True, "msg": f"{n} tarefa{'s' if n > 1 else ''} ligada{'s' if n > 1 else ''} aos marcos"}
+
+    def marco_sugerido(self, pid, estagio_id=None, nome=""):
+        marcos = self._ler_marcos(int(pid))
+        est = ""
+        if estagio_id:
+            r = self.odoo.ler("project.task.type", [["id", "=", int(estagio_id)]], ["name"])
+            est = r[0]["name"] if r else ""
+        tipo = self._tipo_tarefa(est, nome)
+        return {"marcos": [m for m in marcos if not m["entregue"]], "sugerido": self._sugerir(tipo, marcos), "tipo": tipo}
 
     # ---------- montar scrum (semana da equipe)
     def _fase_projeto(self, estagio):
@@ -1340,9 +1543,10 @@ class Mesa:
     def criar(self, d):
         if not d.get("projeto_id") or not (d.get("atividade") or "").strip():
             raise OdooErro("Escolha o projeto e escreva a atividade.")
-        return self.criar_itens(int(d["projeto_id"]), self.plano_criacao(d), responsaveis=d.get("responsaveis"))
+        return self.criar_itens(int(d["projeto_id"]), self.plano_criacao(d), responsaveis=d.get("responsaveis"),
+                                marco=int(d["marco"]) if d.get("marco") else None)
 
-    def criar_itens(self, projeto_id, itens, rotulo="criar", responsaveis=None):
+    def criar_itens(self, projeto_id, itens, rotulo="criar", responsaveis=None, marco=None):
         with self.trava:
             c = self.preparar()
             uid = self.odoo.meu_uid()
@@ -1354,6 +1558,8 @@ class Mesa:
                 horas = float(it.get("horas") or self.cfg.capacidade)
                 quem = [int(x) for x in (responsaveis or [])] or [uid]
                 v = {"name": it["nome"], "project_id": projeto_id, "user_ids": [[6, 0, quem]]}
+                if marco:
+                    v["milestone_id"] = marco
                 if it.get("estagio_id"):
                     v["stage_id"] = int(it["estagio_id"])
                 elif estagio:
@@ -1844,7 +2050,7 @@ class Mesa:
                 elif op["tipo"] == "apagar":
                     self.odoo.apagar(modelo, op["ids"])
                 elif op["tipo"] == "criar":
-                    self.odoo.criar(modelo, op["vals_list"])
+                    self.odoo.criar(modelo, self._campos_folga(op["vals_list"]) if modelo == "resource.calendar.leaves" else op["vals_list"])
             if any(op.get("modelo") == "resource.calendar.leaves" for op in item["ops"]):
                 self.folgas_coletivas(forcar=True)
             self.registrar("desfazer", {"acao": item["desc"]})
@@ -2066,7 +2272,15 @@ class OdooFalso:
                     "date_deadline": {"string": "Prazo", "type": "datetime"}, "allocated_hours": {"string": "Tempo alocado", "type": "float"},
                     "effective_hours": {"string": "Horas gastas", "type": "float"}, "tag_ids": {"string": "Marcadores", "type": "many2many"},
                     "x_studio_status_da_tarefa": {"string": "Status da Tarefa", "type": "selection", "selection": sel},
+                    "milestone_id": {"string": "Marco", "type": "many2one"},
                     "state": {"string": "Estado", "type": "selection"}}
+        if metodo == "fields_get" and modelo == "project.milestone":
+            return {"name": {"string": "Nome", "type": "char"}, "deadline": {"string": "Prazo", "type": "date"},
+                    "is_reached": {"string": "Atingido", "type": "boolean"}, "reached_date": {"string": "Data de atingimento", "type": "date"},
+                    "project_id": {"string": "Projeto", "type": "many2one"},
+                    "x_studio_prazo_interno": {"string": "Prazo interno", "type": "date"}}
+        if metodo == "fields_get" and modelo == "resource.calendar.leaves":  # como no Odoo da Qualitas: sem time_type
+            return {k: {"type": "char"} for k in ("name", "date_from", "date_to", "resource_id", "calendar_id", "company_id")}
         if metodo == "fields_get" and modelo == "project.project":
             return {"name": {"string": "Nome", "type": "char"}, "stage_id": {"string": "Estágio", "type": "many2one"},
                     "user_id": {"string": "Gerente do Projeto", "type": "many2one"}, "partner_id": {"string": "Cliente", "type": "many2one"},
@@ -2080,7 +2294,7 @@ class OdooFalso:
         tabela = {"account.analytic.line": self.horas, "project.task": self.tarefas, "project.project": self.projetos,
                   "project.task.type": self.tipos, "project.tags": self.tags, "res.users": self.usuarios,
                   "resource.calendar.leaves": self.folgas_tab, "hr.employee.public": self.funcionarios,
-                  "resource.calendar.attendance": self.expediente}.get(modelo)
+                  "resource.calendar.attendance": self.expediente, "project.milestone": self.marcos}.get(modelo)
         if metodo == "unlink":
             tabela[:] = [x for x in tabela if x["id"] not in kw["ids"]]
             return True
@@ -2106,6 +2320,15 @@ class OdooFalso:
                     if modelo == "project.project" and isinstance(x.get("user_id"), int) and not isinstance(x.get("user_id"), bool):
                         x["user_id"] = [x["user_id"], next((u["name"] for u in self.usuarios if u["id"] == x["user_id"]), "")]
             return True
+        if metodo == "create" and modelo == "project.milestone":
+            ids = []
+            for v in kw["vals_list"]:
+                self.prox += 1
+                pnome = dict((p["id"], p["name"]) for p in self.projetos).get(v.get("project_id"), "")
+                self.marcos.append({"is_reached": False, "reached_date": False, "x_studio_prazo_interno": False, **v,
+                                    "id": self.prox, "project_id": [v["project_id"], pnome]})
+                ids.append(self.prox)
+            return ids
         if metodo == "create":
             ids = []
             for v in kw["vals_list"]:
@@ -2140,7 +2363,23 @@ class OdooFalso:
         return self.chamar(modelo, "search_read", domain=dominio, fields=campos, **kw)
 
     def _dados_rh(self):
-        """Demonstração: horário de trabalho, folgas e um feriado coletivo cadastrado."""
+        """Demonstração: horário de trabalho, folgas, um feriado coletivo e os marcos dos projetos."""
+        d_ = lambda n: (self.hoje + dt.timedelta(days=n)).isoformat()
+        nomes = dict((p["id"], p["name"]) for p in self.projetos)
+        M = [(1260, "Pré-forma", -20, None, True), (1260, "Revisão R01", 2, 0, False), (1260, "Executivo", 7, 5, False),
+             (1243, "Pré-forma", -11, None, True), (1243, "Revisão R01", -3, -5, False), (1243, "Executivo", 10, 7, False),
+             (1220, "Pré-forma", 14, None, False), (1220, "Revisão R01", 25, 22, False), (1220, "Executivo", 46, 39, False),
+             (1216, "Revisão R02", 65, None, False), (1216, "Executivo", 95, 88, False),
+             (1176, "Pré-forma", 1, -2, False), (1176, "Revisão R01", 18, None, False), (1176, "Executivo", 39, 32, False)]
+        self.marcos = []
+        for k, (pid, nome, dl, di, ok) in enumerate(M):
+            self.marcos.append({"id": 700 + k, "name": nome, "project_id": [pid, nomes.get(pid, "")], "deadline": d_(dl),
+                                "is_reached": ok, "reached_date": d_(dl - 1) if ok else False,
+                                "x_studio_prazo_interno": d_(di) if di is not None else False})
+        for t in self.tarefas:
+            pid = m2o(t.get("project_id"))[0]
+            if pid == 1220 and "ESCADA" in (t.get("name") or "").upper():
+                t["milestone_id"] = [714 - 8, "Pré-forma"]
         def utc(d, h):
             return (dt.datetime.combine(d, dt.time()) + dt.timedelta(hours=h + 3)).strftime("%Y-%m-%d %H:%M:%S")
         seg = self.hoje - dt.timedelta(days=self.hoje.weekday())
@@ -2595,6 +2834,10 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                     ini = dt.date.fromisoformat(q.get("ini") or (mesa.hoje() - dt.timedelta(days=mesa.hoje().weekday())).isoformat())
                     pes = [x for x in (q.get("pessoas") or "").split(",") if x.strip().isdigit()]
                     return self.enviar(200, mesa.scrum(ini, pes, q.get("todos") == "1"))
+                if u.path == "/api/marcos":
+                    return self.enviar(200, mesa.marcos_projeto(q.get("projeto")))
+                if u.path == "/api/marco_sugerido":
+                    return self.enviar(200, mesa.marco_sugerido(q.get("projeto"), q.get("estagio") or None, q.get("nome") or ""))
                 if u.path == "/api/feriados":
                     return self.enviar(200, mesa.lista_feriados())
                 if u.path == "/api/folgas":
@@ -2702,6 +2945,10 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                     r = mesa.aplicar_scrum(d.get("ops") or [], bool(d.get("avisar")))
                 elif a == "excluir":
                     r = mesa.excluir(d["id"])
+                elif a == "marcos_salvar":
+                    r = mesa.salvar_marcos(d["projeto"], d.get("marcos") or [], d.get("remover") or [])
+                elif a == "vincular_marcos":
+                    r = mesa.vincular_marcos(d.get("pares") or [])
                 elif a == "feriado_salvar":
                     r = mesa.salvar_feriado(d)
                 elif a == "feriado_remover":
@@ -2755,7 +3002,7 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                 else:
                     return self.enviar(404, {"erro": "ação desconhecida"})
                 if escritorio and a in ("mover", "concluir", "reabrir", "criar", "duplicar", "editar", "faxina", "desfazer",
-                                        "aplicar_pacote", "agendar", "aplicar_scrum", "excluir", "feriado_salvar", "feriado_remover"):
+                                        "aplicar_pacote", "agendar", "aplicar_scrum", "excluir", "feriado_salvar", "feriado_remover", "marcos_salvar", "vincular_marcos", "desfazer"):
                     escritorio.atualizar_ja()
                 return self.enviar(200, r)
             except OdooErro as e:

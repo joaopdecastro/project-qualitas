@@ -475,6 +475,26 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 .fe-lista{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
 .fe-lista .it{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:10px;padding:8px 10px;font-size:13px}
 .fe-lista .it .d{font-weight:700;min-width:120px}
+/* ---- marcos */
+.mk-cab,.mk-l{display:grid;grid-template-columns:20px minmax(140px,1.1fr) 150px 190px minmax(200px,1.4fr) 30px;gap:10px;align-items:center}
+.mk-cab{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:0 10px}
+.mk-lista{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto}
+.mk-l{padding:8px 10px;border-radius:12px;background:var(--soft)}
+.mk-l.ok{background:var(--teal-l)}
+.mk-l .in{height:36px;font-size:13.5px}
+.mk-d{display:inline-block;width:13px;height:13px;transform:rotate(45deg);border:2px solid var(--title);background:var(--surface);box-sizing:border-box;flex:none;margin-left:3px}
+.mk-int{display:flex;align-items:center;gap:4px}
+.mk-int .in{flex:1;min-width:0}
+.mk-ent{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:12.5px;color:var(--ink2)}
+.mk-add{height:32px;padding:0 12px;border-radius:999px;border:1px dashed var(--coral);background:none;color:var(--coral-d);font-weight:600;font-size:13px;cursor:pointer}
+.mk-faixa{display:flex;align-items:center;gap:12px;background:var(--amber-l);border:1px solid var(--amber-b);color:var(--amber-ink);border-radius:12px;padding:10px 12px;font-size:13px}
+.lnk.mk-def{color:var(--coral-d);font-weight:600;font-size:12.5px;border:0;background:none;cursor:pointer;padding:0}
+.vn-lista{display:flex;flex-direction:column;gap:10px;max-height:56vh;overflow:auto}
+.vn-g{background:var(--soft);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.vn-g h3{margin:2px 4px 4px;font-size:13px;display:flex;align-items:center;gap:8px}
+.vn-t{display:grid;grid-template-columns:22px minmax(0,1fr) 160px 150px 190px;gap:10px;align-items:center;padding:6px 10px;border-radius:9px;background:var(--surface);font-size:13px}
+.vn-t .in{height:32px;font-size:12.5px}
+.modal:has(.mk-lista),.modal:has(.vn-lista){width:min(980px,96vw)}
 </style>
 <script>
 (function(){ var z=1, e=null, c=false;
@@ -1412,6 +1432,7 @@ async function modalCriar(pre={}){
   abrirModal(`${cabModal("NOVA ATIVIDADE")}<div class="mc">
     <div class="fld"><label for="cProj">Projeto</label><input id="cProj" class="in" autocomplete="off" placeholder="Número ou nome do projeto" value="${esc(pSel?pSel.nome:"")}"><div class="lista-proj oculto" id="cLista" role="listbox"></div></div>
     <div class="fld"><label for="cEst">Estágio da tarefa</label><select id="cEst" class="in" disabled><option value="">Escolha o projeto primeiro</option></select></div>
+    <div class="fld oculto" id="cMarcoF"><label for="cMarco">Marco</label><select id="cMarco" class="in"></select></div>
     <div class="fld"><span class="lb" id="cPesLb">Responsáveis</span><div class="pessoas" id="cPes" aria-labelledby="cPesLb"></div></div>
     <div class="fld"><label for="cAtv">Atividade</label><input id="cAtv" class="in" placeholder="ex.: CALHAU - ESCADA" value="${esc(pre.atividade||"")}"></div>
     <div class="g3">
@@ -1436,13 +1457,30 @@ async function modalCriar(pre={}){
     lista.addEventListener("click", e=>{ const b = e.target.closest("[data-pid]"); if (!b) return; pSel = projs.find(p=>p.id===+b.dataset.pid); inp.value = pSel.nome; lista.classList.add("oculto"); carregarEst(); previa(); $("#cAtv").focus(); });
     async function carregarEst(){
       const sel = $("#cEst");
-      if (!pSel){ sel.innerHTML = '<option value="">Escolha o projeto primeiro</option>'; sel.disabled = true; return; }
+      if (!pSel){ sel.innerHTML = '<option value="">Escolha o projeto primeiro</option>'; sel.disabled = true; sel.dispatchEvent(new Event("marco")); return; }
       sel.disabled = true; sel.innerHTML = '<option value="">Carregando…</option>';
       try { const r = await estagiosDe(pSel.id); sel.innerHTML = selectEstagios(r, r.atual); sel.disabled = false; }
       catch(e){ sel.innerHTML = '<option value="">Etapa atual do projeto</option>'; sel.disabled = false; }
+      sel.dispatchEvent(new Event("marco"));
       previa();
     }
     $("#cEst").addEventListener("change", previa);
+    /* marco: sugerido pela regra (etapa / revisão), dá para trocar */
+    let mkT = null, mkManual = false;
+    const sugerirMarco = ()=>{ clearTimeout(mkT); mkT = setTimeout(async ()=>{
+      const f = $("#cMarcoF"); if (!f) return;
+      if (!pSel){ f.classList.add("oculto"); return; }
+      try { const r = await api(`/api/marco_sugerido?projeto=${pSel.id}&estagio=${$("#cEst").value||""}&nome=${encodeURIComponent($("#cAtv").value)}`);
+        if (!$("#cMarco")) return;
+        if (!r.marcos.length){ f.classList.add("oculto"); $("#cMarco").innerHTML = ""; return; }
+        const atual = mkManual ? $("#cMarco").value : String(r.sugerido||"");
+        $("#cMarco").innerHTML = `<option value="">Sem marco</option>` + r.marcos.map(m=>`<option value="${m.id}" ${String(m.id)===atual?"selected":""}>${esc(m.nome)} · ${ddmm(m.data)}${!mkManual && m.id===r.sugerido?" (automático)":""}</option>`).join("");
+        f.classList.remove("oculto");
+      } catch(e){ f.classList.add("oculto"); } }, 300); };
+    $("#cMarco").addEventListener("change", ()=>{ mkManual = true; });
+    $("#cEst").addEventListener("change", sugerirMarco);
+    $("#cAtv").addEventListener("input", sugerirMarco);
+    $("#cEst").addEventListener("marco", sugerirMarco);
     let pegarPessoas = ()=>[];
     seletorPessoas($("#cPes"), pre.responsaveis).then(f=>{ pegarPessoas = f; });
     $("#cPes").addEventListener("mudou", previa);
@@ -1454,7 +1492,7 @@ async function modalCriar(pre={}){
     $("#cSemData").addEventListener("change", ()=>{ $("#cIni").disabled = $("#cSemData").checked; previa(); });
     $("#cIni").disabled = $("#cSemData").checked;
     let timer;
-    function corpo(){ return {projeto_id: pSel && pSel.id, atividade:$("#cAtv").value, dias:+$("#cDias").value||1, inicio:$("#cIni").value, horas:+$("#cHoras").value||d.capacidade, pular:$("#cPular").checked, pular_cheios:$("#cCheios").checked, numerar:$("#cNum").checked, sem_data:$("#cSemData").checked, estagio_id:$("#cEst").value||null, responsaveis:pegarPessoas()}; }
+    function corpo(){ return {projeto_id: pSel && pSel.id, atividade:$("#cAtv").value, dias:+$("#cDias").value||1, inicio:$("#cIni").value, horas:+$("#cHoras").value||d.capacidade, pular:$("#cPular").checked, pular_cheios:$("#cCheios").checked, numerar:$("#cNum").checked, sem_data:$("#cSemData").checked, estagio_id:$("#cEst").value||null, responsaveis:pegarPessoas(), marco:+$("#cMarco").value||null}; }
     function dica(){
       const h = achaHist($("#cAtv").value);
       $("#cDica").innerHTML = h ? `<div class="dica"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C9502A" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18M7 15l4-4 3 3 6-6"/></svg><span style="flex:1">Seu histórico: <b>${esc(h.tipo.toLowerCase())}</b> leva em média <b>${String(h.real_dias).replace(".",",")} dia${h.real_dias>=1.5?"s":""}</b> (${h.vezes} vezes).</span><button type="button" class="sm" id="cUsar">Usar ${Math.max(1,Math.round(h.real_dias))}</button></div>` : "";
@@ -1881,10 +1919,7 @@ async function modalProjeto(pid){
     <div><b class="jost" style="font-size:18px">${esc(p.nome)}</b><div class="sub">${esc(p.cliente||"")}${p.tags.length?" · "+p.tags.map(esc).join(" · "):""}</div></div>
     <div class="fld"><label for="pjEst">Estágio do projeto</label><select id="pjEst" class="in">${ests.map(e=>`<option value="${e.id}" ${e.id===p.estagio_id?"selected":""}>${esc(e.nome)}</option>`).join("")}</select></div>
     <div class="fld"><label for="pjGer">Gerente</label><select id="pjGer" class="in"><option value="">Sem gerente</option>${S.usuarios.lista.map(u=>`<option value="${u.id}" ${u.id===p.gerente_id?"selected":""}>${esc(u.nome)}</option>`).join("")}</select></div>
-    <div class="g3" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-      <div class="fld"><label for="pjInt">Prazo interno</label><input id="pjInt" class="in" type="date" value="${p.prazo_interno||""}" ${KB.dados.campos.interno?"":"disabled"}></div>
-      <div class="fld"><label for="pjOfi">Prazo oficial</label><input id="pjOfi" class="in" type="date" value="${p.prazo_oficial||""}" ${KB.dados.campos.oficial?"":"disabled"}></div>
-    </div>
+    <div class="fld"><span class="lb">Marcos (prazos do cliente)</span><button type="button" class="btn" id="pjMarcos" style="justify-content:flex-start">Ver e editar os marcos do projeto</button></div>
     ${p.total?`<div class="sub">${p.feitas} de ${p.total} tarefas concluídas</div>`:""}
   </div>
   <footer><button type="button" class="btn" id="pjTarefas" style="margin-right:auto">Tarefas e planejamento</button><button type="button" class="btn" id="pjNova">+ Tarefa</button><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="pjOk">Salvar no Odoo</button></footer>`);
@@ -1892,16 +1927,99 @@ async function modalProjeto(pid){
     const v = {id:pid};
     if (+$("#pjEst").value !== p.estagio_id) v.estagio_id = +$("#pjEst").value;
     if ((+$("#pjGer").value||null) !== (p.gerente_id||null)) v.gerente_id = +$("#pjGer").value || null;
-    if (KB.dados.campos.interno && ($("#pjInt").value||null) !== (p.prazo_interno||null)) v.prazo_interno = $("#pjInt").value || null;
-    if (KB.dados.campos.oficial && ($("#pjOfi").value||null) !== (p.prazo_oficial||null)) v.prazo_oficial = $("#pjOfi").value || null;
     fecharModal();
     if (Object.keys(v).length===1) return toast("Nada mudou");
     acao("editar_projeto", v);
   };
   $("#pjTarefas").onclick = ()=>{ fecharModal(); abrirDetalhe(pid); };
   $("#pjNova").onclick = ()=>{ fecharModal(); modalCriar({projeto_id:pid}); };
+  $("#pjMarcos").onclick = ()=>{ fecharModal(); modalMarcos(pid); };
 }
 
+
+
+/* ---------------- marcos do projeto (prazos do cliente, prazo interno opcional) */
+const TIPOS_MARCO = ["Pré-forma", "Revisão", "Executivo"];
+const tipoMarco = n => { const s = semAcento(n||"").toLowerCase().trim(); return s.startsWith("pre") ? "preforma" : (s.startsWith("revis") || /^r\s*\d/.test(s)) ? "revisao" : s.includes("execut") ? "executivo" : "outro"; };
+function proximaRevisao(lista){ let n = 0; lista.forEach(m=>{ if (tipoMarco(m.nome)==="revisao"){ const k = +((m.nome.match(/(\d+)/)||[])[1]||0); if (k>n) n = k; } }); return "Revisão R" + String(n+1).padStart(2,"0"); }
+const corMarco = m => m.entregue ? "var(--teal)" : (m.data && m.data < (S.dados?S.dados.hoje:iso(new Date()))) ? "var(--warn)" : (m.data && (deIso(m.data)-deIso(S.dados?S.dados.hoje:iso(new Date())))/864e5 <= 7) ? "var(--amber, #D9922B)" : "var(--title)";
+async function modalMarcos(pid){
+  let info;
+  try { info = await api("/api/marcos?projeto="+pid); } catch(e){ toast(e.message,{erro:true}); return; }
+  const ed = info.pode_editar;
+  const L = info.marcos.map(m=>({...m}));
+  const remover = [];
+  const linha = (m,i)=>{
+    const tarefas = m.total ? `${m.feitas}/${m.total} tarefas${m.sem_data?` · ${m.sem_data} sem data`:""}` : "sem tarefas ligadas";
+    const alerta = !m.entregue && m.total && (m.feitas<m.total) && m.data && (deIso(m.data)-deIso(S.dados.hoje))/864e5 <= 7;
+    return `<div class="mk-l${m.entregue?" ok":""}" data-i="${i}">
+      <span class="mk-d" style="${m.entregue?"background:var(--teal);border-color:var(--teal)":`border-color:${corMarco(m)}`}"></span>
+      ${ed ? `<input class="in mk-n" list="mkTipos" value="${esc(m.nome)}" aria-label="Marco" placeholder="ex.: Pré-forma">` : `<b>${esc(m.nome)}</b>`}
+      ${ed ? `<input class="in mk-dt" type="date" value="${m.data||""}" aria-label="Data do cliente">` : `<span>${m.data?ddmm(m.data)+"/"+m.data.slice(0,4):"—"}</span>`}
+      <span class="mk-int">${m.interno!=null && m.interno!=="" || m._int ? (ed ? `<input class="in mk-it" type="date" value="${m.interno||""}" aria-label="Prazo interno"><button type="button" class="ib mk-tirar" title="Tirar prazo interno" aria-label="Tirar prazo interno">×</button>` : `<span>${m.interno?ddmm(m.interno):"—"}</span>`) : (ed && info.tem_interno ? `<button type="button" class="lnk mk-def">+ definir prazo interno</button>` : `<span class="sub">—</span>`)}</span>
+      <label class="mk-ent"><input type="checkbox" class="mk-ok" ${m.entregue?"checked":""} ${ed?"":"disabled"}> Entregue${m.entregue && m.entregue_em?` <span class="sub">(${ddmm(m.entregue_em)})</span>`:""} <span class="sub"${alerta?' style="color:var(--warn);font-weight:600"':""}>· ${tarefas}</span></label>
+      ${ed ? `<button type="button" class="ib mk-rem" title="Excluir marco" aria-label="Excluir marco"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>` : "<span></span>"}
+    </div>`; };
+  const ler = ()=>{ document.querySelectorAll("#mkLista .mk-l").forEach(el=>{ const m = L[+el.dataset.i]; if (!m || !ed) return;
+    m.nome = el.querySelector(".mk-n").value.trim(); m.data = el.querySelector(".mk-dt").value || null;
+    const it = el.querySelector(".mk-it"); m.interno = it ? (it.value || null) : null; m.entregue = el.querySelector(".mk-ok").checked; }); };
+  const desenhar = ()=>{
+    $("#mkLista").innerHTML = L.length ? L.map(linha).join("") : `<div class="sub" style="padding:8px">Nenhum marco ainda.${ed?" Use os botões abaixo para adicionar.":""}</div>`;
+    const sm = info.sem_marco, comSug = sm.filter(t=>t.sugerido).length;
+    $("#mkSem").innerHTML = sm.length && ed ? `<div class="mk-faixa"><span style="margin-right:auto"><b>${sm.length} ${sm.length>1?"tarefas abertas":"tarefa aberta"} sem marco.</b> ${comSug ? `Pela regra, ${comSug} ${comSug>1?"têm":"tem"} marco sugerido${sm.length-comSug?`; ${sm.length-comSug} fica${sm.length-comSug>1?"m":""} sem marco`:""}.` : "Nenhuma se encaixa nos marcos pendentes."}</span>${comSug?'<button type="button" class="btn pri" id="mkVinc" style="height:34px">Vincular automaticamente</button>':""}</div>` : "";
+    if ($("#mkVinc")) $("#mkVinc").onclick = ()=>{ fecharModal(); modalVincular(pid, info); };
+  };
+  abrirModal(`${cabModal("MARCOS DO PROJETO")}<div class="mc">
+    <div class="sub" style="margin-top:-6px">${esc(info.projeto.nome)} · gerente: ${esc(info.projeto.gerente||"—")}${ed?"":" · só o gerente edita"}</div>
+    <datalist id="mkTipos">${TIPOS_MARCO.map(t=>`<option value="${t}">`).join("")}</datalist>
+    <div class="mk-cab"><span></span><span>Marco</span><span>Data do cliente</span><span>Prazo interno</span><span>Situação · tarefas</span><span></span></div>
+    <div id="mkLista" class="mk-lista"></div>
+    <div id="mkSem"></div>
+    ${ed ? `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="sub" style="font-weight:600">Adicionar:</span>${["Pré-forma","__rev","Executivo","Outro"].map(t=>`<button type="button" class="mk-add" data-t="${t}">+ ${t==="__rev"?"Revisão":t}</button>`).join("")}</div>` : ""}
+    <div class="dica">O prazo interno é opcional: defina só nos marcos em que a equipe quer folga.${info.tem_interno?"":" (O campo “Prazo interno” não foi encontrado nos Marcos do Odoo.)"} Os marcos ficam no Odoo, no próprio projeto, e aparecem no Cronograma e na Visão geral.</div></div>
+  <footer>${ed?`<button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="mkOk">Salvar no Odoo</button>`:`<button type="button" class="btn pri" data-fechar>Fechar</button>`}</footer>`);
+  desenhar();
+  if (!ed) return;
+  $("#mkLista").addEventListener("click", e=>{
+    const el = e.target.closest(".mk-l"); if (!el) return; const i = +el.dataset.i;
+    if (e.target.closest(".mk-rem")){ ler(); const m = L[i]; if (m.id){ if (m.total && !confirm(`${m.total} tarefa(s) estão ligadas a "${m.nome}" e ficarão sem marco. Excluir mesmo assim?`)) return; remover.push(m.id); } L.splice(i,1); desenhar(); }
+    else if (e.target.closest(".mk-def")){ ler(); L[i]._int = true; L[i].interno = ""; desenhar(); const it = $("#mkLista").querySelectorAll(".mk-l")[i].querySelector(".mk-it"); it && it.focus(); }
+    else if (e.target.closest(".mk-tirar")){ ler(); L[i]._int = false; L[i].interno = null; desenhar(); }
+  });
+  document.querySelectorAll(".mk-add").forEach(b=>b.onclick = ()=>{ ler(); const t = b.dataset.t;
+    L.push({id:null, nome: t==="__rev" ? proximaRevisao(L) : t==="Outro" ? "" : t, data:null, interno:null, entregue:false, total:0, feitas:0, sem_data:0});
+    desenhar(); const ls = $("#mkLista").querySelectorAll(".mk-l"); const ult = ls[ls.length-1]; (t==="Outro" ? ult.querySelector(".mk-n") : ult.querySelector(".mk-dt")).focus(); });
+  $("#mkOk").onclick = ()=>{
+    ler();
+    const falta = L.find(m=>!m.nome || !m.data); if (falta){ toast("Cada marco precisa de nome e data do cliente", {erro:true}); return; }
+    const ruim = L.find(m=>m.interno && m.interno > m.data); if (ruim){ toast(`O prazo interno de "${ruim.nome}" está depois da data do cliente`, {erro:true}); return; }
+    fecharModal();
+    acao("marcos_salvar", {projeto:pid, marcos:L.map(m=>({id:m.id, nome:m.nome, data:m.data, interno:m.interno||null, entregue:m.entregue})), remover});
+  };
+}
+async function modalVincular(pid, info){
+  if (!info) info = await api("/api/marcos?projeto="+pid);
+  const pend = info.marcos.filter(m=>!m.entregue);
+  const grupos = {};
+  info.sem_marco.forEach(t=>{ (grupos[t.sugerido||0] = grupos[t.sugerido||0] || []).push(t); });
+  const ordem = pend.map(m=>m.id).filter(id=>grupos[id]).concat(grupos[0]?[0]:[]);
+  const opc = sel => `<option value="">Sem marco</option>` + pend.map(m=>`<option value="${m.id}" ${m.id===sel?"selected":""}>${esc(m.nome)} · ${ddmm(m.data)}</option>`).join("");
+  abrirModal(`${cabModal("VINCULAR TAREFAS AOS MARCOS")}<div class="mc">
+    <div class="sub" style="margin-top:-6px">${esc(info.projeto.nome)} · ${info.sem_marco.length} tarefas abertas sem marco</div>
+    <div class="vn-lista">${ordem.map(k=>{ const m = pend.find(x=>x.id===+k);
+      return `<div class="vn-g"><h3><span class="mk-d" style="${m?`border-color:${corMarco(m)}`:"border-style:dashed;border-color:var(--muted)"}"></span>${m?`${esc(m.nome)} · ${ddmm(m.data)}`:"Fica sem marco"}<span class="sub">${m?(m.tipo==="revisao"?" · revisão pendente mais próxima":""):" · não entra no Cronograma"}</span></h3>
+      ${grupos[k].map(t=>`<label class="vn-t"><input type="checkbox" data-t="${t.id}" ${t.sugerido?"checked":""}><b>${esc(t.nome)}</b><span class="sub">${esc(t.estagio||"")}</span><span class="sub">${esc(t.motivo)}</span><select class="in" data-m="${t.id}" aria-label="Marco de ${esc(t.nome)}">${opc(t.sugerido)}</select></label>`).join("")}</div>`; }).join("")}</div>
+    <div class="dica">Dá para desmarcar alguma ou trocar o marco antes de gravar. Tarefas que já têm marco não são mexidas. Depois, o Desfazer volta tudo.</div></div>
+  <footer><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="vnOk">Vincular no Odoo</button></footer>`);
+  const conta = ()=>{ const n = [...document.querySelectorAll(".vn-t input[data-t]")].filter(c=>c.checked && document.querySelector(`select[data-m="${c.dataset.t}"]`).value).length; $("#vnOk").textContent = `Vincular ${n} no Odoo`; $("#vnOk").disabled = !n; };
+  document.querySelectorAll(".vn-t select").forEach(s=>s.addEventListener("change", ()=>{ const c = document.querySelector(`input[data-t="${s.dataset.m}"]`); c.checked = !!s.value; conta(); }));
+  document.querySelectorAll(".vn-t input[data-t]").forEach(c=>c.addEventListener("change", conta));
+  conta();
+  $("#vnOk").onclick = ()=>{
+    const pares = [...document.querySelectorAll(".vn-t input[data-t]")].filter(c=>c.checked).map(c=>({id:+c.dataset.t, marco:+document.querySelector(`select[data-m="${c.dataset.t}"]`).value||null})).filter(p=>p.marco);
+    fecharModal(); acao("vincular_marcos", {pares});
+  };
+}
 
 /* ---------------- montar scrum (gerente planeja a semana da equipe, em rascunho) */
 const SC = { ini:null, dados:null, sel:null, todos:false, aba:"sem_data", busca:"", proj:"", verTodas:false, rasc:{}, hist:[], arr:null };

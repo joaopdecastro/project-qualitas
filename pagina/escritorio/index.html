@@ -96,13 +96,21 @@ select,input[type=search]{font-size:13px;min-height:36px;padding:0 10px;border-r
 .grp:hover{background:var(--soft)}
 /* cronograma */
 .cr{position:relative}
-.cr-row{display:flex;height:38px;align-items:stretch}
+.cr-row{display:flex;height:44px;align-items:stretch}
+.cr-dm{position:absolute;top:17px;width:14px;height:14px;transform:rotate(45deg);border:2px solid var(--title);background:var(--card);box-sizing:border-box;border-radius:2px;padding:0;cursor:pointer;z-index:2}
+.cr-dm:hover,.cr-dm:focus-visible{transform:rotate(45deg) scale(1.25)}
+.cr-dm .ck{position:absolute;inset:0;transform:rotate(-45deg);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.cr-di{position:absolute;top:20px;width:9px;height:9px;transform:rotate(45deg);border:1.5px solid var(--title);background:var(--card);box-sizing:border-box;pointer-events:none;z-index:1}
+.cr-dl{position:absolute;top:24px;height:0;border-top:1.5px dotted var(--title);pointer-events:none}
+.cr-sg{position:absolute;top:2px;width:44px;text-align:center;font-size:9.5px;font-weight:700;letter-spacing:.02em;pointer-events:none;white-space:nowrap}
+.pm-lista{display:flex;flex-direction:column;gap:4px;max-height:150px;overflow:auto}
+.pm-it{display:grid;grid-template-columns:14px minmax(0,260px) 56px 1fr;gap:10px;align-items:center;padding:6px 10px;border-radius:9px;background:var(--soft);font-size:12.5px;border:0;text-align:left;cursor:pointer;color:var(--ink);width:100%}
 .cr-lab{position:sticky;left:0;z-index:2;flex:0 0 260px;background:var(--card);border-right:1px solid var(--line);display:flex;align-items:center;padding:0 10px;min-width:0}
 .cr-row:hover .cr-lab{background:var(--soft)}
 .cr-trk{position:relative;flex:none}
 .cr-head{position:sticky;top:0;z-index:3;background:var(--card);border-bottom:1px solid var(--line)}
 .cr-head .cr-lab{z-index:4}
-.cr-bar{position:absolute;top:12px;height:14px;border-radius:7px;overflow:hidden;cursor:pointer;border:0;padding:0}
+.cr-bar{position:absolute;top:19px;height:10px;height:14px;border-radius:7px;overflow:hidden;cursor:pointer;border:0;padding:0}
 .cr-mk{position:absolute;pointer-events:none}
 /* equipe */
 .hm td.c{text-align:center;font-weight:600;font-size:12px;padding:0;height:36px;min-width:54px;cursor:pointer;border-left:2px solid #fff}
@@ -184,7 +192,7 @@ const S = {
   ok:  {label:"No prazo",          bar:"var(--ok)", bg:"var(--okb)", fg:"var(--okf)", light:"var(--okl)", row:"#fff"},
   warn:{label:"Passou do interno", bar:"var(--wa)", bg:"var(--wab)", fg:"var(--waf)", light:"var(--wal)", row:"#FFFDF7"},
   late:{label:"Atrasado",          bar:"var(--la)", bg:"var(--lab)", fg:"var(--laf)", light:"var(--lal)", row:"#FFF8F7"},
-  none:{label:"Sem prazo",         bar:"var(--no)", bg:"var(--nob)", fg:"var(--nof)", light:"var(--nol)", row:"#fff"},
+  none:{label:"Sem marcos",        bar:"var(--no)", bg:"var(--nob)", fg:"var(--nof)", light:"var(--nol)", row:"#fff"},
   done:{label:"Entregue",          bar:"var(--ac)", bg:"var(--acl)", fg:"var(--title)", light:"#CBD5EE", row:"var(--card)"}
 };
 const CORES = ["var(--ac)","#7A4A9E","#1F7A8C","#A34A1C","#2F6B3A","#8C3B5B","#4A5A8C","#6B5A1F"];
@@ -229,7 +237,7 @@ const ico = (p, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" 
 const pl = (n, s, p) => `${n} ${n === 1 ? s : (p || s + "s")}`;
 const faseDots = p => { const i = dados.fases.indexOf(p.fase); return `<span class="fd" aria-hidden="true">${dados.fases.map((_, k) => `<i class="${k <= i ? "on" : ""}"></i>`).join("")}</span>`; };
 const etapa = p => (p.estagio_cod ? p.estagio_cod + " · " : "") + p.estagio;
-const tipProj = p => `${p.codigo} · ${p.nome}\n${p.cliente}\nGerente: ${p.resp}\nEtapa: ${etapa(p)} (${p.fase})\nInício ${fmt(p.inicio)} · Interno ${fmt(p.interno)} · Oficial ${fmt(p.oficial)}\nTarefas: ${p.feitas} de ${p.total} feitas\nSituação: ${S[p.situacao].label}${p.dias ? ` (${p.dias} dias)` : ""}`;
+const tipProj = p => `${p.codigo} · ${p.nome}\n${p.cliente}\nGerente: ${p.resp}\nEtapa: ${etapa(p)} (${p.fase})\nInício ${fmt(p.inicio)}${p.proximo ? ` · Próximo marco: ${p.proximo.nome} ${fmt(p.proximo.data)}${p.proximo.interno ? ` (interno ${fmt(p.proximo.interno)})` : ""}` : (p.marcos && p.marcos.length ? " · todos os marcos entregues" : " · sem marcos")}\nTarefas: ${p.feitas} de ${p.total} feitas\nSituação: ${S[p.situacao].label}${p.dias ? ` (${p.dias} dias)` : ""}`;
 
 // ======================================================================= dados
 async function carregar() {
@@ -314,7 +322,7 @@ function bolhasGer(C, mini) {
   const cls = mini ? "bub mi" : "bub";
   return `<div role="group" aria-label="Escolher gerentes" style="display:flex;flex-wrap:wrap;gap:${mini ? "10px 6px" : "14px 8px"};padding:${mini ? "6px 2px 0" : "6px 2px 0"};align-items:center">
       <button type="button" class="${cls}" data-act="limpager" aria-pressed="${!ui.gers.length}" aria-label="Todos os gerentes" data-tip="Todos os gerentes\n${C.geral.length} projetos"><span class="c" style="background:var(--line2);color:var(--title);font-size:${mini ? 9 : 12}px">Todos<span class="b">${C.geral.length}</span></span><span class="nm">Todos</span></button>
-      ${SG.map(g => { const on = ui.gers.includes(g.nome); return `<button type="button" class="${cls}" data-act="ger" data-v="${esc(g.nome)}" aria-pressed="${on}" aria-label="${esc(g.nome)}" data-tip="${esc(g.nome)}\n${pl(g.total, "projeto")}${g.late ? `\n${g.late} atrasado(s)` : ""}${g.warn ? `\n${g.warn} passou do interno` : ""}${g.none ? `\n${g.none} sem prazo` : ""}" style="opacity:${ui.gers.length && !on ? .45 : 1}">
+      ${SG.map(g => { const on = ui.gers.includes(g.nome); return `<button type="button" class="${cls}" data-act="ger" data-v="${esc(g.nome)}" aria-pressed="${on}" aria-label="${esc(g.nome)}" data-tip="${esc(g.nome)}\n${pl(g.total, "projeto")}${g.late ? `\n${g.late} atrasado(s)` : ""}${g.warn ? `\n${g.warn} passou do interno` : ""}${g.none ? `\n${g.none} sem marcos` : ""}" style="opacity:${ui.gers.length && !on ? .45 : 1}">
         <span class="c" style="background:${cor(g.nome)}">${esc(ini(g.nome))}<span class="b">${g.total}</span><span class="x" style="background:${piorG(g)}"></span></span><span class="nm">${esc(g.nome.split(" ")[0])}</span></button>`; }).join("")}
     </div>`;
 }
@@ -322,9 +330,9 @@ function bolhasGer(C, mini) {
 // ----------------------------------------------------------------------- cronograma
 function telaCron(C) {
   const fase = ui.faseCron;
-  const L = C.P.filter(p => !fase || p.fase === fase);
+  const L = C.P.filter(p => !fase || p.fase === fase).slice().sort((a, b) => (a.oficial || (a.fim ? "9998" : "9999")).localeCompare(b.oficial || (b.fim ? "9998" : "9999")) || String(a.codigo).localeCompare(String(b.codigo)));
   const ppd = {semana: 26, mes: 7, tri: 2.6}[ui.zoom];
-  const ds = L.flatMap(p => [p.inicio, p.interno, p.oficial]).filter(Boolean).map(D);
+  const ds = L.flatMap(p => [p.inicio].concat((p.marcos || []).flatMap(m => [m.data, m.interno]))).filter(Boolean).map(D);
   let a = new Date(Math.min(addD(C.hoje, -21), ...ds)); a = seg2(new Date(a.getFullYear(), a.getMonth(), 1, 12));
   let b = new Date(Math.max(addD(C.hoje, 60), ...ds)); b = addD(new Date(b.getFullYear(), b.getMonth() + 1, 1, 12), 7);
   const nd = dias(a, b), W = nd * ppd, X = d => dias(a, d) * ppd, LAB = 260;
@@ -347,13 +355,18 @@ function telaCron(C) {
   }
   const fundo = ui.zoom === "semana" ? `background-image:repeating-linear-gradient(to right,transparent 0 ${5 * ppd}px,var(--soft) ${5 * ppd}px ${7 * ppd}px);background-position:${LAB}px 0;` : "";
   const rows = L.map((p, i) => {
-    const s = S[p.situacao], i0 = p.inicio || p.interno || p.oficial, i1 = p.oficial || p.interno || i0;
+    const s = S[p.situacao], M = p.marcos || [], i0 = p.inicio || (M[0] && M[0].data), i1 = p.fim || i0;
     let trk = "";
-    if (i0) { const x0 = X(D(i0)), x1 = X(D(i1)) + ppd, g = pct(p.feitas, p.total);
-      trk += `<button type="button" class="cr-bar grow" data-act="sel" data-v="${p.id}" data-tip="${esc(tipProj(p))}" style="left:${x0}px;width:${Math.max(x1 - x0, 6)}px;background:${s.light};animation-delay:${(Math.min(i, 25) * .03).toFixed(2)}s" aria-label="${esc(p.codigo + " " + p.nome)}"><span style="display:block;width:${g}%;height:100%;background:${s.bar}"></span></button>`;
-      if (p.oficial) trk += `<div class="cr-mk" style="left:${X(D(p.oficial)) + ppd - 1}px;top:7px;width:3px;height:24px;background:var(--navy);border-radius:2px"></div>`;
-      if (p.interno) trk += `<div class="cr-mk" style="left:${X(D(p.interno)) + ppd / 2 - 6}px;top:13px;width:12px;height:12px;transform:rotate(45deg);background:var(--navy);border:2px solid #fff"></div>`;
-    } else trk = `<div class="mut" style="position:absolute;left:${xh + 12}px;top:11px;font-size:12px">sem datas cadastradas</div>`;
+    if (i0) { const x0 = X(D(i0)), x1 = X(D(i1)) + ppd;
+      const ult = M.filter(m => m.entregue && m.data).pop(), g = M.length ? (ult ? Math.min(100, Math.max(0, (X(D(ult.data)) + ppd / 2 - x0) / Math.max(x1 - x0, 1) * 100)) : 0) : pct(p.feitas, p.total);
+      trk += `<button type="button" class="cr-bar grow" data-act="sel" data-v="${p.id}" data-tip="${esc(tipProj(p))}" style="left:${x0}px;width:${Math.max(x1 - x0, 6)}px;background:${M.length ? "var(--okl)" : s.light};animation-delay:${(Math.min(i, 25) * .03).toFixed(2)}s" aria-label="${esc(p.codigo + " " + p.nome)}"><span style="display:block;width:${g}%;height:100%;background:${M.length ? "var(--ok)" : s.bar}"></span></button>`;
+      M.forEach(m => { if (!m.data) return; const xc = X(D(m.data)) + ppd / 2, c = corMk(m, C.hoje);
+        if (m.interno && !m.entregue) { const xi = X(D(m.interno)) + ppd / 2;
+          if (xc > xi) trk += `<div class="cr-dl" style="left:${xi}px;width:${xc - xi}px;border-color:${c}"></div>`;
+          trk += `<div class="cr-di" style="left:${xi - 4.5}px;border-color:${c}"></div>`; }
+        trk += `<div class="cr-sg" style="left:${xc - 22}px;color:${c}">${esc(m.sigla)}</div>`;
+        trk += `<button type="button" class="cr-dm" data-act="marcos" data-v="${p.id}" data-tip="${esc(tipMarco(p, m, C.hoje))}" aria-label="${esc(m.nome + " " + fmt(m.data))}" style="left:${xc - 7}px;border-color:${c};${m.entregue || c !== "var(--title)" ? `background:${c}` : ""}">${m.entregue ? '<span class="ck">✓</span>' : ""}</button>`; });
+    } else trk = `<div class="mut" style="position:absolute;left:${xh + 12}px;top:14px;font-size:12px">sem marcos cadastrados${MESA && MESA.modalMarcos ? ` · <button type="button" class="lnk" data-act="marcos" data-v="${p.id}" style="display:inline;color:var(--ac);font-weight:600">cadastrar</button>` : ""}</div>`;
     return `<div class="cr-row ${animar ? "rise" : ""}" style="width:${LAB + W}px;${animar ? `animation-delay:${(Math.min(i, 25) * .02).toFixed(2)}s` : ""}">
       <div class="cr-lab"><button type="button" class="lnk" data-act="sel" data-v="${p.id}" style="width:100%"><b class="ell" style="font-size:13px">${esc(p.codigo)} · ${esc(p.nome)}</b><span class="mut ell" style="font-size:11px">${esc(p.resp)} · ${esc(etapa(p))}</span></button></div>
       <div class="cr-trk" style="width:${W}px">${trk}</div></div>`;
@@ -369,23 +382,44 @@ function telaCron(C) {
       <div class="seg" role="group" aria-label="Fase">${fases.map(([k, l, n]) => `<button type="button" data-act="fasecron" data-v="${esc(k)}" aria-pressed="${fase === k}">${esc(l)} <span class="c">${n}</span></button>`).join("")}</div>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
         <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12px" class="mut">
-          <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:9px;height:9px;transform:rotate(45deg);background:var(--navy)"></span>Prazo interno</span>
-          <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:3px;height:13px;background:var(--navy)"></span>Prazo oficial</span>
+          <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:10px;height:10px;transform:rotate(45deg);border:2px solid var(--title);box-sizing:border-box"></span>Marco (data do cliente)</span>
+          <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:7px;height:7px;transform:rotate(45deg);border:1.5px solid var(--title);box-sizing:border-box"></span><span style="width:12px;border-top:1.5px dotted var(--title)"></span>Prazo interno</span>
+          <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:10px;height:10px;transform:rotate(45deg);background:var(--ok)"></span>Entregue</span>
           <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:2px;height:13px;background:var(--la)"></span>Hoje</span>
-          <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:16px;height:7px;border-radius:4px;background:linear-gradient(to right,var(--ok) 50%,var(--okl) 50%)"></span>Tarefas feitas</span></div>
+          <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:16px;height:7px;border-radius:4px;background:linear-gradient(to right,var(--ok) 50%,var(--okl) 50%)"></span>Etapas entregues</span></div>
         <div class="seg" role="group" aria-label="Zoom">${[["semana","Semana"],["mes","Mês"],["tri","Trimestre"]].map(([k, l]) => `<button type="button" data-act="zoom" data-v="${k}" aria-pressed="${ui.zoom === k}">${l}</button>`).join("")}</div>
         <button type="button" class="btn pri" data-act="hoje">${ico('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 16)} Ir para hoje</button>
       </div>
     </div>
     <div class="scroll" data-keep="cron" data-hoje="${xh}" style="flex:1;border-top:1px solid var(--line);border-radius:0 0 14px 14px">
       <div class="cr" style="width:${LAB + W}px;${fundo}">
-        <div class="cr-row cr-head" style="height:44px;width:${LAB + W}px"><div class="cr-lab" style="font-size:11px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.05em">${pl(L.length, "projeto")} · mais recentes primeiro</div>
+        <div class="cr-row cr-head" style="height:44px;width:${LAB + W}px"><div class="cr-lab" style="font-size:11px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.05em">${pl(L.length, "projeto")} · próximo marco primeiro</div>
           <div class="cr-trk" style="width:${W}px">${meses}${sub}<div style="position:absolute;left:${xh + ppd / 2 - 1}px;top:22px;bottom:0;width:2px;background:var(--la)"></div></div></div>
         ${linhas}
         <div style="position:absolute;left:${LAB + xh + ppd / 2 - 1}px;top:44px;bottom:0;width:2px;background:var(--la);opacity:.75;z-index:1;pointer-events:none"></div>
         ${rows || `<div class="vazio" style="position:sticky;left:0;width:min(100%,600px)">Nenhum projeto nesta fase com esses filtros.</div>`}
       </div>
-    </div></section>`;
+    </div>
+    ${proximosMarcos(L, C)}</section>`;
+}
+function corMk(m, hoje) {
+  if (m.entregue) return "var(--ok)";
+  const d = dias(hoje, D(m.data));
+  return d < 0 ? "var(--la)" : (d <= 7 || (m.interno && dias(hoje, D(m.interno)) < 0)) ? "var(--wa)" : "var(--title)";
+}
+function tipMarco(p, m, hoje) {
+  const fd = x => { const n = dias(hoje, D(x)); return n === 0 ? "hoje" : n > 0 ? `faltam ${pl(n, "dia")}` : `${pl(-n, "dia")} de atraso`; };
+  return `${p.codigo} · ${m.nome}\nCliente: ${fmt(m.data)}${m.entregue ? "" : " · " + fd(m.data)}${m.interno ? `\nPrazo interno: ${fmt(m.interno)}${m.entregue ? "" : " · " + fd(m.interno)}` : ""}${m.entregue ? `\nEntregue${m.entregue_em ? " em " + fmt(m.entregue_em) : ""}` : ""}${m.total ? `\n${m.feitas} de ${pl(m.total, "tarefa")} ligadas concluídas${m.sem_data ? ` · ${m.sem_data} sem data` : ""}` : ""}${MESA ? "\nClique para ver os marcos" : ""}`;
+}
+function proximosMarcos(L, C) {
+  const lim = addD(C.hoje, 14), it = [];
+  L.forEach(p => (p.marcos || []).forEach(m => { if (!m.entregue && m.data && D(m.data) <= lim) it.push({p, m, d: dias(C.hoje, D(m.data))}); }));
+  if (!it.length) return "";
+  it.sort((a, b) => a.d - b.d);
+  return `<div class="pad" style="border-top:1px solid var(--line);padding-top:10px;padding-bottom:12px">
+    <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--title);margin-bottom:6px">Próximos marcos · 14 dias</div>
+    <div class="pm-lista">${it.map(({p, m, d}) => { const c = corMk(m, C.hoje), int = m.interno && dias(C.hoje, D(m.interno)) < 0;
+      return `<button type="button" class="pm-it" data-act="marcos" data-v="${p.id}" data-tip="${esc(tipMarco(p, m, C.hoje))}"><span style="width:10px;height:10px;transform:rotate(45deg);background:${c}"></span><b class="ell">${esc(p.codigo)} · ${esc(m.nome)}</b><span>${fmt(m.data)}</span><span style="color:${d < 0 ? "var(--laf)" : "var(--mut)"}">${d < 0 ? pl(-d, "dia") + " de atraso" : d === 0 ? "hoje" : d === 1 ? "amanhã" : "em " + pl(d, "dia")}${int ? ` · interno ${fmt(m.interno)} passou` : ""}${m.total && m.feitas < m.total ? ` · ${m.total - m.feitas} tarefa(s) aberta(s)` : ""}</span></button>`; }).join("")}</div></div>`;
 }
 
 // ----------------------------------------------------------------------- visão geral
@@ -398,10 +432,10 @@ function telaVisao(C) {
   const seg = (n, c, d) => n ? `<div class="grow" style="flex:${n};background:${c};animation-delay:${d}s"></div>` : "";
   const kpis = `<section class="kpis" aria-label="Indicadores">
     <div class="kpi rise"><div class="l">Projetos em andamento</div><div class="num">${T.length}</div>
-      <div style="display:flex;height:6px;border-radius:3px;overflow:hidden;gap:2px;background:var(--line2)" role="img" aria-label="${nOk} no prazo, ${nWa} passaram do interno, ${nLa} atrasados, ${nNo} sem prazo">${seg(nOk,"var(--ok)",0)}${seg(nWa,"var(--wa)",.1)}${seg(nLa,"var(--la)",.2)}${seg(nNo,"var(--no)",.3)}</div></div>
-    <div class="kpi rise" style="background:var(--lab);border-color:#F1C6C0;animation-delay:.06s"><div class="l" style="color:var(--laf);display:flex;align-items:center;gap:7px"><span class="dot ${nLa ? "blink" : ""}" style="background:var(--la)"></span>Atrasados no oficial</div><div class="num" style="color:var(--laf)">${nLa}</div><div class="s" style="color:var(--laf)">${pior ? `pior: ${esc(pior.codigo)} · ${pl(pior.dias, "dia")}` : "nenhum"}</div></div>
-    <div class="kpi rise" style="background:var(--wab);border-color:#F0D49C;animation-delay:.12s"><div class="l" style="color:var(--waf)">Passaram do interno</div><div class="num" style="color:var(--waf)">${nWa}</div><div class="s" style="color:var(--waf)">ainda dentro do oficial</div></div>
-    <div class="kpi rise" style="animation-delay:.18s"><div class="l">Entregas em ${dados.janela_entregas || 15} dias</div><div class="num">${entregas.length}</div><div class="s ell">${entregas.slice(0, 3).map(p => `${esc(p.codigo)} ${fmt(p.oficial)}`).join(" · ") || "nenhuma"}</div></div>
+      <div style="display:flex;height:6px;border-radius:3px;overflow:hidden;gap:2px;background:var(--line2)" role="img" aria-label="${nOk} no prazo, ${nWa} passaram do interno, ${nLa} atrasados, ${nNo} sem marcos">${seg(nOk,"var(--ok)",0)}${seg(nWa,"var(--wa)",.1)}${seg(nLa,"var(--la)",.2)}${seg(nNo,"var(--no)",.3)}</div></div>
+    <div class="kpi rise" style="background:var(--lab);border-color:#F1C6C0;animation-delay:.06s"><div class="l" style="color:var(--laf);display:flex;align-items:center;gap:7px"><span class="dot ${nLa ? "blink" : ""}" style="background:var(--la)"></span>Marco atrasado</div><div class="num" style="color:var(--laf)">${nLa}</div><div class="s" style="color:var(--laf)">${pior ? `pior: ${esc(pior.codigo)} · ${pl(pior.dias, "dia")}` : "nenhum"}</div></div>
+    <div class="kpi rise" style="background:var(--wab);border-color:#F0D49C;animation-delay:.12s"><div class="l" style="color:var(--waf)">Passaram do interno</div><div class="num" style="color:var(--waf)">${nWa}</div><div class="s" style="color:var(--waf)">do próximo marco, antes da data do cliente</div></div>
+    <div class="kpi rise" style="animation-delay:.18s"><div class="l">Marcos em ${dados.janela_entregas || 15} dias</div><div class="num">${entregas.length}</div><div class="s ell">${entregas.slice(0, 3).map(p => `${esc(p.codigo)} ${fmt(p.oficial)}`).join(" · ") || "nenhuma"}</div></div>
     <div class="kpi rise" style="flex-direction:row;align-items:center;gap:12px;animation-delay:.24s">
       <svg width="58" height="58" viewBox="0 0 60 60" role="img" aria-label="${pg}% das tarefas concluídas" style="flex:none"><circle cx="30" cy="30" r="23" fill="none" stroke="var(--line2)" stroke-width="7"/>
       <circle class="draw" cx="30" cy="30" r="23" fill="none" stroke="var(--ac)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(144.5 * pg / 100).toFixed(1)} 400" transform="rotate(-90 30 30)"/>
@@ -421,7 +455,7 @@ function telaVisao(C) {
         <g transform="rotate(-90 70 70)"><circle cx="70" cy="70" r="54" fill="none" stroke="var(--line2)" stroke-width="18"/>${arcos}</g>
         <text x="70" y="74" text-anchor="middle" font-family="Jost,sans-serif" font-size="32" font-weight="600" fill="var(--title)">${T.length}</text>
         <text x="70" y="93" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--mut)">projetos</text></svg>
-      <div style="flex:1;display:flex;flex-direction:column;gap:1px;font-size:13px;min-width:0">${leg("ok","var(--ok)","No prazo",nOk)}${leg("warn","var(--wa)","Passou do interno",nWa)}${leg("late","var(--la)","Atrasado",nLa)}${nNo ? leg("none","var(--no)","Sem prazo",nNo) : ""}</div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:1px;font-size:13px;min-width:0">${leg("ok","var(--ok)","No prazo",nOk)}${leg("warn","var(--wa)","Passou do interno",nWa)}${leg("late","var(--la)","Atrasado",nLa)}${nNo ? leg("none","var(--no)","Sem marcos",nNo) : ""}</div>
     </div></section>`;
 
   // precisa de atenção
@@ -429,13 +463,13 @@ function telaVisao(C) {
   const naJanela = d => d && D(d) >= C.hoje && D(d) <= em7;
   const G = [
     ["prazo7", "Prazos nos próximos 7 dias", "var(--wa)", T.filter(p => naJanela(p.interno) || naJanela(p.oficial)).sort((a, b) => (a.interno || a.oficial).localeCompare(b.interno || b.oficial)),
-      p => [naJanela(p.interno) && `interno ${fmt(p.interno)}`, naJanela(p.oficial) && `oficial ${fmt(p.oficial)}`].filter(Boolean).join(" · ")],
+      p => [naJanela(p.interno) && `interno ${fmt(p.interno)}`, naJanela(p.oficial) && `${p.proximo ? p.proximo.nome : "marco"} ${fmt(p.oficial)}`].filter(Boolean).join(" · ")],
     ["venc7", "Tarefas vencidas há mais de 7 dias", "var(--la)", T.filter(p => p.tarefas.some(t => !t.feita && t.prazo && D(t.prazo) < ha7)),
       p => pl(p.tarefas.filter(t => !t.feita && t.prazo && D(t.prazo) < ha7).length, "tarefa")],
     ["semresp", "Tarefas sem responsável", "var(--la)", T.filter(p => p.tarefas.some(t => !t.feita && t.resp.includes("Sem atribuição"))),
       p => pl(p.tarefas.filter(t => !t.feita && t.resp.includes("Sem atribuição")).length, "tarefa")],
-    ["semprazo", "Projetos sem prazo cadastrado", "var(--no)", T.filter(p => !p.interno || !p.oficial),
-      p => !p.interno && !p.oficial ? "sem os dois prazos" : !p.interno ? "sem prazo interno" : "sem prazo oficial"],
+    ["semprazo", "Projetos sem marcos", "var(--no)", T.filter(p => !(p.marcos || []).length),
+      p => "nenhum marco cadastrado"],
     ["semtar", "Projetos sem tarefas", "var(--no)", T.filter(p => !p.total), () => "nenhuma tarefa no Odoo"]
   ];
   const atencao = `<section class="card pad col" style="gap:4px;flex:0 1 auto;max-height:46%" aria-label="Precisa de atenção">
@@ -454,7 +488,7 @@ function telaVisao(C) {
     <div class="col" style="gap:5px;border-top:1px solid var(--line2);padding-top:10px">
       <div class="hdr"><b style="font-size:13px">Por fase</b><span class="mut" style="font-size:12px">${pl(T.length, "projeto")}</span></div>
       ${porFase.map(([f, L], i) => { const sit = k => L.filter(p => p.situacao === k).length;
-        return `<button type="button" class="prow" data-act="vercron" data-v="${esc(f)}" style="display:grid;grid-template-columns:96px 1fr 34px;gap:10px;padding:4px 6px" data-tip="${esc(f)}: ${pl(L.length, "projeto")}\n${sit("ok")} no prazo · ${sit("warn")} passou do interno · ${sit("late")} atrasado(s)${sit("none") ? ` · ${sit("none")} sem prazo` : ""}\nClique para ver no cronograma">
+        return `<button type="button" class="prow" data-act="vercron" data-v="${esc(f)}" style="display:grid;grid-template-columns:96px 1fr 34px;gap:10px;padding:4px 6px" data-tip="${esc(f)}: ${pl(L.length, "projeto")}\n${sit("ok")} no prazo · ${sit("warn")} passou do interno · ${sit("late")} atrasado(s)${sit("none") ? ` · ${sit("none")} sem marcos` : ""}\nClique para ver no cronograma">
         <span style="font-size:12px">${esc(f)}</span>
         <div style="height:10px;border-radius:5px;background:var(--line2)"><div class="grow" style="width:${(L.length / maxF * 100).toFixed(1)}%;height:10px;border-radius:5px;display:flex;gap:2px;overflow:hidden;animation-delay:${(i * .06).toFixed(2)}s">
           ${[["ok","var(--ok)"],["warn","var(--wa)"],["late","var(--la)"],["none","var(--no)"]].map(([k, c]) => sit(k) ? `<div style="flex:${sit(k)};background:${c}"></div>` : "").join("")}</div></div>
@@ -464,7 +498,7 @@ function telaVisao(C) {
   // próximas entregas (45 dias), em linha do tempo
   const lim45 = addD(C.hoje, 45);
   const marcos = [];
-  T.forEach(p => { [["interno", p.interno], ["oficial", p.oficial]].forEach(([k, d]) => { if (d && D(d) >= addD(C.hoje, -7) && D(d) <= lim45) marcos.push({p, k, d}); }); });
+  T.forEach(p => (p.marcos || []).filter(m => !m.entregue).forEach(m => { [["interno", m.interno], ["oficial", m.data]].forEach(([k, d]) => { if (d && D(d) >= addD(C.hoje, -7) && D(d) <= lim45) marcos.push({p, k, d, m}); }); }));
   marcos.sort((a, b) => a.d.localeCompare(b.d));
   const semanasM = Array.from({length: 7}, (_, i) => addD(seg2(C.hoje), i * 7));
   const porSem = semanasM.map(w => marcos.filter(m => D(m.d) >= w && D(m.d) < addD(w, 7)));
@@ -473,18 +507,18 @@ function telaVisao(C) {
     <div class="hdr"><h2>Próximos prazos</h2><span class="mut" style="font-size:12px">${pl(marcos.length, "marco")} · 6 semanas</span></div>
     <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:74px" role="img" aria-label="Prazos por semana">
       ${porSem.map((L, i) => { const ofi = L.filter(m => m.k === "oficial").length, int = L.length - ofi; const w = semanasM[i];
-        return `<div style="display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end" data-tip="Semana de ${fmt(iso(w))}\n${ofi} prazo(s) oficial · ${int} interno(s)">
+        return `<div style="display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end" data-tip="Semana de ${fmt(iso(w))}\n${ofi} marco(s) · ${int} prazo(s) interno(s)">
           <b style="font-size:11px">${L.length || ""}</b>
           <div style="width:100%;display:flex;flex-direction:column;border-radius:5px 5px 0 0;overflow:hidden;height:${(L.length / maxS * 46).toFixed(0)}px;min-height:${L.length ? 4 : 0}px">
             <div style="flex:${ofi};background:var(--la)"></div><div style="flex:${int};background:var(--wa)"></div></div>
           <span class="mut" style="font-size:10px;white-space:nowrap">${i === 0 ? "esta" : fmt(iso(w))}</span></div>`; }).join("")}
     </div>
-    <div style="display:flex;gap:12px;font-size:11px" class="mut"><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--la)"></i> oficial</span><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--wa)"></i> interno</span></div>
+    <div style="display:flex;gap:12px;font-size:11px" class="mut"><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--la)"></i> marco (cliente)</span><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--wa)"></i> interno</span></div>
     <div class="scroll" style="flex:1;margin:0 -6px;border-top:1px solid var(--line2);padding-top:4px">
       ${marcos.length ? marcos.map(m => { const n = dias(C.hoje, D(m.d)); return `<button type="button" class="prow" data-act="sel" data-v="${m.p.id}" style="padding:5px 6px">
         <span class="chip" style="background:${m.k === "oficial" ? "var(--lab)" : "var(--wab)"};color:${m.k === "oficial" ? "var(--laf)" : "var(--waf)"};min-width:52px;justify-content:center">${fmt(m.d)}</span>
         <span class="ell" style="flex:1;font-size:12px"><b>${esc(m.p.codigo)}</b> ${esc(m.p.nome)}</span>
-        <span class="mut" style="font-size:11px;white-space:nowrap">${m.k} · ${n < 0 ? `${-n}d atrás` : n === 0 ? "hoje" : `em ${n}d`}</span></button>`; }).join("") : `<div class="vazio">Nenhum prazo nas próximas semanas.</div>`}
+        <span class="mut" style="font-size:11px;white-space:nowrap">${m.k === "oficial" && m.m ? esc(m.m.nome) : "interno" + (m.m ? " " + esc(m.m.sigla) : "")} · ${n < 0 ? `${-n}d atrás` : n === 0 ? "hoje" : `em ${n}d`}</span></button>`; }).join("") : `<div class="vazio">Nenhum prazo nas próximas semanas.</div>`}
     </div></section>`;
 
   // carga da equipe nas próximas 2 semanas
@@ -535,14 +569,14 @@ function telaProj(C) {
     </div>
     <div class="scroll" data-keep="tabela" style="flex:1;border-top:1px solid var(--line)"><table class="t" style="min-width:1000px"><thead><tr>
       <th scope="col" style="width:30%">Projeto</th><th scope="col" style="width:17%">Etapa</th><th scope="col" style="width:14%">Gerente</th>
-      <th scope="col" style="width:8%">Interno</th><th scope="col" style="width:8%">Oficial</th><th scope="col" style="width:12%">Situação</th><th scope="col" style="width:11%">Tarefas</th></tr></thead><tbody>
+      <th scope="col" style="width:8%">Interno</th><th scope="col" style="width:8%">Próx. marco</th><th scope="col" style="width:12%">Situação</th><th scope="col" style="width:11%">Tarefas</th></tr></thead><tbody>
       ${PP.map(p => { const s = S[p.situacao], g = pct(p.feitas, p.total);
         return `<tr style="background:${s.row}">
         <th scope="row" style="font-weight:400"><button type="button" class="lnk" data-act="sel" data-v="${p.id}"><b>${esc(p.codigo)} · ${esc(p.nome)}</b><span class="mut" style="font-size:12px">${esc(p.cliente)}</span></button></th>
         <td><div style="display:flex;flex-direction:column;gap:4px"><span>${esc(etapa(p))}</span><span style="display:flex;align-items:center;gap:6px">${faseDots(p)}<span class="mut" style="font-size:11px">${esc(p.fase)}</span></span></div></td>
         <td><div style="display:flex;align-items:center;gap:8px">${av(p.resp, 26)}<span class="ell">${esc(p.resp)}</span></div></td>
         <td style="${p.situacao === "warn" || p.situacao === "late" ? `color:${s.fg};font-weight:600` : ""}">${fmt(p.interno)}</td>
-        <td style="${p.situacao === "late" ? `color:${s.fg};font-weight:600` : ""}">${fmt(p.oficial)}</td>
+        <td style="${p.situacao === "late" ? `color:${s.fg};font-weight:600` : ""}">${p.proximo ? `<span class="mut" style="font-size:11px;font-weight:700">${esc(p.proximo.sigla)}</span> ${fmt(p.oficial)}` : "—"}</td>
         <td><span class="chip" style="background:${s.bg};color:${s.fg}"><span class="dot" style="width:6px;height:6px;background:${s.bar}"></span>${s.label}${p.dias ? ` · ${p.dias}d` : ""}</span></td>
         <td><div style="display:flex;flex-direction:column;gap:5px"><span style="font-size:12px">${p.feitas} de ${p.total} · ${g}%</span><div class="bar"><div style="width:${g}%"></div></div></div></td></tr>`; }).join("") || `<tr><td colspan="7"><div class="vazio">Nenhum projeto encontrado.</div></td></tr>`}
     </tbody></table></div>
@@ -748,7 +782,7 @@ function telaGaveta(C) {
         <button type="button" data-act="fecha" aria-label="Fechar" style="font-size:18px;width:40px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;cursor:pointer;flex:none">✕</button>
       </div>
       <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)">
-        ${[["Etapa", etapa(sp)], ["Prazo interno", fmt(sp.interno)], ["Prazo oficial", fmt(sp.oficial)], ["Tarefas", `${sp.feitas}/${sp.total} · ${abertas} abertas`]].map(([l, v]) => `<div style="background:var(--card);padding:10px 14px"><div class="mut" style="font-size:11px">${l}</div><b style="font-size:13px">${esc(v)}</b></div>`).join("")}
+        ${[["Etapa", etapa(sp)], ["Próximo marco", sp.proximo ? `${sp.proximo.nome} · ${fmt(sp.oficial)}` : "—"], ["Prazo interno", fmt(sp.interno)], ["Tarefas", `${sp.feitas}/${sp.total} · ${abertas} abertas`]].map(([l, v]) => `<div style="background:var(--card);padding:10px 14px"><div class="mut" style="font-size:11px">${l}</div><b style="font-size:13px">${esc(v)}</b></div>`).join("")}
       </div>
       <div style="padding:10px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)">${faseDots(sp)}<span class="mut" style="font-size:12px">${esc(sp.fase)} · fase ${dados.fases.indexOf(sp.fase) + 1} de ${dados.fases.length}</span>
         <div class="bar" style="flex:1"><div style="width:${pct(sp.feitas, sp.total)}%"></div></div><b style="font-size:12px">${pct(sp.feitas, sp.total)}%</b></div>
@@ -796,6 +830,7 @@ document.addEventListener("click", e => {
     case "sel": ui.sel = +v; ui.drawer = true; break;
     case "tarefa": if (MESA) MESA.editarTarefaId(+v); return;
     case "feriados": if (MESA) MESA.modalFeriados(); return;
+    case "marcos": if (MESA && MESA.modalMarcos) MESA.modalMarcos(+v); return;
     case "tmenu": abrirMenuTarefa(+v, el); return;
     case "editproj": if (MESA) { ui.drawer = false; render(); MESA.modalProjeto(+v); } return;
     case "novadia": if (MESA) { const pes = ui.aba === "equipe" ? (ui.pessoa || "") : (ui.cPess.length === 1 ? ui.cPess[0] : "");
