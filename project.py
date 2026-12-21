@@ -36,7 +36,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSAO = "1.11.3"
+VERSAO = "1.11.4"
 URL_VERSOES = "https://raw.githubusercontent.com/joaopdecastro/project-qualitas-versoes/main/versao.json"
 # primeira execução a partir do repositório: cria o config.ini a partir do modelo
 if not os.path.exists(os.path.join(BASE, "config.ini")) and os.path.exists(os.path.join(BASE, "config.exemplo.ini")):
@@ -3585,6 +3585,9 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                     return self.enviar(200, {**config_publica(cfg), "demo": demo})
                 if u.path == "/api/dados":
                     return self.enviar(200, escritorio.resposta() if escritorio else {"dados": None, "erro": "Escritório desligado."})
+                if u.path in ("/manual", "/manual/", "/manual.html"):
+                    with open(os.path.join(PASTA_PAGINA, "manual.html"), "rb") as f:
+                        return self.enviar(200, f.read(), tipos[".html"])
                 if u.path in ("/escritorio", "/escritorio/", "/escritorio/index.html"):
                     with open(os.path.join(PASTA_PAGINA, "escritorio", "index.html"), "rb") as f:
                         return self.enviar(200, f.read(), tipos[".html"])
