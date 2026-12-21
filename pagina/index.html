@@ -678,6 +678,22 @@ html.noite .grade .dia.hoje .zona{background:#3A2A26}
 #vInicio .in-cal .c{min-height:0}
 #vInicio .in-hp{flex:0 0 auto}
 @media (max-height:900px), (max-width:1250px){#vInicio:not(.oculto){height:auto;overflow:visible}#vInicio .in-linha,#vInicio .in-linha.in-baixo{flex:none}#vInicio .in-p>.in-col{overflow:visible}}
+.pk-abas{display:flex;gap:4px;background:var(--line2);border-radius:12px;padding:3px;margin-right:10px}
+.pk-abas button{border:0;background:none;padding:8px 18px;border-radius:9px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.pk-abas button.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(24,32,58,.12)}
+#pkEditor:has(#pmTab){display:flex;flex-direction:column;gap:12px}
+.pm-cab,.pm-l{display:grid;grid-template-columns:26px minmax(160px,1.1fr) 180px minmax(200px,1.6fr) 38px;gap:10px;align-items:center}
+.pm-cab{font-size:11px;letter-spacing:.08em;color:var(--muted);font-weight:600;padding-bottom:4px;border-bottom:1px solid var(--line2)}
+.pm-l{padding:7px 0;border-bottom:1px solid var(--line2)}
+.pm-l .in{height:38px;box-sizing:border-box;font-size:13px}
+.pm-l .pm-n{font-weight:600}
+.pm-l .ib{width:38px;height:38px}
+.mk-pac{border:0;background:var(--navy);color:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.mk-pacmenu{position:absolute;left:0;bottom:100%;margin-bottom:6px;z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(18,26,51,.18);padding:6px;display:flex;flex-direction:column;min-width:260px}
+.mk-pacmenu button{border:0;background:none;text-align:left;padding:8px 10px;border-radius:8px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+.mk-pacmenu button:hover{background:var(--soft)}
+.mk-l.mk-novo{background:var(--amber-l);outline:1.5px solid var(--amber-b)}
+.mk-dt.falta{border-color:var(--coral-b)!important;box-shadow:0 0 0 2px var(--coral-l)}
 </style>
 <script>
 (function(){ var z=1, e=null, c=false;
@@ -953,9 +969,10 @@ html.noite .grade .dia.hoje .zona{background:#3A2A26}
 <main id="vPacotes" class="oculto">
 <div class="topo">
 <div style="display:flex;flex-direction:column;gap:2px;margin-right:auto">
-<span class="eyebrow">Pacotes de atividades</span>
+<span class="eyebrow" id="pkEyebrow">Pacotes de atividades</span>
 <h1>Monte uma vez, aplique em qualquer projeto</h1>
 </div>
+<div class="pk-abas" role="tablist" aria-label="Tipo de pacote"><button type="button" role="tab" data-pkaba="atividades" class="on">Atividades</button><button type="button" role="tab" data-pkaba="marcos">Marcos</button></div>
 <button type="button" class="btn esc" id="pkNovo">+ Novo pacote</button>
 </div>
 <div class="corpo">
@@ -2315,7 +2332,7 @@ const TIPOS_MARCO = ["Pré-forma", "Revisão", "Executivo"];
 const tipoMarco = n => { const s = semAcento(n||"").toLowerCase().trim(); return s.startsWith("pre") ? "preforma" : (s.startsWith("revis") || /^r\s*\d/.test(s)) ? "revisao" : s.includes("execut") ? "executivo" : "outro"; };
 function proximaRevisao(lista){ let n = 0; lista.forEach(m=>{ if (tipoMarco(m.nome)==="revisao"){ const k = +((m.nome.match(/(\d+)/)||[])[1]||0); if (k>n) n = k; } }); return "Revisão R" + String(n+1).padStart(2,"0"); }
 const corMarco = m => m.entregue ? "var(--teal)" : (m.data && m.data < (S.dados?S.dados.hoje:iso(new Date()))) ? "var(--warn)" : (m.data && (deIso(m.data)-deIso(S.dados?S.dados.hoje:iso(new Date())))/864e5 <= 7) ? "var(--amber, #D9922B)" : "var(--title)";
-async function modalMarcos(pid){
+async function modalMarcos(pid, pacote){
   let info;
   try { info = await api("/api/marcos?projeto="+pid); } catch(e){ toast(e.message,{erro:true}); return; }
   const ed = info.pode_editar;
@@ -2324,12 +2341,12 @@ async function modalMarcos(pid){
   const linha = (m,i)=>{
     const tarefas = m.total ? `${m.feitas}/${m.total} tarefas${m.sem_data?` · ${m.sem_data} sem data`:""}` : "sem tarefas ligadas";
     const alerta = !m.entregue && m.total && (m.feitas<m.total) && m.data && (deIso(m.data)-deIso(S.dados.hoje))/864e5 <= 7;
-    return `<div class="mk-l${m.entregue?" ok":""}" data-i="${i}">
+    return `<div class="mk-l${m.entregue?" ok":""}${m._pac?" mk-novo":""}" data-i="${i}">
       <span class="mk-d" style="${m.entregue?"background:var(--teal);border-color:var(--teal)":`border-color:${corMarco(m)}`}"></span>
       ${ed ? `<input class="in mk-n" list="mkTipos" value="${esc(m.nome)}" aria-label="Marco" placeholder="ex.: Pré-forma">` : `<b>${esc(m.nome)}</b>`}
-      ${ed ? `<input class="in mk-dt" type="date" value="${m.data||""}" aria-label="Data do cliente">` : `<span>${m.data?ddmm(m.data)+"/"+m.data.slice(0,4):"—"}</span>`}
+      ${ed ? `<input class="in mk-dt${m._pac && !m.data?" falta":""}" type="date" value="${m.data||""}" aria-label="Data do cliente">` : `<span>${m.data?ddmm(m.data)+"/"+m.data.slice(0,4):"—"}</span>`}
       <span class="mk-int">${m.interno!=null && m.interno!=="" || m._int ? (ed ? `<input class="in mk-it" type="date" value="${m.interno||""}" aria-label="Prazo interno"><button type="button" class="ib mk-tirar" title="Tirar prazo interno" aria-label="Tirar prazo interno">×</button>` : `<span>${m.interno?ddmm(m.interno):"—"}</span>`) : (ed && info.tem_interno ? `<button type="button" class="lnk mk-def">+ definir prazo interno</button>` : `<span class="sub">—</span>`)}</span>
-      <label class="mk-ent"><input type="checkbox" class="mk-ok" ${m.entregue?"checked":""} ${ed?"":"disabled"}> Entregue${m.entregue && m.entregue_em?` <span class="sub">(${ddmm(m.entregue_em)})</span>`:""} <span class="sub"${alerta?' style="color:var(--warn);font-weight:600"':""}>· ${tarefas}</span></label>
+      <label class="mk-ent"><input type="checkbox" class="mk-ok" ${m.entregue?"checked":""} ${ed?"":"disabled"}> Entregue${m.entregue && m.entregue_em?` <span class="sub">(${ddmm(m.entregue_em)})</span>`:""} <span class="sub"${alerta?' style="color:var(--warn);font-weight:600"':""}>· ${m._pac ? `<b style="color:var(--amber-ink)">novo · do pacote${m.data?"":" · falta a data do cliente"}</b>` : tarefas}</span></label>
       ${ed ? `<button type="button" class="ib mk-rem" title="Excluir marco" aria-label="Excluir marco"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>` : "<span></span>"}
       ${info.tem_etapa || info.tem_palavras ? linhaEtapa(m) : ""}
     </div>`; };
@@ -2341,6 +2358,7 @@ async function modalMarcos(pid){
     if (!ed) return `<div class="mk-x"><span class="sub">Etapa: <b>${et ? nomeEt(et) : (auto && auto!=="outro" ? nomeEt(auto)+" (pelo nome)" : "—")}</b>${pal ? ` · palavras: <b>${esc(pal)}</b>` : ""}</span></div>`;
     return `<div class="mk-x">${info.tem_etapa ? `<label>Etapa <select class="in mk-et" aria-label="Etapa do marco"><option value="">${auto && auto!=="outro" ? "Pelo nome ("+nomeEt(auto)+")" : "Pelo nome"}</option>${ETAPAS.map(([k,n])=>`<option value="${k}" ${k===et?"selected":""}>${n}</option>`).join("")}</select></label>` : ""}
       ${info.tem_palavras ? `<label style="flex:1">Palavras nas tarefas <input class="in mk-pc" value="${esc(pal)}" placeholder="ex.: fundação, estaca, bloco · vazio = o resto da etapa" aria-label="Palavras-chave, separadas por vírgula"></label>` : ""}</div>`; };
+  document.addEventListener("input", e=>{ if (e.target.classList && e.target.classList.contains("mk-dt")) e.target.classList.toggle("falta", !e.target.value); });
   const ler = ()=>{ document.querySelectorAll("#mkLista .mk-l").forEach(el=>{ const m = L[+el.dataset.i]; if (!m || !ed) return;
     m.nome = el.querySelector(".mk-n").value.trim(); m.data = el.querySelector(".mk-dt").value || null;
     const it = el.querySelector(".mk-it"); m.interno = it ? (it.value || null) : null; m.entregue = el.querySelector(".mk-ok").checked;
@@ -2358,12 +2376,33 @@ async function modalMarcos(pid){
     <div class="mk-cab"><span></span><span>Marco</span><span>Data do cliente</span><span>Prazo interno</span><span>Situação · tarefas</span><span></span></div>
     <div id="mkLista" class="mk-lista"></div>
     <div id="mkSem"></div>
-    ${ed ? `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="sub" style="font-weight:600">Adicionar:</span>${["Pré-forma","__rev","Executivo","Outro"].map(t=>`<button type="button" class="mk-add" data-t="${t}">+ ${t==="__rev"?"Revisão":t}</button>`).join("")}</div>` : ""}
+    ${ed ? `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:relative"><span class="sub" style="font-weight:600">Adicionar:</span>${["Pré-forma","__rev","Executivo","Outro"].map(t=>`<button type="button" class="mk-add" data-t="${t}">+ ${t==="__rev"?"Revisão":t}</button>`).join("")}<button type="button" class="mk-pac" id="mkPacBtn" aria-haspopup="true">▦ Usar pacote ▾</button><div class="mk-pacmenu oculto" id="mkPacMenu" role="menu"></div></div>` : ""}
+    <div id="mkPacAviso"></div>
     ${info.tem_etapa || info.tem_palavras ? `<div class="dica"><b>Mais de um marco na mesma etapa:</b> a tarefa vai para o marco da etapa cujas palavras aparecem no nome dela; se nenhuma aparece, vai para o marco da etapa sem palavras (o pendente mais próximo). “Outra” só recebe tarefas ligadas à mão.</div>` : ""}
     <div class="dica">O prazo interno é opcional: defina só nos marcos em que a equipe quer folga.${info.tem_interno?"":" (O campo “Prazo interno” não foi encontrado nos Marcos do Odoo.)"} Os marcos ficam no Odoo, no próprio projeto, e aparecem no Cronograma e na Visão geral.</div></div>
   <footer>${ed?`<button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="mkOk">Salvar no Odoo</button>`:`<button type="button" class="btn pri" data-fechar>Fechar</button>`}</footer>`);
   desenhar();
   if (!ed) return;
+  const usarPacote = pac=>{
+    ler();
+    const ja = new Set(L.map(m=>semAcento(m.nome||"").trim()));
+    const novos = [], pulados = [];
+    for (const m of pac.marcos){ const k = semAcento(m.nome||"").trim(); if (!k) continue;
+      if (ja.has(k)) { pulados.push(m.nome); continue; } ja.add(k);
+      novos.push({id:null, nome:m.nome, etapa:m.etapa||null, palavras:m.palavras||[], data:null, interno:null, entregue:false, total:0, feitas:0, sem_data:0, _pac:true}); }
+    L.push(...novos); desenhar();
+    $("#mkPacAviso").innerHTML = `<div class="mk-faixa"><span>Pacote <b>${esc(pac.nome)}</b>: ${novos.length ? `${novos.length} marco${novos.length>1?"s":""} novo${novos.length>1?"s":""} em rascunho` : "nenhum marco novo"}${pulados.length?` (${pulados.map(n=>esc(n)).join(", ")} já existia${pulados.length>1?"m":""} e ${pulados.length>1?"foram pulados":"foi pulado"})`:""}. ${novos.length>1?"Preencha a data do cliente de cada um e salve.":novos.length?"Preencha a data do cliente e salve.":""}</span></div>`;
+    const prim = $("#mkLista").querySelector(".mk-novo .mk-dt"); prim && prim.focus();
+  };
+  $("#mkPacBtn").onclick = async ev=>{ ev.stopPropagation(); const menu = $("#mkPacMenu");
+    if (!menu.classList.contains("oculto")){ menu.classList.add("oculto"); return; }
+    let lista = []; try { lista = await api("/api/pacotes_marcos"); } catch(e){}
+    menu.innerHTML = lista.length ? lista.map(p=>`<button type="button" role="menuitem" data-usarpac="${p.id}">${esc(p.nome)} <span class="sub">· ${p.marcos.length} marco${p.marcos.length>1?"s":""}</span></button>`).join("")
+      : `<span class="sub" style="padding:8px 10px">Nenhum pacote de marcos ainda. Crie em Pacotes › Marcos.</span>`;
+    menu.classList.remove("oculto");
+    menu.onclick = e=>{ const b = e.target.closest("[data-usarpac]"); if (!b) return; menu.classList.add("oculto"); usarPacote(lista.find(p=>p.id===b.dataset.usarpac)); }; };
+  $("#mkLista").closest(".mc").addEventListener("click", e=>{ if (!e.target.closest("#mkPacBtn,#mkPacMenu")) { const m = $("#mkPacMenu"); m && m.classList.add("oculto"); } });
+  if (pacote) usarPacote(pacote);
   $("#mkLista").addEventListener("click", e=>{
     const el = e.target.closest(".mk-l"); if (!el) return; const i = +el.dataset.i;
     if (e.target.closest(".mk-rem")){ ler(); const m = L[i]; if (m.id){ if (m.total && !confirm(`${m.total} tarefa(s) estão ligadas a "${m.nome}" e ficarão sem marco. Excluir mesmo assim?`)) return; remover.push(m.id); } L.splice(i,1); desenhar(); }
@@ -2852,6 +2891,10 @@ $("#plAuto").onclick = async ()=>{
 /* ---------------- PACOTES */
 let PK = { lista:[], sel:null, rascunho:null, proj:null, timer:null };
 async function carregarPacotes(){
+  document.querySelectorAll("[data-pkaba]").forEach(b=>b.classList.toggle("on", b.dataset.pkaba===(PK.aba||"atividades")));
+  $("#pkEyebrow").textContent = PK.aba==="marcos" ? "Pacotes de marcos" : "Pacotes de atividades";
+  $("#pkNovo").textContent = PK.aba==="marcos" ? "+ Novo pacote de marcos" : "+ Novo pacote";
+  if (PK.aba==="marcos") return carregarPacMarcos();
   PK.lista = await api("/api/pacotes"); await garantirHist();
   if (!PK.nomesEst) { try { PK.nomesEst = await api("/api/estagios_nomes"); } catch(e){ PK.nomesEst = []; } }
   if (PK.sel && !PK.lista.find(p=>p.id===PK.sel)) PK.sel = null;
@@ -2928,7 +2971,7 @@ document.addEventListener("click", ev=>{
   }
   if (b.id==="apOk"){ const c = corpoAplicar(); return acao("aplicar_pacote", c); }
 });
-$("#pkNovo").onclick = ()=>{ PK.sel = null; PK.rascunho = novoRascunho(); desenharPacotes(); $("#pkNome").focus(); };
+$("#pkNovo").onclick = ()=>{ if (PK.aba==="marcos"){ PM.sel = null; PM.r = pmNovo(); desenharPacMarcos(); $("#pmNome").focus(); return; } PK.sel = null; PK.rascunho = novoRascunho(); desenharPacotes(); $("#pkNome").focus(); };
 $("#pkEditor").addEventListener("input", e=>{
   const el = e.target;
   if (el.id==="pkNome"){ PK.rascunho.nome = el.value; return; }
@@ -2938,6 +2981,99 @@ $("#pkEditor").addEventListener("input", e=>{
 });
 $("#pkEditor").addEventListener("change", e=>{ const el = e.target; if (el.dataset.campo==="atividade"){ const c = document.querySelector(`[data-hcel="${el.dataset.pki}"]`); if (c) c.innerHTML = histCel(el.value); } });
 
+
+/* ---------------- pacotes de marcos (só nome, etapa e palavras; sem datas) */
+const PM = { lista:[], sel:null, r:null, proj:null, info:null };
+const pmNovo = ()=>({id:null, nome:"", marcos:[{nome:"Pré-forma", etapa:"preforma", palavras:[]}]});
+const PM_ETAPAS = [["","Pelo nome"],["preforma","Pré-forma"],["executivo","Executivo"],["revisao","Revisão"],["outro","Outra (só manual)"]];
+document.addEventListener("click", e=>{ const b = e.target.closest("[data-pkaba]"); if (!b) return; PK.aba = b.dataset.pkaba; carregarPacotes().catch(er=>toast(er.message,{erro:true})); });
+async function carregarPacMarcos(){
+  PM.lista = await api("/api/pacotes_marcos");
+  if (PM.sel && !PM.lista.find(p=>p.id===PM.sel)) PM.sel = null;
+  if (!PM.sel && !PM.r){ if (PM.lista.length) PM.sel = PM.lista[0].id; else PM.r = pmNovo(); }
+  if (PM.sel && (!PM.r || PM.r.id!==PM.sel)) PM.r = JSON.parse(JSON.stringify(PM.lista.find(p=>p.id===PM.sel)));
+  desenharPacMarcos();
+}
+function pmLer(){
+  if (!$("#pmNome")) return;
+  PM.r.nome = $("#pmNome").value;
+  document.querySelectorAll("#pmTab .pm-l").forEach(el=>{ const m = PM.r.marcos[+el.dataset.i]; if (!m) return;
+    m.nome = el.querySelector(".pm-n").value; m.etapa = el.querySelector(".pm-et").value || null;
+    m.palavras = el.querySelector(".pm-pc").value.split(/[,;]+/).map(x=>x.trim()).filter(Boolean); });
+}
+function desenharPacMarcos(){
+  const r = PM.r;
+  $("#pkLista").innerHTML = PM.lista.map(p=>`<button type="button" class="pk${p.id===PM.sel?" on":""}" data-pm="${p.id}"><b class="jost" style="font-size:16px;font-weight:600">${esc(p.nome)}</b><span class="sub">${p.marcos.length} marco${p.marcos.length>1?"s":""}</span></button>`).join("")
+    + (r && !r.id ? `<div class="pk on"><b class="jost" style="font-size:16px">${esc(r.nome||"Novo pacote")}</b><span class="sub">ainda não salvo</span></div>` : "")
+    + '<span class="sub" style="padding:4px;line-height:1.5">Pacote de marcos guarda só nome, etapa e palavras. As datas são do cliente, em cada projeto.</span>';
+  $("#pkEditor").innerHTML = `
+    <div class="fld"><label for="pmNome">Nome do pacote</label><input id="pmNome" class="in" value="${esc(r.nome)}" placeholder="ex.: Edifício padrão" style="font-weight:600"></div>
+    <div class="pm-cab"><span>#</span><span>MARCO</span><span>ETAPA</span><span>PALAVRAS NAS TAREFAS</span><span></span></div>
+    <div id="pmTab">${r.marcos.map((m,i)=>`<div class="pm-l" data-i="${i}"><span class="sub">${i+1}</span>
+      <input class="in pm-n" value="${esc(m.nome)}" placeholder="ex.: Executivo – Fundações" aria-label="Marco ${i+1}">
+      <select class="in pm-et" aria-label="Etapa do marco ${i+1}">${PM_ETAPAS.map(([k,n])=>`<option value="${k}" ${k===(m.etapa||"")?"selected":""}>${n}</option>`).join("")}</select>
+      <input class="in pm-pc" value="${esc((m.palavras||[]).join(", "))}" placeholder="ex.: fundação, estaca · vazio = o resto da etapa" aria-label="Palavras do marco ${i+1}">
+      <button type="button" class="ib" data-pmdel="${i}" aria-label="Remover marco ${i+1}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join("")}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+      <button type="button" class="btn" id="pmAdd" style="border-style:dashed">+ Marco</button>
+      <button type="button" class="btn" id="pmCopiar">Copiar de um projeto…</button>
+      <span style="margin-left:auto;display:flex;gap:8px">${r.id?'<button type="button" class="btn" id="pmApagar">Apagar</button>':""}<button type="button" class="btn esc" id="pmSalvar">Salvar pacote</button></span>
+    </div>
+    <div class="dica" style="margin-top:auto">“Copiar de um projeto…” traz os marcos de um projeto que já está bem montado (sem as datas). Palavras separadas por vírgula; maiúsculas, acentos e plural não importam.</div>`;
+  desenharPmAplicar();
+}
+async function desenharPmAplicar(){
+  const box = $("#pkAplicar");
+  if (!PM.r || !PM.r.id){ box.innerHTML = '<span style="font-size:11px;letter-spacing:.14em;color:#F2A27E;font-weight:600">USAR EM UM PROJETO</span><span style="font-size:13px;color:#DDE0EA;line-height:1.5">Salve o pacote para poder usar.</span>'; return; }
+  let kb; try { kb = KB.dados = KB.dados || await api("/api/kanban"); } catch(e){ box.innerHTML = `<span class="sub">${esc(e.message)}</span>`; return; }
+  const meus = kb.projetos.filter(p=>p.gerente_id===kb.eu).sort((a,b)=>(+b.codigo||0)-(+a.codigo||0));
+  box.innerHTML = `<span style="font-size:11px;letter-spacing:.14em;color:#F2A27E;font-weight:600">USAR EM UM PROJETO</span>
+    <div class="fld"><label for="pmProj" style="color:#C8CBD8">Projeto (só os que você gerencia)</label><select id="pmProj" class="in" style="color:var(--ink)"><option value="">Escolha…</option>${meus.map(p=>`<option value="${p.id}" ${PM.proj===p.id?"selected":""}>${esc(p.codigo||"")} · ${esc(projCurto(p.nome))}</option>`).join("")}</select></div>
+    <div id="pmPrev" style="background:rgba(255,255,255,.06);border-radius:12px;padding:12px;font-size:12.5px;color:#DDE0EA;line-height:1.55">${meus.length?"Escolha o projeto para ver o que entra.":"Você não é gerente de nenhum projeto em andamento."}</div>
+    <button type="button" class="btn pri" id="pmUsar" disabled style="height:46px;justify-content:center">Abrir os marcos do projeto com este pacote</button>
+    <span style="font-size:11.5px;color:#C8CBD8;line-height:1.5;margin-top:auto">Nada vai para o Odoo daqui. A janela de marcos abre com os novos marcos em rascunho, para você pôr as datas do cliente.</span>`;
+  const prev = async ()=>{
+    const pid = +$("#pmProj").value; PM.proj = pid || null; $("#pmUsar").disabled = !pid; if (!pid) return;
+    try { const info = await api("/api/marcos?projeto="+pid); const ja = new Set(info.marcos.map(m=>semAcento(m.nome).trim()));
+      const novos = PM.r.marcos.filter(m=>!ja.has(semAcento(m.nome).trim())), pulados = PM.r.marcos.filter(m=>ja.has(semAcento(m.nome).trim()));
+      const cod = (meus.find(p=>p.id===pid)||{}).codigo || "projeto";
+      $("#pmPrev").innerHTML = `O projeto já tem <b style="color:#fff">${info.marcos.length} marco${info.marcos.length===1?"":"s"}</b>.<br>Entram <b style="color:#fff">${novos.length} marco${novos.length===1?"":"s"} novo${novos.length===1?"":"s"}</b>${pulados.length?`; ${pulados.map(m=>"“"+esc(m.nome)+"”").join(", ")} ${pulados.length>1?"são pulados porque já existem":"é pulado porque já existe"}`:""}.<br><span style="color:#C8CBD8">Sem datas: você preenche a data do cliente de cada um antes de salvar.</span>`;
+      $("#pmUsar").textContent = `Abrir os marcos do ${cod} com este pacote`; $("#pmUsar").disabled = !novos.length; }
+    catch(e){ $("#pmPrev").textContent = e.message; }
+  };
+  $("#pmProj").onchange = prev; if (PM.proj) prev();
+  $("#pmUsar").onclick = ()=>{ if (PM.proj) modalMarcos(PM.proj, PM.r); };
+}
+document.addEventListener("click", ev=>{
+  const b = ev.target.closest("button"); if (!b || !$("#vPacotes") || $("#vPacotes").classList.contains("oculto") || PK.aba!=="marcos") return;
+  const ds = b.dataset;
+  if (ds.pm){ PM.sel = ds.pm; PM.r = JSON.parse(JSON.stringify(PM.lista.find(p=>p.id===ds.pm))); return desenharPacMarcos(); }
+  if (ds.pmdel!==undefined){ pmLer(); PM.r.marcos.splice(+ds.pmdel,1); if (!PM.r.marcos.length) PM.r.marcos.push({nome:"",etapa:null,palavras:[]}); return desenharPacMarcos(); }
+  if (b.id==="pmAdd"){ pmLer(); PM.r.marcos.push({nome:"",etapa:null,palavras:[]}); desenharPacMarcos(); const ns = document.querySelectorAll(".pm-n"); ns[ns.length-1].focus(); return; }
+  if (b.id==="pmSalvar"){ pmLer(); return api("/api/salvar_pacote_marcos", {pacote:PM.r}).then(r=>{ toast(r.msg); PM.sel = r.id; PM.r = null; carregarPacMarcos(); }).catch(e=>toast(e.message,{erro:true})); }
+  if (b.id==="pmApagar"){
+    abrirModal(`${cabModal("APAGAR PACOTE DE MARCOS")}<div class="mc"><p style="margin:0">Apagar o pacote <b>${esc(PM.r.nome)}</b> do PROJECT? Os marcos já criados nos projetos não mudam.</p></div><footer><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="pmSim">Apagar pacote</button></footer>`);
+    $("#pmSim").onclick = ()=>{ fecharModal(); api("/api/apagar_pacote_marcos", {id:PM.r.id}).then(r=>{ toast(r.msg); PM.sel = null; PM.r = null; carregarPacMarcos(); }); };
+    return;
+  }
+  if (b.id==="pmCopiar"){
+    pmLer();
+    abrirModal(`${cabModal("COPIAR MARCOS DE UM PROJETO")}<div class="mc"><p class="sub" style="margin:0">Os marcos do projeto entram no pacote com nome, etapa e palavras. As datas ficam de fora.</p>
+      <div class="fld"><label for="pcProj">Projeto</label><input id="pcProj" class="in" autocomplete="off" placeholder="Número ou nome"><div class="lista-proj oculto" id="pcLista" role="listbox"></div></div>
+      <div id="pcPrev" class="sub"></div></div><footer><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="pcOk" disabled>Copiar marcos</button></footer>`);
+    let achados = null;
+    seletorProjeto($("#pcProj"), $("#pcLista"), async p=>{ achados = null; $("#pcOk").disabled = true; if (!p){ $("#pcPrev").textContent = ""; return; }
+      try { const info = await api("/api/marcos?projeto="+p.id); achados = info.marcos.map(m=>({nome:m.nome, etapa:m.etapa || (m.tipo && m.tipo!=="outro" ? m.tipo : null), palavras:m.palavras||[]}));
+        $("#pcPrev").innerHTML = achados.length ? achados.map(m=>"◇ "+esc(m.nome)).join("<br>") : "Esse projeto não tem marcos."; $("#pcOk").disabled = !achados.length; }
+      catch(e){ $("#pcPrev").textContent = e.message; } });
+    $("#pcOk").onclick = ()=>{ if (!achados) return; fecharModal();
+      const vazio = PM.r.marcos.length===1 && !PM.r.marcos[0].nome.trim() || (PM.r.marcos.length===1 && !PM.r.id && PM.r.marcos[0].nome==="Pré-forma");
+      const ja = new Set(PM.r.marcos.map(m=>semAcento(m.nome).trim()));
+      PM.r.marcos = (vazio ? [] : PM.r.marcos).concat(achados.filter(m=>vazio || !ja.has(semAcento(m.nome).trim())));
+      desenharPacMarcos(); toast(`${achados.length} marco${achados.length>1?"s":""} copiado${achados.length>1?"s":""}. Salve o pacote para guardar.`); };
+    return;
+  }
+});
 /* ---------------- RESUMO */
 let RS = { ini:null, dados:null };
 async function carregarResumo(){

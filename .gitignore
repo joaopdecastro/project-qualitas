@@ -15,3 +15,5 @@ instalador/build/
 project-erros.log
 mesa-capa.img
 demo-capa.img
+mesa-pacotes-marcos.json
+demo-pacotes-marcos.json

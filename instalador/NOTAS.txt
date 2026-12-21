@@ -1,2 +1,6 @@
-Versão 1.7.1
-- Pacotes: campos de cada atividade com a mesma altura e alinhados (atividade, estágio, dias e horas).
+Versão 1.8.0
+- Pacotes de marcos: em Pacotes, nova aba "Marcos". Cada pacote guarda só nome, etapa e palavras-chave (sem datas).
+- "Copiar de um projeto…" monta o pacote a partir dos marcos de um projeto que já está bem montado.
+- Use o pacote em Pacotes › Marcos (escolha um projeto que você gerencia) ou direto na janela de marcos, no botão "Usar pacote".
+- Os marcos do pacote entram em rascunho, destacados, e marcos com o mesmo nome são pulados. Preencha a data do cliente e salve.
+- Tela inicial ocupando a altura inteira da janela; as listas rolam por dentro dos painéis.

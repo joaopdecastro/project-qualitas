@@ -231,3 +231,10 @@ Ex.: "Executivo – Fundações" com "fundação, estaca, bloco" e "Executivo �
 sem palavras. Tarefas de Executivo com essas palavras no nome vão para Fundações; as demais,
 para Superestrutura. Maiúsculas, acentos e plural não importam. "Outra" só recebe tarefas
 ligadas à mão. Os dados ficam nos campos "Etapa" e "Palavras-chave" dos Marcos no Odoo (Studio).
+
+
+PACOTES DE MARCOS
+Em Pacotes › Marcos, monte uma lista de marcos (nome, etapa e palavras-chave, sem datas)
+ou copie de um projeto. Para usar: escolha um projeto que você gerencia ali mesmo, ou abra
+os marcos do projeto e clique em "Usar pacote". Os marcos entram em rascunho; marcos com o
+mesmo nome são pulados. Preencha a data do cliente de cada um e salve.

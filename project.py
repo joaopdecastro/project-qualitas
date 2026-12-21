@@ -36,7 +36,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSAO = "1.7.1"
+VERSAO = "1.8.0"
 URL_VERSOES = "https://raw.githubusercontent.com/joaopdecastro/project-qualitas-versoes/main/versao.json"
 # primeira execução a partir do repositório: cria o config.ini a partir do modelo
 if not os.path.exists(os.path.join(BASE, "config.ini")) and os.path.exists(os.path.join(BASE, "config.exemplo.ini")):
@@ -46,6 +46,7 @@ PASTA_PAGINA = os.path.join(BASE, "pagina")
 ARQ_HIST = os.path.join(BASE, "mesa-historico.jsonl")
 ARQ_CRONO = os.path.join(BASE, "mesa-cronometro.json")
 ARQ_PACOTES = os.path.join(BASE, "mesa-pacotes.json")
+ARQ_PACOTES_MARCOS = os.path.join(BASE, "mesa-pacotes-marcos.json")
 ARQ_ANOTACOES = os.path.join(BASE, "mesa-anotacoes.json")
 ARQ_AJUSTES = os.path.join(BASE, "mesa-ajustes.json")
 ARQ_CAPA = os.path.join(BASE, "mesa-capa.img")
@@ -1854,6 +1855,12 @@ class Mesa:
                 if dados.get("ajustes") is None and local_aj:
                     dados["ajustes"] = local_aj; mudou = True
                 dados["pacotes"] = pacs
+                pm = list(dados.get("pacotes_marcos") or [])
+                ids_m = {x.get("id") for x in pm}
+                for x in self._ler_local(ARQ_PACOTES_MARCOS, []):
+                    if x.get("id") not in ids_m:
+                        pm.append(x); mudou = True
+                dados["pacotes_marcos"] = pm
                 if mudou:
                     self._gravar_registro(dados)
                 self._dados = dados
@@ -1861,6 +1868,7 @@ class Mesa:
                     self.cfg.aplicar_ajustes(dados["ajustes"])
                     self._gravar_local(ARQ_AJUSTES, dados["ajustes"])
                 self._gravar_local(ARQ_PACOTES, pacs)
+                self._gravar_local(ARQ_PACOTES_MARCOS, pm)
                 # anotações antigas, só deste computador -> To-do do Odoo (uma vez)
                 velhas = [x for x in self._ler_local(ARQ_ANOTACOES, []) if not x.get("feito")]
                 if velhas:
@@ -1994,6 +2002,48 @@ class Mesa:
             todos.sort(key=lambda x: norm(x["nome"]))
             self.salvar_pacotes(todos)
             return {"ok": True, "msg": f"Pacote “{nome}” salvo", "id": pid}
+
+    # ---------- pacotes de marcos: só nome, etapa e palavras (as datas são do cliente, em cada projeto)
+    def pacotes_marcos(self):
+        try:
+            self._garantir_nuvem()
+        except OdooTemporario:
+            pass
+        if self._nuvem_ativa() and getattr(self, "_dados", None) is not None:
+            return list(self._dados.get("pacotes_marcos") or [])
+        return self._ler_local(ARQ_PACOTES_MARCOS, [])
+
+    def _gravar_pacotes_marcos(self, lista_):
+        self._gravar_local(ARQ_PACOTES_MARCOS, lista_)
+        if getattr(self, "_dados", None) is not None:
+            self._dados["pacotes_marcos"] = lista_
+            self._enviar_registro()
+
+    def salvar_pacote_marcos(self, p):
+        with self.trava:
+            nome = " ".join(str(p.get("nome") or "").split())[:80]
+            marcos = []
+            for m in (p.get("marcos") or [])[:40]:
+                n = " ".join(str(m.get("nome") or "").split())[:80]
+                if not n:
+                    continue
+                et = m.get("etapa") if m.get("etapa") in ("preforma", "executivo", "revisao", "outro") else None
+                pal = m.get("palavras")
+                pal = self._palavras(", ".join(pal) if isinstance(pal, list) else pal)
+                marcos.append({"nome": n, "etapa": et, "palavras": pal})
+            if not nome or not marcos:
+                raise OdooErro("Dê um nome ao pacote e inclua pelo menos um marco.")
+            todos = self.pacotes_marcos()
+            pid = p.get("id") or ("m" + secrets.token_hex(4))
+            todos = [x for x in todos if x["id"] != pid] + [{"id": pid, "nome": nome, "marcos": marcos}]
+            todos.sort(key=lambda x: norm(x["nome"]))
+            self._gravar_pacotes_marcos(todos)
+            return {"ok": True, "msg": f"Pacote de marcos “{nome}” salvo", "id": pid}
+
+    def apagar_pacote_marcos(self, pid):
+        with self.trava:
+            self._gravar_pacotes_marcos([x for x in self.pacotes_marcos() if x["id"] != pid])
+            return {"ok": True, "msg": "Pacote de marcos removido do PROJECT"}
 
     def apagar_pacote(self, pid):
         with self.trava:
@@ -3338,6 +3388,8 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                     return self.enviar(200, {"eu": mesa.odoo.meu_uid(), "lista": mesa.usuarios()})
                 if u.path == "/api/estagios_nomes":
                     return self.enviar(200, mesa.estagios_nomes())
+                if u.path == "/api/pacotes_marcos":
+                    return self.enviar(200, mesa.pacotes_marcos())
                 if u.path == "/api/pacotes":
                     return self.enviar(200, mesa.pacotes())
                 if u.path == "/api/anotacoes":
@@ -3419,6 +3471,10 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                     r = mesa.iniciar_crono(int(d["id"]), d.get("nome") or "", d.get("projeto_id"))
                 elif a == "salvar_anotacoes":
                     r = mesa.salvar_anotacoes(d.get("lista"), d.get("conhecidas"))
+                elif a == "salvar_pacote_marcos":
+                    r = mesa.salvar_pacote_marcos(d.get("pacote") or {})
+                elif a == "apagar_pacote_marcos":
+                    r = mesa.apagar_pacote_marcos(d.get("id"))
                 elif a == "salvar_pacote":
                     r = mesa.salvar_pacote(d.get("pacote") or {})
                 elif a == "apagar_pacote":
@@ -3496,8 +3552,9 @@ def preparar_servidor(demo=False, porta=None):
     porta = porta or cfg.porta
     token = secrets.token_urlsafe(24)
     if demo:
-        global ARQ_CRONO, ARQ_HIST, ARQ_PACOTES, ARQ_ANOTACOES, ARQ_AJUSTES, ARQ_CAPA
+        global ARQ_CRONO, ARQ_HIST, ARQ_PACOTES, ARQ_ANOTACOES, ARQ_AJUSTES, ARQ_CAPA, ARQ_PACOTES_MARCOS
         ARQ_CAPA = os.path.join(BASE, "demo-capa.img")
+        ARQ_PACOTES_MARCOS = os.path.join(BASE, "demo-pacotes-marcos.json")
         # a demonstração nunca mexe nos seus arquivos de verdade
         ARQ_PACOTES = os.path.join(BASE, "demo-pacotes.json")
         ARQ_ANOTACOES = os.path.join(BASE, "demo-anotacoes.json")
