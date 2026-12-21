@@ -1,1 +1,2 @@
-Planejar: "Ficou da semana anterior" e "Backlog" agora ficam numa coluna só, com duas orelhas
+Planejar: a tela ocupa a altura da janela, com a coluna da esquerda inteira e rolagem por dentro
+Planejar: a semana seguinte aparece logo abaixo da atual; dá para arrastar tarefas direto para ela
