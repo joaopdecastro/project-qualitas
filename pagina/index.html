@@ -717,8 +717,10 @@ html.noite .grade .dia.hoje .zona{background:#3A2A26}
 .dv-ro{display:flex;align-items:center;background:var(--surface);color:var(--ink)}
 .modal:has(.dv-lista){width:min(920px,96vw)}
 .peq{position:relative}
-.peq .peq-div{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:1px solid var(--line);background:var(--surface);border-radius:7px;width:24px;height:24px;font-size:12px;cursor:pointer;opacity:0;transition:opacity .12s;color:var(--ink)}
-.peq:hover .peq-div,.peq .peq-div:focus{opacity:1}
+.peq .peq-acoes{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:flex;gap:3px;opacity:0;transition:opacity .12s}
+.peq .peq-bt{border:1px solid var(--line);background:var(--surface);border-radius:7px;width:24px;height:24px;font-size:12px;cursor:pointer;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;padding:0}
+.peq:hover .peq-acoes,.peq .peq-acoes:focus-within{opacity:1}
+#plPBack.pl-alvo-back,#plAbaB.pl-alvo-back{outline:2px dashed var(--coral);outline-offset:2px;border-radius:12px}
 .sobra .lin:last-child{flex-wrap:nowrap}
 .sobra .lin:last-child .sm{padding:0 9px;white-space:nowrap;flex:0 0 auto}
 .sm.sm-ic{width:34px;padding:0!important;display:inline-flex;align-items:center;justify-content:center}
@@ -2938,7 +2940,7 @@ function desenharPlGrade(g, sem, ini){
   g.innerHTML = dias.map(k=>{
     const lst = sem.semana.filter(t=>t.dia===k), h = horasDia(lst), livre = capDia(k) - h, x = deIso(k);
     return `<div class="colplan"><div class="cab${k===d.hoje?" hoje":""}"><div class="l1"><b>${DIAS[x.getDay()]} ${x.getDate()}</b><span class="h" style="${livre>0.01&&k!==d.hoje?"color:var(--ok)":""}">${livre>0.01?fmtH(livre)+" livres":(livre<-0.01?fmtH(-livre)+" a mais":"cheio")}</span></div></div>
-      <div class="zona${livre<=0.01?" cheia":""}" data-dia="${k}">${fer.has(k)?`<div class="feriado-tag">${esc((S.dados.nomes_feriados||{})[k] || "Feriado")}</div>`:""}${lst.map(t=>{ const mp = t.estado!=="1_done" && marcoPerto(t); return `<div class="peq${mp?" marco-perto"+(mp.dd<0?" atr":""):""}${t._rasc?" rasc":""}" draggable="${t.estado!=="1_done"}" data-id="${t.id}"${mp?` title="${esc(mp.m.nome)} · cliente ${ddmm(mp.m.data)}"`:""}><i style="background:${cor(t.projeto_id)}"></i><span${t.estado==="1_done"?' style="text-decoration:line-through;color:var(--muted)"':""}>${mp?"⚠ ":""}${esc(limpaNome(t.nome))} · ${fmtH(t.horas)}</span>${t.estado!=="1_done"?`<button type="button" class="peq-div" data-dividir="${t.id}" aria-label="Dividir em partes" title="Dividir em partes">✂</button>`:""}</div>`; }).join("")}</div></div>`;
+      <div class="zona${livre<=0.01?" cheia":""}" data-dia="${k}">${fer.has(k)?`<div class="feriado-tag">${esc((S.dados.nomes_feriados||{})[k] || "Feriado")}</div>`:""}${lst.map(t=>{ const mp = t.estado!=="1_done" && marcoPerto(t); return `<div class="peq${mp?" marco-perto"+(mp.dd<0?" atr":""):""}${t._rasc?" rasc":""}" draggable="${t.estado!=="1_done"}" data-id="${t.id}"${mp?` title="${esc(mp.m.nome)} · cliente ${ddmm(mp.m.data)}"`:""}><i style="background:${cor(t.projeto_id)}"></i><span${t.estado==="1_done"?' style="text-decoration:line-through;color:var(--muted)"':""}>${mp?"⚠ ":""}${esc(limpaNome(t.nome))} · ${fmtH(t.horas)}</span>${t.estado!=="1_done"?`<span class="peq-acoes"><button type="button" class="peq-bt" data-plback="${t.id}" aria-label="Voltar para o backlog" data-tip="Voltar para o backlog (rascunho)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h10"/><path d="M17 8v10M14 15l3 3 3-3"/></svg></button><button type="button" class="peq-bt peq-div" data-dividir="${t.id}" aria-label="Dividir em partes" data-tip="Dividir em partes">✂</button></span>`:""}</div>`; }).join("")}</div></div>`;
   }).join("");
 }
 function desenharPlBacklog(){
@@ -2966,6 +2968,7 @@ $("#plFds").onchange = ()=> carregarPlanejar();
 document.addEventListener("click", async ev=>{
   const b = ev.target.closest("button"); if (!b) return; const ds = b.dataset;
   if (ds.plhoje) return rascMover(+ds.plhoje, S.dados.hoje);
+  if (ds.plback) return rascMover(+ds.plback, null);
   if (ds.lancar){ const v = $("#h"+ds.lancar).value; return acao("lancar_horas", {id:+ds.lancar, horas:v, dia:ds.dia}); }
   if (ds.ocultar){ PL.ocultas.add(+ds.ocultar); return carregarPlanejar(); }
 });
@@ -3490,6 +3493,17 @@ $("#plRascAplicar").onclick = ()=>{
   };
 };
 plRascUI();
+
+/* Planejar: soltar uma atividade na coluna Backlog (ou na orelha) devolve ao backlog, em rascunho */
+["#plPBack","#plAbaB"].forEach(sel=>{
+  const el = $(sel); if (!el) return;
+  el.addEventListener("dragover", ev=>{ if (arrastando===null) return; ev.preventDefault(); el.classList.add("pl-alvo-back"); });
+  el.addEventListener("dragleave", ev=>{ if (!el.contains(ev.relatedTarget)) el.classList.remove("pl-alvo-back"); });
+  el.addEventListener("drop", ev=>{ if (arrastando===null) return; ev.preventDefault(); ev.stopPropagation(); el.classList.remove("pl-alvo-back");
+    const id = arrastando; arrastando = null; const t = plAchar(id);
+    if (t && !t.dia && !(PLR.rasc[id] && PLR.rasc[id].dia)) return;   /* já está no backlog */
+    rascMover(id, null); if (sel==="#plAbaB"){ PL.abaEscolhida = true; plAba("back"); } });
+});
 /* ---------------- dividir tarefa (a original vira a parte 1) */
 async function modalDividir(id){
   const E = {id, partes:2, modoH:"iguais", modoD:"seguintes", pular:true, cheios:true, horas:null, dias:null, nomes:null, plano:null};
