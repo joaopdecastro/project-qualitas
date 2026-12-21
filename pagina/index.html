@@ -667,6 +667,17 @@ html.noite .grade .dia.hoje .zona{background:#3A2A26}
 .pk-tab input,.pk-tab select.in{height:38px;box-sizing:border-box;font-size:13px;border:1px solid var(--line);border-radius:9px;padding:0 10px;width:100%;background:var(--surface);color:var(--ink)}
 .pk-tab .ib{width:38px;height:38px;margin-top:0}
 .pk-tab [data-hcel]{min-height:16px;padding-left:2px}
+/* Início ocupando a altura inteira da janela: as duas linhas de painéis dividem o espaço, listas rolam por dentro */
+#vInicio:not(.oculto){height:calc(100vh / var(--z));box-sizing:border-box;overflow:hidden}
+#vInicio .in-topo,#vInicio .in-kpis{flex:0 0 auto}
+#vInicio .in-linha{flex:1.25 1 0;min-height:0}
+#vInicio .in-linha.in-baixo{flex:1 1 0}
+#vInicio .in-p{min-height:0;overflow:hidden}
+#vInicio .in-p>.in-col{flex:1 1 auto;min-height:0;overflow:auto}
+#vInicio .in-cal{flex:1 1 auto;min-height:0;grid-template-rows:auto;grid-auto-rows:minmax(28px,1fr)}
+#vInicio .in-cal .c{min-height:0}
+#vInicio .in-hp{flex:0 0 auto}
+@media (max-height:900px), (max-width:1250px){#vInicio:not(.oculto){height:auto;overflow:visible}#vInicio .in-linha,#vInicio .in-linha.in-baixo{flex:none}#vInicio .in-p>.in-col{overflow:visible}}
 </style>
 <script>
 (function(){ var z=1, e=null, c=false;
