@@ -314,6 +314,7 @@ def coletar(cfg, odoo, hoje=None):
     brutos = odoo.chamar("project.project", "search_read", domain=[], fields=campos_p) or []
 
     projetos = []
+    outros = []   # fora das fases (ex.: ESCRITÓRIO): só para o Calendário, não entram na carteira
     for p in brutos:
         estagio_nome = nome_m2o(p.get("stage_id"))
         fase = fase_do_estagio(cfg, estagio_nome)
@@ -321,6 +322,11 @@ def coletar(cfg, odoo, hoje=None):
         concluido = (cfg.status_concluido and p.get("last_update_status") == "done") or any(
             cod_norm == e or nome_norm == e for e in cfg.estagios_concluidos)
         if not fase and not concluido:
+            if not norm(estagio_nome).startswith("cancel"):
+                t_ = (p.get("name") or "").strip()
+                m_ = re.match(r"^\s*(\d+)\s*[-–]\s*(.+)$", t_)
+                outros.append({"id": p["id"], "codigo": m_.group(1) if m_ else "", "nome": (m_.group(2) if m_ else t_).strip(),
+                               "cliente": "", "resp": "", "tarefas": [], "outro": True})
             continue  # fora das fases do painel (suspensos, cancelados, estudos...)
         fase = fase or "Concluído"
         cod_est, txt_est = rotulo_estagio(estagio_nome)
@@ -410,9 +416,26 @@ def coletar(cfg, odoo, hoje=None):
     if ids:
         tarefas = odoo.chamar("project.task", "search_read",
                               domain=[["project_id", "in", ids]], fields=campos_t) or []
+    # tarefas dos projetos fora das fases, dos últimos 120 dias em diante (só para o Calendário)
+    tarefas_outros = []
+    por_id_outros = {p["id"]: p for p in outros}
+    if outros:
+        lim = (hoje - dt.timedelta(days=120)).isoformat()
+        vistos = set()
+        for campo in ("planned_date_begin", "date_deadline"):
+            if campo not in tf:
+                continue
+            try:
+                for t in odoo.chamar("project.task", "search_read",
+                                     domain=[["project_id", "in", list(por_id_outros)], [campo, ">=", lim]], fields=campos_t) or []:
+                    if t["id"] not in vistos:
+                        vistos.add(t["id"]); tarefas_outros.append(t)
+            except OdooErro as e:
+                avisos.append(f"Não consegui ler as tarefas dos projetos fora das fases: {e}")
+                break
 
     ids_usuarios = set()
-    for t in tarefas:
+    for t in tarefas + tarefas_outros:
         v = t.get(campo_resp) if campo_resp else None
         if isinstance(v, list) and v and not isinstance(v[0], str) and campo_resp == "user_ids":
             ids_usuarios.update(x if isinstance(x, int) else id_m2o(x) for x in v)
@@ -467,7 +490,23 @@ def coletar(cfg, odoo, hoje=None):
                 if prazo and prazo >= hoje and (pe["proximo"] is None or prazo < pe["proximo"]):
                     pe["proximo"] = prazo
 
-    for p in projetos:
+    for t in tarefas_outros:
+        proj = por_id_outros.get(id_m2o(t.get("project_id")))
+        if not proj or (t.get("state") or "") == "1_canceled":
+            continue
+        estado = t.get("state") or ""
+        feita = estado == "1_done" or (t.get("is_closed") is True and estado != "1_canceled")
+        v = t.get(campo_resp) if campo_resp else None
+        if campo_resp == "user_ids":
+            resp = [nomes_usuarios.get(x if isinstance(x, int) else id_m2o(x), "") for x in (v or [])]
+            resp = [r for r in resp if r] or ["Sem atribuição"]
+        else:
+            resp = [nome_m2o(v) or "Sem atribuição"]
+        prazo = data_local(t.get("planned_date_begin")) or data_local(t.get("date_deadline"))
+        proj["tarefas"].append({"id": t.get("id"), "nome": t.get("name") or "", "resp": resp,
+                                "prazo": prazo.isoformat() if prazo else None, "etapa": nome_m2o(t.get("stage_id")),
+                                "feita": feita, "vencida": (not feita) and prazo is not None and prazo < hoje})
+    for p in projetos + outros:
         p["tarefas"].sort(key=lambda t: (t["feita"], t["prazo"] or "9999"))
 
     lista_pessoas = sorted(
@@ -485,6 +524,7 @@ def coletar(cfg, odoo, hoje=None):
         "janela_entregas": cfg.janela_entregas,
         "fases": [f for f, _ in cfg.fases],
         "projetos": projetos,
+        "outros": [p for p in outros if p["tarefas"]],
         "pessoas": lista_pessoas,
         "campos": {"prazo_interno_marco": c_mi, "api": odoo.modo},
         "avisos": avisos,

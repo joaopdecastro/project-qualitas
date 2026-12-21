@@ -621,11 +621,11 @@ function vistaTarefas(C, T, modo, ref, diaAct, comResp) {
   const porDia = {}; for (const t of T) if (t.prazo) (porDia[t.prazo] = porDia[t.prazo] || []).push(t);
   for (const k in porDia) porDia[k].sort((a, b) => a.feita - b.feita || String(a.proj.codigo).localeCompare(String(b.proj.codigo)));
   const vencida = t => !t.feita && !!t.prazo && D(t.prazo) < C.hoje;
-  const dica = t => `${t.nome}\n${t.proj.codigo} · ${t.proj.nome}\nPrazo ${fmt(t.prazo)}${vencida(t) ? " (vencida)" : t.feita ? " (concluída)" : ""}\nResponsável: ${t.resp.join(", ")}\nEtapa: ${t.etapa || "—"}`;
+  const dica = t => `${t.nome}\n${t.proj.codigo ? t.proj.codigo + " · " : ""}${t.proj.nome}\nPrazo ${fmt(t.prazo)}${vencida(t) ? " (vencida)" : t.feita ? " (concluída)" : ""}\nResponsável: ${t.resp.join(", ")}\nEtapa: ${t.etapa || "—"}`;
   const tk = (t, comPrazo) => { const v = vencida(t);
     return `${MESA ? `<div class="tkw">` : ""}<button type="button" class="tk" data-act="${MESA ? "tarefa" : "sel"}" data-v="${MESA ? t.id : t.proj.id}"${MESA && !t.feita ? ` draggable="true" data-arrasta="${t.id}"` : ""} style="border-left-color:${cor(t.proj.codigo)};${v ? "background:var(--lab);" : ""}${t.feita ? "opacity:.6;" : ""}" data-tip="${esc(dica(t))}">
       <b style="font-size:12px;line-height:1.3;${t.feita ? "text-decoration:line-through" : ""}">${esc(t.nome)}</b>${comPrazo && t.prazo ? `<span class="mut" style="font-size:11px">prazo ${fmt(t.prazo)}</span>` : ""}
-      <span class="mut ell" style="font-size:11px">${esc(t.proj.codigo)} · ${esc(t.proj.nome)}</span>
+      <span class="mut ell" style="font-size:11px">${t.proj.codigo ? esc(t.proj.codigo) + " · " : ""}${esc(t.proj.nome)}</span>
       ${comResp || v || t.feita ? `<span style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">${comResp ? t.resp.map(r => av(r, 18)).join("") : ""}${v ? `<span style="color:var(--laf);font-size:11px;font-weight:600;margin-left:auto">Vencida</span>` : t.feita ? `<span style="color:var(--okf);font-size:11px;font-weight:600;margin-left:auto">Concluída</span>` : ""}</span>` : ""}</button>${MESA ? `<button type="button" class="tkmenu" data-act="tmenu" data-v="${t.id}" aria-haspopup="menu" aria-label="Mais ações: ${esc(t.nome)}">⋯</button></div>` : ""}`; };
   let corpo, titulo;
   if (modo === "semana") {
@@ -679,13 +679,15 @@ function telaAgenda(C) {
 
 // ----------------------------------------------------------------------- calendário de tarefas
 function telaCal(C) {
-  const base = C.P.flatMap(p => p.tarefas.filter(t => ui.cFeitas || !t.feita).map(t => Object.assign({}, t, {proj: p})));
+  /* além da carteira: projetos já concluídos e os de fora das fases (ex.: ESCRITÓRIO), para as tarefas aparecerem no Calendário */
+  const extras = dados.projetos.filter(p => p.concluido && (!ui.gers.length || ui.gers.includes(p.resp))).concat(dados.outros || []);
+  const base = C.P.concat(extras).flatMap(p => p.tarefas.filter(t => ui.cFeitas || !t.feita).map(t => Object.assign({}, t, {proj: p})));
   const pessoas = [...new Set(base.flatMap(t => t.resp))].sort((a, b) => (a === "Sem atribuição") - (b === "Sem atribuição") || a.localeCompare(b, "pt"));
   ui.cPess = ui.cPess.filter(n => pessoas.includes(n));
   const porPessoa = n => base.filter(t => t.resp.includes(n)).length;
   const daPessoa = base.filter(t => !ui.cPess.length || t.resp.some(r => ui.cPess.includes(r)));
   const projs = [...new Map(daPessoa.map(t => [t.proj.id, t.proj])).values()].sort(recentes);
-  const projsSel = ui.cProjs.map(id => C.P.find(p => p.id === id)).filter(Boolean);
+  const projsSel = ui.cProjs.map(id => C.P.concat(extras).find(p => p.id === id)).filter(Boolean);
   const T = daPessoa.filter(t => !ui.cProjs.length || ui.cProjs.includes(t.proj.id));
   const V = vistaTarefas(C, T, ui.cModo, D(ui.cRef) || C.hoje, "cdia", true);
   const termo = semAcento(ui.cBusca.trim());

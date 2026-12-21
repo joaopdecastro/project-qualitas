@@ -1,0 +1,1 @@
+- Calendário: com "Mostrar concluídas", aparecem também as tarefas concluídas de projetos internos (ex.: ESCRITÓRIO) e de projetos já entregues. Antes só entravam projetos que estão numa fase da carteira.
