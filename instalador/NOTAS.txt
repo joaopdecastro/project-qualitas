@@ -1,6 +1,11 @@
-Menu mais enxuto: Minha semana, Planejar e Calendário em "Meu trabalho"; Jornada e Pacotes foram para Configurações
-Minha semana: hoje em destaque, faixa "Para planejar", etiqueta do marco em cada tarefa, painel de atrasadas e pendências que recolhe, e a gaveta "Puxar do backlog"
-Planejar com duas abas: ① Fechar a semana (resumo da semana, o que ficou para trás, limpar tarefas antigas e Minhas semanas) e ② Planejar (criação rápida, backlog, marcos chegando e as duas semanas)
-Novo "Fechar o dia": lança as horas do dia e conclui as tarefas de uma vez (aparece às 17h ou se um dia ficou aberto)
-Prazos (marcos) em destaque: os cartões de Projetos mostram o próximo marco ou "Definir prazos", e a janela do projeto tem um bloco próprio para os prazos
-Projetos abre em "Só os meus"
+Versão 1.5.1
+- Minha semana: painel lateral com altura total (aberto ou recolhido); Backlog voltou a ser uma orelha, ao lado de Atrasadas e Pendências.
+- Minha semana: a próxima semana voltou, com botão Ocultar; arraste atividades entre as duas semanas.
+- O dia de hoje agora só tem outra cor, sem coluna mais larga.
+- Planejar: abas "Resumo semanal" e "Planejar"; abre direto em Planejar quando não há pendências.
+- "Resolver antes de planejar" vem recolhido quando não há nada a resolver.
+- Minhas semanas sempre no rodapé, nas duas abas.
+- Previsto × real com a mesma altura de Horas por projeto.
+- Planejar: orelhas Backlog, Atrasadas e Pendências; tarefa com marco perto de vencer aparece destacada com alerta.
+- As duas semanas do Planejar dividem o espaço igualmente.
+- Cronograma: botão "Definir prazos" para cadastrar marcos sem entrar no projeto.

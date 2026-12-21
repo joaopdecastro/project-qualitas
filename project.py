@@ -35,7 +35,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSAO = "1.5.0"
+VERSAO = "1.5.1"
 URL_VERSOES = "https://raw.githubusercontent.com/joaopdecastro/project-qualitas-versoes/main/versao.json"
 # primeira execução a partir do repositório: cria o config.ini a partir do modelo
 if not os.path.exists(os.path.join(BASE, "config.ini")) and os.path.exists(os.path.join(BASE, "config.exemplo.ini")):

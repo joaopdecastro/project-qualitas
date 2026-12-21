@@ -551,6 +551,39 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 .kbmk{display:flex;align-items:center;gap:6px;font-size:11.5px;cursor:pointer;border-radius:8px;padding:2px 0}
 .kbmk:hover .mkchip{filter:brightness(.95)}
 .kbmk.def{color:var(--coral-d);font-weight:700;border:1px dashed var(--coral);padding:3px 8px;align-self:flex-start}
+/* 1.5.1: painel lateral de altura total, hoje com outra cor */
+#corpoSemana>.lado{align-self:stretch;min-height:0}
+#corpoSemana>.lado>#ladoBox{flex:1;min-height:0}
+#corpoSemana>.lado>#ladoBox .painelor{flex:1;min-height:0;max-height:none}
+.lado.recolhido .lado-trilho{height:100%;min-height:0!important}
+.tr-n.back b{background:var(--soft);color:var(--ink)}
+.grade .dia.hoje .zona{background:var(--coral-l);border-radius:16px}
+html.noite .grade .dia.hoje .zona{background:#3A2A26}
+/* 1.5.1 Planejar */
+.pl-resolver.recolhido{flex:0 0 58px;padding:8px 0;align-items:center}
+.pl-resolver.recolhido>*:not(.pl-res-trilho){display:none!important}
+.pl-res-trilho{display:none}
+.pl-resolver.recolhido .pl-res-trilho{display:flex;flex-direction:column;align-items:center;gap:14px;height:100%}
+.pl-res-vert{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;font-weight:600;color:var(--teal-ink);letter-spacing:.04em}
+#plResumoLugar .corpo{align-items:stretch}
+#plResumoLugar .corpo>.painel{display:flex;flex-direction:column}
+.pl-mapa{flex:none}
+.pl-mapa .mapa{margin-top:2px}
+.pl-semanas{overflow:hidden}
+.pl-sem{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:6px}
+.pl-sem .pl-gr{flex:1;min-height:0}
+#plSemanas .colplan{min-height:0}
+#plSemanas .colplan .zona{min-height:0!important;flex:1;overflow:auto}
+.sobra.marco-perto{box-shadow:inset 3px 0 0 #E8A23A;background:var(--amber-l)}
+.sobra.marco-perto.atr{box-shadow:inset 3px 0 0 var(--warn);background:var(--coral-l)}
+.mk-alerta{font-size:11.5px;font-weight:700;color:var(--amber-ink)}
+.sobra.marco-perto.atr .mk-alerta{color:var(--warn)}
+.peq.marco-perto{background:var(--amber-l);box-shadow:inset 3px 0 0 #E8A23A}
+.peq.marco-perto.atr{background:var(--coral-l);box-shadow:inset 3px 0 0 var(--warn)}
+.peq[draggable="true"]{cursor:grab}
+.pp-lista{display:flex;flex-direction:column;gap:4px;max-height:50vh;overflow:auto}
+.pp-it{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--line2);background:var(--surface);cursor:pointer;font-size:13px;color:var(--ink)}
+.pp-it:hover{border-color:var(--coral-b)}
 </style>
 <script>
 (function(){ var z=1, e=null, c=false;
@@ -637,12 +670,12 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 <div class="corpo" id="corpoSemana">
 <div class="colsem">
 <div class="rolasem" id="rolaSem"><section class="grade" id="grade" aria-label="Dias da semana"></section></div>
-<div id="proxCab" class="oculto" style="display:flex;align-items:center;gap:12px;border-top:2px dashed var(--line3);padding-top:14px">
+<div id="proxCab" style="display:flex;align-items:center;gap:12px;border-top:2px dashed var(--line3);padding-top:14px">
 <span class="eyebrow" style="font-size:11px">Próxima semana</span><span class="sub">arraste entre as semanas · clique para editar</span><b class="jost" id="proxTit" style="font-size:18px;color:var(--title)"></b>
 <span class="pill" id="proxRes" style="font-size:12px;padding:4px 12px"></span>
 <button type="button" class="btn tg" id="proxBtn" aria-pressed="true" style="margin-left:auto;height:34px;font-size:12px">Mostrar</button>
 </div>
-<div class="rolaprox oculto"><section class="grade" id="grade2" aria-label="Dias da próxima semana"></section></div>
+<div class="rolaprox"><section class="grade" id="grade2" aria-label="Dias da próxima semana"></section></div>
 <section class="mapa" id="mapaSem" aria-label="Mapa de calor das minhas semanas">
 <div class="mcab"><span class="eyebrow" style="font-size:11px">Minhas semanas</span><span class="sub" id="mapaSub">horas planejadas por dia · clique para ir à semana</span>
 <span class="escala" aria-hidden="true">Livre <i style="background:var(--surface)"></i><i style="background:var(--h1)"></i><i style="background:var(--h2)"></i><i style="background:var(--h3)"></i><i style="background:var(--h4)"></i><i style="background:var(--h5)"></i> Acima da jornada</span></div>
@@ -652,32 +685,26 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 <aside class="lado" id="ladoSem" aria-label="Atrasadas e pendências">
 <div class="lado-trilho" id="ladoTrilho">
 <button type="button" class="ib" id="ladoAbrir" aria-label="Abrir painel de atrasadas e pendências" title="Abrir painel">«</button>
+<button type="button" class="tr-n back" data-trilho="back" title="Backlog"><b id="trBack">0</b><span>backlog</span></button>
 <button type="button" class="tr-n atr" data-trilho="atr" title="Atrasadas"><b id="trAtr">0</b><span>atras.</span></button>
 <button type="button" class="tr-n pend" data-trilho="pend" title="Pendências"><b id="trPend">0</b><span>pend.</span></button>
-<button type="button" class="ib tr-back" id="trBack" title="Puxar do backlog" aria-label="Puxar do backlog">⇤</button>
 </div>
 <section class="box cresce" id="ladoBox">
 <div style="display:flex;gap:6px;align-items:center">
 <div class="orelhas" role="tablist" aria-label="Listas" style="flex:1">
-<button type="button" role="tab" id="orBack" class="oculto" aria-selected="false" aria-controls="zSemData" data-orelha="back">Backlog <span class="cont" id="cSem">0</span></button>
+<button type="button" role="tab" id="orBack" aria-selected="false" aria-controls="zSemData" data-orelha="back">Backlog <span class="cont" id="cSem">0</span></button>
 <button type="button" role="tab" id="orAtr" aria-selected="false" aria-controls="lAtr" data-orelha="atr">Atrasadas <span class="cont" id="cAtr">0</span></button>
 <button type="button" role="tab" id="orPend" aria-selected="false" aria-controls="lPend" title="Com pendências" data-orelha="pend">Pendências <span class="cont" id="cPend">0</span></button>
 </div>
 <button type="button" class="ib" id="ladoFechar" aria-label="Recolher painel" title="Recolher painel" style="flex:none">»</button>
 </div>
 <p class="sub" id="dicaOrelha" style="margin:0">Mais antigas primeiro · arraste para um dia da semana ou use os botões</p>
+<input id="gavBusca" class="in oculto" type="search" placeholder="Buscar no backlog" aria-label="Buscar no backlog" style="height:34px;font-size:13px">
+<div class="zona rolinho painelor oculto" id="zSemData" data-dia="" role="tabpanel" aria-labelledby="orBack"></div>
 <div id="lAtr" role="tabpanel" aria-labelledby="orAtr" class="rolinho painelor oculto"></div>
 <div id="lPend" role="tabpanel" aria-labelledby="orPend" class="rolinho painelor oculto"></div>
-<button type="button" class="btn puxar" id="puxarBtn">⇤ Puxar do backlog · <span id="puxarN">0</span></button>
 </section>
 </aside>
-<div class="gaveta oculto" id="gaveta" role="dialog" aria-label="Backlog">
-<div style="display:flex;align-items:center;gap:8px"><b class="jost" style="font-size:16px;letter-spacing:.12em;margin-right:auto">BACKLOG · <span id="gavN">0</span></b><button type="button" class="ib" id="gavFechar" aria-label="Fechar backlog">✕</button></div>
-<input id="gavBusca" class="in" type="search" placeholder="Buscar no backlog" aria-label="Buscar no backlog" style="height:36px;font-size:13px">
-<p class="sub" style="margin:0">Arraste para um dia da semana ou use os botões. Mais antigas primeiro. Solte aqui para tirar a data.</p>
-<div class="zona rolinho painelor" id="zSemData" data-dia="" role="tabpanel" aria-label="Backlog"></div>
-<button type="button" class="lnk" id="gavPlanejar" style="color:var(--coral-d);font-weight:600;text-align:left;border:0;background:none;cursor:pointer;padding:0">Ver tudo no Planejar →</button>
-</div>
 </div>
 </main>
 
@@ -754,22 +781,22 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 </div>
 <button type="button" class="pill livrepill oculto" id="livrePl" data-irlivre style="align-self:center"></button>
 <div class="orelhas pl-abas" role="tablist" aria-label="Etapas do planejamento">
-<button type="button" role="tab" id="plTabF" data-pltab="fechar" aria-selected="false">① Fechar a semana <span class="cont" id="plTabFN"></span></button>
-<button type="button" role="tab" id="plTabP" data-pltab="planejar" aria-selected="true">② Planejar</button>
+<button type="button" role="tab" id="plTabF" data-pltab="fechar" aria-selected="false">Resumo semanal <span class="cont" id="plTabFN"></span></button>
+<button type="button" role="tab" id="plTabP" data-pltab="planejar" aria-selected="true">Planejar</button>
 </div>
 <div style="display:flex;gap:6px"><button type="button" class="btn sq" id="plAntes" aria-label="Semana anterior"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" class="btn sq" id="plDepois" aria-label="Próxima semana"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>
 </div>
 <div class="pl-fechar oculto" id="plPainelF">
-<section class="painel pl-resolver" aria-label="Resolver antes de planejar">
-<h2>Resolver antes de planejar <span class="cont" id="plNF">0</span></h2>
+<section class="painel pl-resolver" id="plResolver" aria-label="Resolver antes de planejar">
+<div class="pl-res-trilho"><button type="button" class="ib" id="plResAbrir" title="Abrir" aria-label="Abrir resolver antes de planejar">»</button><span class="pl-res-vert">Nada a resolver ✓</span></div>
+<div style="display:flex;align-items:center;gap:6px"><h2 style="margin:0 auto 0 0">Resolver antes de planejar <span class="cont" id="plNF">0</span></h2><button type="button" class="ib" id="plResFechar" title="Recolher" aria-label="Recolher">«</button></div>
 <div id="plSobrasLugar" style="flex:1;min-height:0;display:flex;flex-direction:column"></div>
 <div class="pl-limpar" id="plLimpar"><span style="margin-right:auto"><b id="plLimparN">0</b> tarefas antigas ainda abertas</span><button type="button" class="btn" id="plLimparBtn">Limpar…</button></div>
-<p class="sub" style="margin:0;font-size:12px">“Limpar” é a antiga Faxina: conclui em lote, com revisão antes.</p>
+<p class="sub" style="margin:0;font-size:12px">“Limpar” conclui tarefas antigas em lote, com revisão antes.</p>
 </section>
 <div class="pl-fdir">
-<div style="display:flex;align-items:center;gap:10px"><span class="eyebrow" id="plFTit" style="margin-right:auto"></span><button type="button" class="btn" id="plCopiar">Copiar resumo para o gerente</button><button type="button" class="btn pri" id="plIrPlanejar">Ir para ② Planejar →</button></div>
+<div style="display:flex;align-items:center;gap:10px"><span class="eyebrow" id="plFTit" style="margin-right:auto"></span><button type="button" class="btn" id="plCopiar">Copiar resumo para o gerente</button><button type="button" class="btn pri" id="plIrPlanejar">Ir para Planejar →</button></div>
 <div id="plResumoLugar"></div>
-<div id="plMapaLugar"></div>
 </div>
 </div>
 <div class="pl-planejar" id="plPainelP" style="display:flex;flex-direction:column;gap:12px;flex:1;min-height:0">
@@ -779,11 +806,11 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 <section class="painel" aria-label="Para planejar" style="gap:10px">
 <div class="orelhas pl-orelhas" role="tablist" aria-label="Para planejar">
 <button type="button" role="tab" id="plAbaB" data-plaba="back" aria-selected="true" aria-controls="plPBack">Backlog<span class="cont" id="plBN">0</span></button>
-<button type="button" role="tab" id="plAbaS" data-plaba="sobras" aria-selected="false" aria-controls="plPSobras">Marcos chegando<span class="cont" id="plMN">0</span></button>
+<button type="button" role="tab" id="plAbaA" data-plaba="atr" aria-selected="false" aria-controls="plPAtr">Atrasadas<span class="cont" id="plAN">0</span></button>
+<button type="button" role="tab" id="plAbaPd" data-plaba="pend" aria-selected="false" aria-controls="plPPend">Pendências<span class="cont" id="plPN">0</span></button>
 </div>
-<div id="plPSobras" role="tabpanel" aria-labelledby="plAbaS" class="oculto" style="display:flex;flex-direction:column;flex:1;min-height:0">
-<div id="plMarcos" class="rolinho" style="display:flex;flex-direction:column;gap:8px;overflow:auto;padding-right:2px;flex:1;min-height:0"></div>
-</div>
+<div id="plPAtr" role="tabpanel" aria-labelledby="plAbaA" class="rolinho oculto" style="display:flex;flex-direction:column;gap:8px;overflow:auto;padding-right:2px;flex:1;min-height:0"></div>
+<div id="plPPend" role="tabpanel" aria-labelledby="plAbaPd" class="rolinho oculto" style="display:flex;flex-direction:column;gap:8px;overflow:auto;padding-right:2px;flex:1;min-height:0"></div>
 <span id="plSobrasTit" class="oculto"></span><span id="plN" class="oculto"></span>
 <div id="plSobras" class="rolinho" style="display:flex;flex-direction:column;gap:8px;overflow:auto;padding-right:2px;flex:1;min-height:0"></div>
 <div id="plPBack" role="tabpanel" aria-labelledby="plAbaB" style="display:flex;flex-direction:column;gap:8px;flex:1;min-height:0">
@@ -795,15 +822,16 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 </div>
 <section style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:12px" aria-label="Semana">
 <div class="pl-semanas" id="plSemanas">
-<div class="pl-semtit" id="plTit1">Esta semana</div>
-<div id="plGrade" style="display:grid;gap:10px"></div>
-<div class="pl-semtit" id="plTit2">Semana seguinte</div>
-<div id="plGrade2" style="display:grid;gap:10px"></div>
+<div class="pl-sem"><div class="pl-semtit" id="plTit1">Esta semana</div>
+<div id="plGrade" class="pl-gr" style="display:grid;gap:10px"></div></div>
+<div class="pl-sem"><div class="pl-semtit" id="plTit2">Semana seguinte</div>
+<div id="plGrade2" class="pl-gr" style="display:grid;gap:10px"></div></div>
 </div>
 <div class="barra-acao" style="position:static"><span style="margin-right:auto;font-size:14px" id="plTxt">Arraste para um dia, ou deixe o PROJECT encaixar.</span><label class="chk" style="color:#DDE0EA"><label><input type="checkbox" id="plFds">Pode usar fim de semana e feriado</label></label><button type="button" class="btn pri" id="plAuto">Encaixar automaticamente</button></div>
 </section>
 </div>
 </div>
+<div id="plMapaLugar" class="pl-mapa"></div>
 </main>
 
 <main id="vPacotes" class="oculto">
@@ -939,7 +967,7 @@ const projCurto = p => String(p||"").replace(/^\s*\d{3,5}\s*-\s*/,"").replace(/_
 
 let S = { ini:null, dados:null, projetos:null, cacheSemanas:{}, offsetUTC:0, carregando:false, vista:"semana", hist:null, fds:false };
 try { S.fds = localStorage.getItem("mesa_fds")==="1"; S.verProx = localStorage.getItem("mesa_prox")!=="0"; } catch(e){ S.verProx = true; }
-S.verProx = false; // a semana seguinte agora fica no Planejar
+if (S.verProx===undefined) S.verProx = true;
 const capDia = k => { const a = S.dados && S.dados.ajustes, p = S.dados && S.dados.parciais; let c = a ? a.cap[(deIso(k).getDay()+6)%7] : 8; if (p && p[k] != null) c = Math.min(c, p[k]); return c; };
 const ehFds = k => { const w = deIso(k).getDay(); return w===0 || w===6; };
 
@@ -1241,9 +1269,8 @@ function desenhar(){
   $("#cSem").textContent = d.sem_data.length;
   const back = [...d.sem_data].sort((a,b)=>a.id-b.id);
   $("#zSemData").innerHTML = back.length ? back.map(t=>`<div class="mini" draggable="true" data-id="${t.id}"><div><span class="chip" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span> <b>${esc(limpaNome(t.nome))}</b></div><span class="sub">${t.horas?fmtH(t.horas)+" · ":""}${esc(projCurto(t.projeto)).slice(0,30)}</span><div class="lin"><button type="button" class="puxa" data-hoje="${t.id}">Hoje</button><button type="button" class="puxa" data-livre="${t.id}">Próximo livre</button><button type="button" data-editar="${t.id}">Escolher dia</button></div></div>`).join("") : '<span class="vazio" style="padding:6px">Backlog vazio. Solte aqui um cartão para tirar a data.</span>';
-  orelha(S.orelha || "atr");
-  $("#puxarN").textContent = $("#gavN").textContent = d.sem_data.length;
-  $("#trAtr").textContent = d.atrasadas.length; $("#trPend").textContent = d.pendencias.length;
+  orelha(S.orelha || "back");
+  $("#trBack").textContent = d.sem_data.length; $("#trAtr").textContent = d.atrasadas.length; $("#trPend").textContent = d.pendencias.length;
   filtrarGaveta();
   faixaPlanejar();
   desenharCrono();
@@ -1252,7 +1279,7 @@ function desenhar(){
 function renderGrade(g, ini, semana){
   const d = S.dados, hoje = d.hoje, fer = new Set(d.feriados), dias = [];
   for (let i=0;i<7;i++){ const k = iso(soma(ini,i)); if (i<5 || S.fds || semana.some(t=>t.dia===k)) dias.push(k); }
-  g.style.gridTemplateColumns = dias.map(k=>(ehFds(k) && !semana.some(t=>t.dia===k)) ? "minmax(0,.55fr)" : (g.id==="grade" && k===hoje ? "minmax(0,1.6fr)" : "minmax(0,1fr)")).join(" ");
+  g.style.gridTemplateColumns = dias.map(k=>(ehFds(k) && !semana.some(t=>t.dia===k)) ? "minmax(0,.55fr)" : "minmax(0,1fr)").join(" ");
   g.classList.toggle("com-hoje", g.id==="grade" && dias.includes(hoje));
   g.innerHTML = dias.map(k=>{
     const lst = semana.filter(t=>t.dia===k).sort((a,b)=>(a.ini||"").localeCompare(b.ini||""));
@@ -1260,7 +1287,7 @@ function renderGrade(g, ini, semana){
     const corb = h>cap+0.01 ? "#E2683C" : (h>=cap-0.01 ? "#2F7A4D" : "#17766E");
     const x = deIso(k), ehHoje = k===hoje, feriado = fer.has(k);
     const abertas = lst.filter(t=>t.estado!=="1_done");
-    return `<div class="dia${x.getDay()%6===0?" fds":""}">
+    return `<div class="dia${x.getDay()%6===0?" fds":""}${ehHoje?" hoje":""}">
       <div class="cab${ehHoje?" hoje":""}"><div class="l1"><b>${DIAS[x.getDay()]} ${x.getDate()}${ehHoje?" · hoje":""}</b><span class="h">${(x.getDay()%6===0 || feriado) ? (h?fmtH(h):"") : `${fmtH(h)} / ${fmtH(cap)}`}</span></div><div class="barra"><i style="width:${pct}%;background:${corb}"></i></div></div>
       <div class="zona${h>cap+0.01?" cheio":""}" data-dia="${k}">
         ${feriado ? '<div class="feriado-tag">Feriado · dá para soltar tarefas aqui</div>' : (x.getDay()%6===0 && !lst.length ? '<div class="feriado">Fim de semana</div>' : "")}
@@ -1366,9 +1393,9 @@ $("#atualizar").onclick = ()=> carregar();
 const DICAS_OR = {back:"Mais antigas primeiro · arraste para um dia da semana ou use os botões", atr:"Últimos 45 dias · as mais antigas se resolvem na Faxina", pend:"Concluídas com ressalva (Alterações solicitadas)"};
 function orelha(qual){
   S.orelha = qual;
-  if (qual==="back") qual = "atr";
   S.orelha = qual;
-  [["atr","#orAtr","#lAtr"],["pend","#orPend","#lPend"]].forEach(([k,b,p])=>{
+  $("#gavBusca").classList.toggle("oculto", qual!=="back" || (S.dados && S.dados.sem_data.length < 8));
+  [["back","#orBack","#zSemData"],["atr","#orAtr","#lAtr"],["pend","#orPend","#lPend"]].forEach(([k,b,p])=>{
     $(b).setAttribute("aria-selected", String(k===qual)); $(p).classList.toggle("oculto", k!==qual); });
   $("#dicaOrelha").textContent = DICAS_OR[qual];
 }
@@ -1378,12 +1405,7 @@ function filtrarGaveta(){
   const q = semAcento(($("#gavBusca").value||"").trim().toLowerCase());
   document.querySelectorAll("#zSemData > [data-id]").forEach(el=>{ el.classList.toggle("oculto", !!q && !semAcento(el.textContent.toLowerCase()).includes(q)); });
 }
-const abrirGaveta = ()=>{ $("#gaveta").classList.remove("oculto"); $("#gavBusca").focus(); };
-const fecharGaveta = ()=> $("#gaveta").classList.add("oculto");
-$("#puxarBtn").onclick = abrirGaveta; $("#trBack").onclick = abrirGaveta; $("#gavFechar").onclick = fecharGaveta;
 $("#gavBusca").oninput = filtrarGaveta;
-$("#gavPlanejar").onclick = ()=>{ fecharGaveta(); PL.aba = "planejar"; mudarVista("planejar"); };
-document.addEventListener("keydown", e=>{ if (e.key==="Escape" && !$("#gaveta").classList.contains("oculto") && !$("#fundo")) fecharGaveta(); });
 function ladoRecolhido(v){ $("#ladoSem").classList.toggle("recolhido", v); try { localStorage.setItem("lado_recolhido", v?"1":"0"); } catch(e){} }
 $("#ladoFechar").onclick = ()=>ladoRecolhido(true); $("#ladoAbrir").onclick = ()=>ladoRecolhido(false);
 document.querySelectorAll("[data-trilho]").forEach(b=>b.onclick = ()=>{ ladoRecolhido(false); orelha(b.dataset.trilho); });
@@ -1773,8 +1795,9 @@ function abrirEscritorio(aba){
   else { try { f.contentWindow.location.hash = S.abaEsc; } catch(e){ f.src = "/escritorio/#" + S.abaEsc; } }
 }
 function mudarVista(v, aba){
-  if (v==="resumo"){ PL.aba = "fechar"; v = "planejar"; }
-  else if (v==="backlog"){ PL.aba = "planejar"; v = "planejar"; }
+  if (v==="resumo"){ PL.aba = "fechar"; PL.mantem = true; v = "planejar"; }
+  else if (v==="backlog"){ PL.aba = "planejar"; PL.mantem = true; v = "planejar"; }
+  if (v==="planejar" && S.vista!=="planejar"){ if (!PL.mantem) PL.aba = null; PL.mantem = false; }
   else if (v==="projetos") v = "kanban";
   S.vista = v;
   if (v==="escritorio") abrirEscritorio(aba);
@@ -2093,6 +2116,19 @@ function desenharKanban(){
           ${pg!==null?`<div style="display:flex;align-items:center;gap:6px"><div class="pg" style="flex:1"><i style="width:${pg}%"></i></div><span class="sub">${p.feitas}/${p.total}</span></div>`:""}
         </button>`; }).join("") || '<span class="sub" style="padding:6px">Vazio</span>'}</div></section>`;
   }).join("");
+}
+/* escolher o projeto para definir prazos (usado pelo Cronograma) */
+async function escolherProjetoPrazos(){
+  let d; try { d = KB.dados = await api("/api/kanban"); } catch(e){ toast(e.message,{erro:true}); return; }
+  const eu = d.eu, lista = d.projetos.slice().sort((a,b)=>((b.gerente_id===eu)-(a.gerente_id===eu)) || (+b.codigo||0)-(+a.codigo||0));
+  abrirModal(`${cabModal("DEFINIR PRAZOS")}<div class="mc">
+    <p class="sub" style="margin:0">Escolha o projeto. Os seus aparecem primeiro; só o gerente do projeto pode editar os prazos.</p>
+    <input id="ppBusca" class="in" type="search" placeholder="Número, nome ou cliente" aria-label="Buscar projeto">
+    <div class="pp-lista" id="ppLista"></div></div><footer><button type="button" class="btn" data-fechar>Fechar</button></footer>`);
+  const desenhar = ()=>{ const q = semAcento($("#ppBusca").value.trim().toLowerCase());
+    $("#ppLista").innerHTML = lista.filter(p=>!q || semAcento((p.codigo+" "+p.nome+" "+(p.cliente||"")).toLowerCase()).includes(q)).slice(0,60).map(p=>`<button type="button" class="pp-it" data-pp="${p.id}"><span class="chip" style="background:${cor(p.id)}">${esc(p.codigo||"—")}</span><span class="ell" style="flex:1;text-align:left">${esc(projCurto(p.nome))}</span>${p.proximo_marco?`<span class="mkchip" style="margin:0"><i></i>${esc(p.proximo_marco.sigla)} · ${ddmm(p.proximo_marco.data)}</span>`:`<span class="sub">${p.n_marcos?"marcos entregues":"sem prazos"}</span>`}${p.gerente_id===eu?'<span class="sub">· seu</span>':""}</button>`).join("") || '<span class="vazio">Nenhum projeto encontrado.</span>'; };
+  $("#ppBusca").oninput = desenhar; desenhar(); $("#ppBusca").focus();
+  $("#ppLista").addEventListener("click", e=>{ const b = e.target.closest("[data-pp]"); if (!b) return; fecharModal(); modalMarcos(+b.dataset.pp); });
 }
 function kbMarco(p){
   const m = p.proximo_marco, hoje = S.dados.hoje;
@@ -2550,6 +2586,7 @@ async function carregarPlanejar(){
   if (!PL.abaEscolhida) plAba("back");
   // aba ① Fechar a semana
   $("#plNF").textContent = PL.sobras.length;
+  $("#plResolver").classList.toggle("recolhido", !PL.sobras.length);
   $("#plTabFN").textContent = PL.sobras.length ? "· "+PL.sobras.length : "· ✓";
   $("#plLimparN").textContent = (S.dados && S.dados.n_antigas) || 0;
   $("#plLimpar").classList.toggle("oculto", !(S.dados && S.dados.n_antigas));
@@ -2569,24 +2606,46 @@ function plTab(a){
   PL.aba = a;
   $("#plTabF").setAttribute("aria-selected", a==="fechar"); $("#plTabP").setAttribute("aria-selected", a==="planejar");
   $("#plPainelF").classList.toggle("oculto", a!=="fechar"); $("#plPainelP").classList.toggle("oculto", a!=="planejar");
-  $("#plTitulo").textContent = a==="fechar" ? `Fechar a semana de ${soma(PL.ini,-7).getDate()}/${soma(PL.ini,-7).getMonth()+1} a ${soma(PL.ini,-3).getDate()}/${soma(PL.ini,-3).getMonth()+1}` : `Semanas de ${PL.ini.getDate()}/${PL.ini.getMonth()+1} a ${soma(PL.ini,11).getDate()}/${soma(PL.ini,11).getMonth()+1}`;
+  $("#plTitulo").textContent = a==="fechar" ? `Resumo semanal · ${soma(PL.ini,-7).getDate()}/${soma(PL.ini,-7).getMonth()+1} a ${soma(PL.ini,-3).getDate()}/${soma(PL.ini,-3).getMonth()+1}` : `Semanas de ${PL.ini.getDate()}/${PL.ini.getMonth()+1} a ${soma(PL.ini,11).getDate()}/${soma(PL.ini,11).getMonth()+1}`;
+  if (!$("#plMapaLugar").contains($("#mapaSem"))) $("#plMapaLugar").appendChild($("#mapaSem"));
+  if (MAPA.tarefas) desenharMapa(); else carregarMapa();
   if (a==="fechar"){
     if (!$("#plResumoLugar").contains($("#rsCorpo"))) $("#plResumoLugar").appendChild($("#rsCorpo"));
-    if (!$("#plMapaLugar").contains($("#mapaSem"))) $("#plMapaLugar").appendChild($("#mapaSem"));
     const alvo = soma(PL.ini,-7);
     if (!RS.ini || RS.ini.getTime()!==alvo.getTime() || !RS.dados){ RS.ini = alvo; carregarResumo().catch(e=>toast(e.message,{erro:true})); }
-    if (MAPA.tarefas) desenharMapa(); else carregarMapa();
   }
 }
+$("#plResAbrir").onclick = ()=>$("#plResolver").classList.remove("recolhido");
+$("#plResFechar").onclick = ()=>$("#plResolver").classList.add("recolhido");
 document.querySelectorAll("[data-pltab]").forEach(b=>b.onclick = ()=>plTab(b.dataset.pltab));
 $("#plIrPlanejar").onclick = ()=>plTab("planejar");
 $("#plLimparBtn").onclick = ()=>mudarVista("faxina");
-$("#fxVoltar").onclick = ()=>{ PL.aba = "fechar"; mudarVista("planejar"); };
+$("#fxVoltar").onclick = ()=>{ PL.aba = "fechar"; PL.mantem = true; mudarVista("planejar"); };
 $("#plCopiar").onclick = ()=>$("#rsCopiar").click();
 $("#plPacote").onclick = ()=>mudarVista("pacotes");
 $("#rapidaPl").onsubmit = ev=>{ ev.preventDefault(); const r = lerRapida($("#rapidaPlIn").value); $("#rapidaPlIn").value = ""; modalCriar(r); };
 /* marcos chegando (tarefas minhas, sem data, ligadas a marcos dos próximos 21 dias) */
+/* cartão do Planejar com destaque de marco perto (cor + alerta na própria tarefa) */
+function marcoPerto(t){
+  const m = t && t.marco_id && S.dados.marcos && S.dados.marcos[String(t.marco_id)];
+  if (!m || m.entregue || !m.data) return null;
+  const dd = Math.round((deIso(m.data)-deIso(S.dados.hoje))/864e5);
+  return (dd <= 14 || (m.interno && m.interno < S.dados.hoje)) ? {m, dd} : null;
+}
+function cartaoPl(t, linha){
+  const mp = marcoPerto(t);
+  return `<div class="sobra${mp?" marco-perto"+(mp.dd<0?" atr":""):""}" draggable="true" data-id="${t.id}"><div class="lin"><span class="chip" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span>${marcoChip(t)}<span class="st" style="color:var(--muted)">${linha}</span></div><b style="font-size:13px">${esc(limpaNome(t.nome))}</b>
+    ${mp?`<span class="mk-alerta">⚠ ${esc(mp.m.nome)} ${mp.dd<0?`atrasado ${-mp.dd} dia(s)`:mp.dd===0?"vence hoje":`vence em ${mp.dd} dia(s)`}</span>`:""}
+    <div class="lin"><button type="button" class="sm" data-plhoje="${t.id}">Hoje</button><button type="button" class="sm" data-pllivre="${t.id}">Próximo livre</button><button type="button" class="sm" data-editar="${t.id}">Editar</button></div></div>`;
+}
+function desenharPlAtrPend(){
+  const d = S.dados;
+  $("#plAN").textContent = d.atrasadas.length; $("#plPN").textContent = d.pendencias.length;
+  $("#plPAtr").innerHTML = d.atrasadas.length ? d.atrasadas.map(t=>cartaoPl(t, `era ${ddmm(t.dia_fim)}`)).join("") : '<span class="vazio">Nada atrasado.</span>';
+  $("#plPPend").innerHTML = d.pendencias.length ? d.pendencias.map(t=>cartaoPl(t, "com pendências")).join("") : '<span class="vazio">Nenhuma pendência.</span>';
+}
 function desenharPlMarcos(){
+  desenharPlAtrPend(); return;
   const mc = marcosChegando();
   $("#plMN").textContent = mc.length;
   $("#plMarcos").innerHTML = mc.length ? mc.map(x=>{ const dd = Math.round((deIso(x.m.data)-deIso(S.dados.hoje))/864e5), h = x.tarefas.reduce((a,t)=>a+(+t.horas||0),0);
@@ -2614,7 +2673,7 @@ function desenharPlGrade(g, sem, ini){
   g.innerHTML = dias.map(k=>{
     const lst = sem.semana.filter(t=>t.dia===k), h = horasDia(lst), livre = capDia(k) - h, x = deIso(k);
     return `<div class="colplan"><div class="cab${k===d.hoje?" hoje":""}"><div class="l1"><b>${DIAS[x.getDay()]} ${x.getDate()}</b><span class="h" style="${livre>0.01&&k!==d.hoje?"color:var(--ok)":""}">${livre>0.01?fmtH(livre)+" livres":(livre<-0.01?fmtH(-livre)+" a mais":"cheio")}</span></div></div>
-      <div class="zona${livre<=0.01?" cheia":""}" data-dia="${k}">${fer.has(k)?'<div class="feriado-tag">Feriado</div>':""}${lst.map(t=>`<div class="peq"><i style="background:${cor(t.projeto_id)}"></i><span${t.estado==="1_done"?' style="text-decoration:line-through;color:var(--muted)"':""}>${esc(limpaNome(t.nome))} · ${fmtH(t.horas)}</span></div>`).join("")}</div></div>`;
+      <div class="zona${livre<=0.01?" cheia":""}" data-dia="${k}">${fer.has(k)?'<div class="feriado-tag">Feriado</div>':""}${lst.map(t=>{ const mp = t.estado!=="1_done" && marcoPerto(t); return `<div class="peq${mp?" marco-perto"+(mp.dd<0?" atr":""):""}" draggable="${t.estado!=="1_done"}" data-id="${t.id}"${mp?` title="${esc(mp.m.nome)} · cliente ${ddmm(mp.m.data)}"`:""}><i style="background:${cor(t.projeto_id)}"></i><span${t.estado==="1_done"?' style="text-decoration:line-through;color:var(--muted)"':""}>${mp?"⚠ ":""}${esc(limpaNome(t.nome))} · ${fmtH(t.horas)}</span></div>`; }).join("")}</div></div>`;
   }).join("");
 }
 function desenharPlBacklog(){
@@ -2624,15 +2683,15 @@ function desenharPlBacklog(){
   const termo = semAcento(($("#plBBusca").value||"").trim().toLowerCase());
   const vis = termo ? lst.filter(t=>semAcento((t.nome+" "+(t.projeto||"")).toLowerCase()).includes(termo)) : lst;
   $("#plBack").innerHTML = !lst.length ? '<span class="vazio">Backlog vazio.</span>' : !vis.length ? '<span class="vazio">Nada encontrado.</span>' :
-    vis.map(t=>`<div class="sobra" draggable="true" data-id="${t.id}"><div class="lin"><span class="chip" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span><span class="st" style="color:var(--muted)">sem dia${t.horas?" · "+fmtH(t.horas):""}</span></div><b style="font-size:13px">${esc(limpaNome(t.nome))}</b><span class="sub">${esc(projCurto(t.projeto)).slice(0,40)}</span>
-      <div class="lin"><button type="button" class="sm" data-pllivre="${t.id}">Próximo livre</button><button type="button" class="sm" data-editar="${t.id}">Editar</button></div></div>`).join("");
+    vis.map(t=>cartaoPl(t, `sem dia${t.horas?" · "+fmtH(t.horas):""}`)).join("");
 }
 $("#plBBusca").oninput = desenharPlBacklog;
 $("#plSobrasLugar").appendChild($("#plSobras"));
 /* "Ficou de…" e "Backlog" numa coluna só, com duas orelhas */
 function plAba(a){
-  $("#plAbaS").setAttribute("aria-selected", a==="sobras"); $("#plAbaB").setAttribute("aria-selected", a==="back");
-  $("#plPSobras").classList.toggle("oculto", a!=="sobras"); $("#plPBack").classList.toggle("oculto", a!=="back");
+  if (a==="sobras") a = "back";
+  [["back","#plAbaB","#plPBack"],["atr","#plAbaA","#plPAtr"],["pend","#plAbaPd","#plPPend"]].forEach(([k,b,p])=>{
+    $(b).setAttribute("aria-selected", a===k); $(p).classList.toggle("oculto", a!==k); });
 }
 document.querySelectorAll("[data-plaba]").forEach(b=>b.onclick = ()=>{ PL.abaEscolhida = true; plAba(b.dataset.plaba); });
 $("#plAntes").onclick = ()=>{ PL.ini = soma(PL.ini,-7); carregarPlanejar(); };

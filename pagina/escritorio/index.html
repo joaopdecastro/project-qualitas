@@ -388,6 +388,7 @@ function telaCron(C) {
           <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:2px;height:13px;background:var(--la)"></span>Hoje</span>
           <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:16px;height:7px;border-radius:4px;background:linear-gradient(to right,var(--ok) 50%,var(--okl) 50%)"></span>Etapas entregues</span></div>
         <div class="seg" role="group" aria-label="Zoom">${[["semana","Semana"],["mes","Mês"],["tri","Trimestre"]].map(([k, l]) => `<button type="button" data-act="zoom" data-v="${k}" aria-pressed="${ui.zoom === k}">${l}</button>`).join("")}</div>
+        ${MESA && MESA.escolherProjetoPrazos ? `<button type="button" class="btn" data-act="addprazo" data-tip="Cadastrar ou editar os prazos (marcos) de um projeto sem sair do cronograma">${ico('<path d="M12 3l7 9-7 9-7-9z"/><path d="M12 9v6M9 12h6"/>', 16)} Definir prazos</button>` : ""}
         <button type="button" class="btn pri" data-act="hoje">${ico('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 16)} Ir para hoje</button>
       </div>
     </div>
@@ -831,6 +832,7 @@ document.addEventListener("click", e => {
     case "tarefa": if (MESA) MESA.editarTarefaId(+v); return;
     case "feriados": if (MESA) MESA.modalFeriados(); return;
     case "marcos": if (MESA && MESA.modalMarcos) MESA.modalMarcos(+v); return;
+    case "addprazo": if (MESA && MESA.escolherProjetoPrazos) MESA.escolherProjetoPrazos(); return;
     case "tmenu": abrirMenuTarefa(+v, el); return;
     case "editproj": if (MESA) { ui.drawer = false; render(); MESA.modalProjeto(+v); } return;
     case "novadia": if (MESA) { const pes = ui.aba === "equipe" ? (ui.pessoa || "") : (ui.cPess.length === 1 ? ui.cPess[0] : "");
