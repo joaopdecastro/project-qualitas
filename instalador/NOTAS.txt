@@ -1,2 +1,3 @@
-Versão 1.11.4
-- Manual de utilização dentro do PROJECT: item "Manual" no menu (acima de Configurações), com índice lateral.
+Versão 1.11.5
+- Manual atualizado: voltar atividades para o backlog no Planejar, clique na atividade para editar, folgas listradas e com nome nas duas semanas, nova janela "Feriados, folgas e dias sem expediente", e uma seção "Novidades" no topo.
+- O manual não cita mais o "Próximo livre" e o "Encaixar automaticamente" no Planejar (saíram na 1.10.0).
