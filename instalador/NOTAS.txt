@@ -1,3 +1,2 @@
-Versão 1.8.1
-- Minha semana: a próxima semana ganhou mais espaço (um terço da área das semanas), com os dias esticando até embaixo.
-- Ao ocultar a próxima semana, a semana atual ocupa todo o espaço.
+Versão 1.8.2
+- Ao passar o mouse na etiqueta com o número do projeto (cartões, listas, Planejar, Montar scrum e Início), aparece o nome do projeto.

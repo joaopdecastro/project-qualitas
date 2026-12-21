@@ -698,6 +698,7 @@ html.noite .grade .dia.hoje .zona{background:#3A2A26}
 .mk-pacmenu button:hover{background:var(--soft)}
 .mk-l.mk-novo{background:var(--amber-l);outline:1.5px solid var(--amber-b)}
 .mk-dt.falta{border-color:var(--coral-b)!important;box-shadow:0 0 0 2px var(--coral-l)}
+#dicaFlut{position:fixed;z-index:200;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;line-height:1.45;padding:6px 10px;border-radius:8px;white-space:pre-line;max-width:340px;box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;transition:opacity .12s}
 </style>
 <script>
 (function(){ var z=1, e=null, c=false;
@@ -1399,14 +1400,14 @@ function desenhar(){
     $("#grade2").parentElement.classList.remove("oculto");
   } else { $("#grade2").innerHTML = ""; $("#proxRes").classList.add("oculto"); $("#grade2").parentElement.classList.add("oculto"); }
   // laterais
-  const mini = (t, extra="") => `<div class="mini" draggable="true" data-id="${t.id}"><div><span class="chip" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span> <b>${esc(limpaNome(t.nome))}</b></div><span class="sub">${extra}</span></div>`;
+  const mini = (t, extra="") => `<div class="mini" draggable="true" data-id="${t.id}"><div><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span> <b>${esc(limpaNome(t.nome))}</b></div><span class="sub">${extra}</span></div>`;
   $("#cPend").textContent = d.pendencias.length;
-  $("#lPend").innerHTML = d.pendencias.length ? d.pendencias.map(t=>`<div class="mini" draggable="true" data-id="${t.id}"><div><span class="chip" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span> <b>${esc(limpaNome(t.nome))}</b></div><span class="sub">${t.dia?"era "+ddmm(t.dia):"sem data"}</span><div class="lin"><button type="button" data-concluir="${t.id}">Concluir de vez</button><button type="button" data-reabrir="${t.id}">Reabrir</button></div></div>`).join("") : '<span class="vazio">Nenhuma. Ótimo.</span>';
+  $("#lPend").innerHTML = d.pendencias.length ? d.pendencias.map(t=>`<div class="mini" draggable="true" data-id="${t.id}"><div><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span> <b>${esc(limpaNome(t.nome))}</b></div><span class="sub">${t.dia?"era "+ddmm(t.dia):"sem data"}</span><div class="lin"><button type="button" data-concluir="${t.id}">Concluir de vez</button><button type="button" data-reabrir="${t.id}">Reabrir</button></div></div>`).join("") : '<span class="vazio">Nenhuma. Ótimo.</span>';
   $("#cAtr").textContent = d.atrasadas.length;
-  $("#lAtr").innerHTML = d.atrasadas.length ? d.atrasadas.map(t=>`<div class="mini" draggable="true" data-id="${t.id}"><div><span class="chip" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span> <b>${esc(limpaNome(t.nome))}</b></div><span class="sub">era ${ddmm(t.dia_fim)} · ${fmtH(t.horas)}</span><div class="lin"><button type="button" data-hoje="${t.id}">Para hoje</button><button type="button" data-backlog="${t.id}">Backlog</button><button type="button" data-concluir="${t.id}">Já fiz ✓</button></div></div>`).join("") : '<span class="vazio">Nada atrasado nos últimos 45 dias.</span>';
+  $("#lAtr").innerHTML = d.atrasadas.length ? d.atrasadas.map(t=>`<div class="mini" draggable="true" data-id="${t.id}"><div><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span> <b>${esc(limpaNome(t.nome))}</b></div><span class="sub">era ${ddmm(t.dia_fim)} · ${fmtH(t.horas)}</span><div class="lin"><button type="button" data-hoje="${t.id}">Para hoje</button><button type="button" data-backlog="${t.id}">Backlog</button><button type="button" data-concluir="${t.id}">Já fiz ✓</button></div></div>`).join("") : '<span class="vazio">Nada atrasado nos últimos 45 dias.</span>';
   $("#cSem").textContent = d.sem_data.length;
   const back = [...d.sem_data].sort((a,b)=>a.id-b.id);
-  $("#zSemData").innerHTML = back.length ? back.map(t=>`<div class="mini" draggable="true" data-id="${t.id}"><div><span class="chip" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span> <b>${esc(limpaNome(t.nome))}</b></div><span class="sub">${t.horas?fmtH(t.horas)+" · ":""}${esc(projCurto(t.projeto)).slice(0,30)}</span><div class="lin"><button type="button" class="puxa" data-hoje="${t.id}">Hoje</button><button type="button" class="puxa" data-livre="${t.id}">Próximo livre</button><button type="button" data-editar="${t.id}">Escolher dia</button></div></div>`).join("") : '<span class="vazio" style="padding:6px">Backlog vazio. Solte aqui um cartão para tirar a data.</span>';
+  $("#zSemData").innerHTML = back.length ? back.map(t=>`<div class="mini" draggable="true" data-id="${t.id}"><div><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span> <b>${esc(limpaNome(t.nome))}</b></div><span class="sub">${t.horas?fmtH(t.horas)+" · ":""}${esc(projCurto(t.projeto)).slice(0,30)}</span><div class="lin"><button type="button" class="puxa" data-hoje="${t.id}">Hoje</button><button type="button" class="puxa" data-livre="${t.id}">Próximo livre</button><button type="button" data-editar="${t.id}">Escolher dia</button></div></div>`).join("") : '<span class="vazio" style="padding:6px">Backlog vazio. Solte aqui um cartão para tirar a data.</span>';
   orelha(S.orelha || "back");
   $("#trBack").textContent = d.sem_data.length; $("#trAtr").textContent = d.atrasadas.length; $("#trPend").textContent = d.pendencias.length;
   filtrarGaveta();
@@ -1466,7 +1467,7 @@ function cartao(t){
   const rodando = S.dados.crono && S.dados.crono.id===t.id;
   const st = feita ? '<span class="st" style="color:var(--ok)">Concluída</span>' : pend ? '<span class="st" style="color:var(--amber-ink)">Com pendências</span>' : (rodando ? '<span class="st" style="color:var(--coral-d)">Em andamento</span>' : `<span class="st">${t.ini||""}${t.fim?"–"+t.fim:""}</span>`);
   const real = t.gastas ? ` · real ${fmtH(t.gastas)}` : "";
-  let corpo = `<div class="l1"><span class="chip" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span>${marcoChip(t)}${st}</div>
+  let corpo = `<div class="l1"><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span>${marcoChip(t)}${st}</div>
     <span class="nm">${esc(limpaNome(t.nome))}</span>
     ${(t.pessoas_ids||[]).length>1 || (S.usuarios && !(t.pessoas_ids||[]).includes(S.usuarios.eu)) ? `<span class="avs" aria-label="Responsáveis">${(t.pessoas_ids||[]).map(avatar).join("")}</span>` : ""}
     <span class="sub">${esc(projCurto(t.projeto))}${t.estagio&&!/^x$/.test(t.estagio)?" · "+esc(t.estagio.split(":")[0]):""}</span>
@@ -1559,7 +1560,7 @@ async function modalFecharDia(dia){
     <p class="sub" style="margin:0">${dia ? "Este dia ficou aberto." : "Confira as horas de hoje."} As horas já lançadas e o cronômetro vêm preenchidos; o PROJECT só lança o que faltar.</p>
     <div class="fd-lista">${r.itens.map(t=>{ const ja = +(t.lancadas + t.cronometro).toFixed(2);
       return `<label class="fd-it${t.feita?" feita":""}"><input type="checkbox" data-fd="${t.id}" ${t.feita||ja>0?"checked":""} ${t.feita?"disabled":""}>
-      <span style="min-width:0"><span class="chip" style="background:${cor(t.projeto_id)}">${esc(t.codigo||"")}</span> <b>${esc(limpaNome(t.nome))}</b><br><span class="sub">${t.feita?"já concluída":t.cronometro?`cronômetro: ${fmtH(t.cronometro)}`:t.lancadas?`já lançado: ${fmtH(t.lancadas)}`:`planejada ${fmtH(t.planejadas)}`}</span></span>
+      <span style="min-width:0"><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(t.codigo||"")}</span> <b>${esc(limpaNome(t.nome))}</b><br><span class="sub">${t.feita?"já concluída":t.cronometro?`cronômetro: ${fmtH(t.cronometro)}`:t.lancadas?`já lançado: ${fmtH(t.lancadas)}`:`planejada ${fmtH(t.planejadas)}`}</span></span>
       <input class="in" data-fdh="${t.id}" value="${ja?fmtH(ja):"0h"}" aria-label="Horas de ${esc(t.nome)}">
       <span class="sub" data-fdx="${t.id}"></span></label>`; }).join("")}</div>
     <div class="sub" id="fdTot"></div></div>
@@ -1802,7 +1803,7 @@ async function modalCriar(pre={}){
     <div class="chk"><label><input type="checkbox" id="cPular" checked>Pular fins de semana e feriados</label><label><input type="checkbox" id="cNum" checked>Numerar 1/3, 2/3…</label><label><input type="checkbox" id="cCheios" ${pre.cheios===false?"":"checked"}>Pular dias já cheios</label><label><input type="checkbox" id="cSemData" ${pre.sem_data?"checked":""}>Criar sem data (backlog)</label></div>
     <div class="previa" id="cPrevia"><span class="sub">Escolha o projeto e escreva a atividade.</span></div>
   </div>
-  <footer><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="cOk" disabled>Criar no Odoo</button></footer>`, ()=>{
+  <footer><span class="sub" id="cFeitas" style="margin-right:auto"></span><button type="button" class="btn" data-fechar id="cFechar">Cancelar</button><button type="button" class="btn" id="cMais1" disabled title="Cria no Odoo e deixa a janela aberta para a próxima (Ctrl+Enter)">Salvar e continuar</button><button type="button" class="btn pri" id="cOk" disabled>Criar no Odoo</button></footer>`, ()=>{
     const inp = $("#cProj"), lista = $("#cLista");
     const filtrar = ()=>{
       const q = semAcento(inp.value).trim();
@@ -1862,18 +1863,40 @@ async function modalCriar(pre={}){
       clearTimeout(timer);
       timer = setTimeout(async ()=>{
         const c = corpo();
-        if (!c.projeto_id || !c.atividade.trim()){ $("#cPrevia").innerHTML = '<span class="sub">Escolha o projeto e escreva a atividade.</span>'; $("#cOk").disabled = true; return; }
+        if (!c.projeto_id || !c.atividade.trim()){ $("#cPrevia").innerHTML = '<span class="sub">Escolha o projeto e escreva a atividade.</span>'; $("#cOk").disabled = true; $("#cMais1").disabled = true; return; }
         try {
           const r = await api("/api/previa", c);
           const total = c.horas * r.itens.length;
           $("#cPrevia").innerHTML = `<div style="display:flex;justify-content:space-between"><b class="jost" style="font-size:13px;letter-spacing:.08em">SERÃO CRIADAS NO ODOO</b><span class="sub">${fmtH(total)} no total</span></div>` +
             r.itens.map(it=>`<div class="it"><b>${it.dia ? DIAS[deIso(it.dia).getDay()]+" "+ddmm(it.dia) : "Sem data"}</b><span style="flex:1">${esc(it.nome)}</span></div>`).join("") +
             `<span class="sub">Responsáveis: <b>${c.responsaveis.length ? c.responsaveis.map(nomeUsuario).map(n=>esc(n.split(" ")[0])).join(", ") : "você"}</b> · ${c.sem_data?"Status: Não Alocada":"Status: Alocada"} · estágio: <b>${esc(($("#cEst").selectedOptions[0]||{}).textContent||"etapa atual do projeto")}</b> · sem marcadores</span>`;
-          $("#cOk").disabled = false; $("#cOk").textContent = `Criar ${r.itens.length} tarefa${r.itens.length>1?"s":""} no Odoo`;
+          $("#cOk").disabled = false; $("#cMais1").disabled = false; $("#cOk").textContent = `Criar ${r.itens.length} tarefa${r.itens.length>1?"s":""} no Odoo`;
         } catch(e){ $("#cPrevia").innerHTML = `<span class="sub">${esc(e.message)}</span>`; }
       }, 200);
     }
-    $("#cOk").onclick = async ()=>{ const c = corpo(), nota = pre.notaId; fecharModal(); $("#rapidaIn").value = "";
+    /* salvar e continuar: cria, mantém projeto/estágio/responsáveis/marco e limpa só a atividade */
+    let nFeitas = 0, nota1 = pre.notaId;
+    const salvarContinuar = async ()=>{
+      if ($("#cMais1").disabled) return;
+      const c = corpo(); $("#cMais1").disabled = true; $("#cOk").disabled = true;
+      try {
+        const r = await api("/api/criar", c);
+        if (r.ok === false){ toast(r.msg || "Nada criado"); previa(); return; }
+        if (nota1){ notaConvertida(nota1); nota1 = null; }
+        nFeitas += (r.ids||[]).length || 1;
+        toast(r.msg || "Criada", {desfazer:true});
+        S.cacheSemanas = {}; avisarOutrasJanelas();
+        carregar().then(()=>recarregarVista()).catch(()=>{});
+        $("#cFeitas").textContent = `${nFeitas} tarefa${nFeitas>1?"s":""} criada${nFeitas>1?"s":""} nesta janela`;
+        $("#cFechar").textContent = "Fechar";
+        $("#cAtv").value = ""; $("#cDica").innerHTML = ""; $("#rapidaIn").value = "";
+        $("#cPrevia").innerHTML = '<span class="sub">Escreva a próxima atividade. Projeto, estágio, responsáveis e datas continuam os mesmos.</span>';
+        $("#cAtv").focus();
+      } catch(e){ toast(e.message, {erro:true}); previa(); }
+    };
+    $("#cMais1").onclick = salvarContinuar;
+    $("#cAtv").closest(".modal").addEventListener("keydown", e=>{ if ((e.ctrlKey||e.metaKey) && e.key==="Enter"){ e.preventDefault(); salvarContinuar(); } });
+    $("#cOk").onclick = async ()=>{ const c = corpo(), nota = nota1; fecharModal(); $("#rapidaIn").value = "";
       const r = await acao("criar", c).catch(()=>null);
       if (nota && r && r.ok !== false) notaConvertida(nota); };
     previa();
@@ -2105,7 +2128,7 @@ async function desenharBacklog(){
   const lst = lst0.filter(t=>(!pv || String(t.projeto_id)===pv) && (!q || semAcento(t.nome+" "+t.projeto).includes(q)));
   BL.sel = new Set([...BL.sel].filter(id=>lst0.some(t=>t.id===id)));
   $("#blTitulo").textContent = lst0.length ? `${lst0.length} atividade${lst0.length>1?"s":""} sem dia` : "Backlog vazio";
-  $("#blLista").innerHTML = lst.length ? lst.map(t=>`<div class="bl-item" draggable="true" data-id="${t.id}"><input type="checkbox" data-blsel="${t.id}" ${BL.sel.has(t.id)?"checked":""} aria-label="Selecionar ${esc(limpaNome(t.nome))}"><span class="chip" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span><span class="nm">${esc(limpaNome(t.nome))}</span><span class="sub">${t.horas?fmtH(t.horas):"sem horas"}</span><span class="sub">${esc(projCurto(t.projeto)).slice(0,28)}</span><button type="button" class="ib" data-editar="${t.id}" aria-label="Editar"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button type="button" class="ib" data-concluir="${t.id}" aria-label="Concluir"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button></div>`).join("")
+  $("#blLista").innerHTML = lst.length ? lst.map(t=>`<div class="bl-item" draggable="true" data-id="${t.id}"><input type="checkbox" data-blsel="${t.id}" ${BL.sel.has(t.id)?"checked":""} aria-label="Selecionar ${esc(limpaNome(t.nome))}"><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span><span class="nm">${esc(limpaNome(t.nome))}</span><span class="sub">${t.horas?fmtH(t.horas):"sem horas"}</span><span class="sub">${esc(projCurto(t.projeto)).slice(0,28)}</span><button type="button" class="ib" data-editar="${t.id}" aria-label="Editar"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button type="button" class="ib" data-concluir="${t.id}" aria-label="Concluir"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button></div>`).join("")
     : `<div class="vazio" style="padding:18px;background:var(--surface);border-radius:12px">${lst0.length?"Nada com esse filtro.":"Nenhuma atividade sem dia. Arraste cartões da Semana para cá, ou use “+ Nova no backlog”."}</div>`;
   $("#blAgendar").disabled = $("#blConcluir").disabled = !BL.sel.size;
   $("#blAgendar").textContent = BL.sel.size ? `Agendar ${BL.sel.size}` : "Agendar selecionadas";
@@ -2160,7 +2183,7 @@ function desenharProjetos(){
   const ng = PR.lista.filter(p=>p.papel==="gerente" && p.situacao==="ativo").length, nc = PR.lista.filter(p=>p.papel==="colaborador" && p.situacao==="ativo").length;
   $("#prTitulo").textContent = `Gerente em ${ng} · colaborador em ${nc}`;
   $("#prGrade").innerHTML = l.length ? l.map(p=>`<button type="button" class="pcard" data-proj="${p.id}">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="chip" style="background:${cor(p.id)};font-size:12px">${esc(p.codigo||projCurto(p.nome).slice(0,12))}</span><span class="papel ${p.papel}">${p.papel==="gerente"?"Gerente":"Colaborador"}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="chip" data-tip="${esc(p.nome||"")}" style="background:${cor(p.id)};font-size:12px">${esc(p.codigo||projCurto(p.nome).slice(0,12))}</span><span class="papel ${p.papel}">${p.papel==="gerente"?"Gerente":"Colaborador"}</span></div>
       <b class="jost" style="font-size:17px;font-weight:600;line-height:1.25">${esc(projCurto(p.nome))}</b>
       <span class="sub">${esc(p.cliente||"")}${p.cliente&&p.papel!=="gerente"?" · ":""}${p.papel!=="gerente"&&p.gerente?"gerente: "+esc(p.gerente):""}</span>
       <span style="font-size:12px;font-weight:600;color:${p.situacao==="ativo"?"var(--teal)":"var(--muted)"}">${esc(p.estagio||"sem etapa")}</span>
@@ -2248,7 +2271,7 @@ function desenharKanban(){
     return `<section class="kcol" aria-label="${esc(c.nome)}"><div class="kcab">${cod?`<span class="chip" style="background:var(--navy);font-size:10px">${esc(cod.replace(/ETAPA\s*/i,""))}</span>`:""}<span>${esc(txt)}</span><span class="n">${c.itens.length}</span>${c.fold?`<button type="button" class="ib" style="width:24px;height:24px" data-kbfechar="${c.id}" aria-label="Recolher coluna">–</button>`:""}</div>
       <div class="kcorpo" data-estagio="${c.id}">${c.itens.map(p=>{ const sit = SIT[p.situacao] || null; const pg = p.total ? Math.round(p.feitas/p.total*100) : null;
         return `<button type="button" class="kcard" draggable="true" data-kbproj="${p.id}">
-          <div style="display:flex;align-items:center;gap:6px"><span class="chip" style="background:${cor(p.id)}">${esc(p.codigo||"—")}</span>${sit?`<span class="kdot" style="background:${sit[0]}" title="${sit[1]}"></span>`:""}<span style="margin-left:auto">${p.gerente_id?avatar(p.gerente_id):""}</span></div>
+          <div style="display:flex;align-items:center;gap:6px"><span class="chip" data-tip="${esc(p.nome||"")}" style="background:${cor(p.id)}">${esc(p.codigo||"—")}</span>${sit?`<span class="kdot" style="background:${sit[0]}" title="${sit[1]}"></span>`:""}<span style="margin-left:auto">${p.gerente_id?avatar(p.gerente_id):""}</span></div>
           <span class="t">${esc(projCurto(p.nome))}</span>
           ${p.cliente?`<span class="sub">${esc(p.cliente)}</span>`:""}
           ${kbMarco(p)}
@@ -2265,7 +2288,7 @@ async function escolherProjetoPrazos(){
     <input id="ppBusca" class="in" type="search" placeholder="Número, nome ou cliente" aria-label="Buscar projeto">
     <div class="pp-lista" id="ppLista"></div></div><footer><button type="button" class="btn" data-fechar>Fechar</button></footer>`);
   const desenhar = ()=>{ const q = semAcento($("#ppBusca").value.trim().toLowerCase());
-    $("#ppLista").innerHTML = lista.filter(p=>!q || semAcento((p.codigo+" "+p.nome+" "+(p.cliente||"")).toLowerCase()).includes(q)).slice(0,60).map(p=>`<button type="button" class="pp-it" data-pp="${p.id}"><span class="chip" style="background:${cor(p.id)}">${esc(p.codigo||"—")}</span><span class="ell" style="flex:1;text-align:left">${esc(projCurto(p.nome))}</span>${p.proximo_marco?`<span class="mkchip" style="margin:0"><i></i>${esc(p.proximo_marco.sigla)} · ${ddmm(p.proximo_marco.data)}</span>`:`<span class="sub">${p.n_marcos?"marcos entregues":"sem prazos"}</span>`}${p.gerente_id===eu?'<span class="sub">· seu</span>':""}</button>`).join("") || '<span class="vazio">Nenhum projeto encontrado.</span>'; };
+    $("#ppLista").innerHTML = lista.filter(p=>!q || semAcento((p.codigo+" "+p.nome+" "+(p.cliente||"")).toLowerCase()).includes(q)).slice(0,60).map(p=>`<button type="button" class="pp-it" data-pp="${p.id}"><span class="chip" data-tip="${esc(p.nome||"")}" style="background:${cor(p.id)}">${esc(p.codigo||"—")}</span><span class="ell" style="flex:1;text-align:left">${esc(projCurto(p.nome))}</span>${p.proximo_marco?`<span class="mkchip" style="margin:0"><i></i>${esc(p.proximo_marco.sigla)} · ${ddmm(p.proximo_marco.data)}</span>`:`<span class="sub">${p.n_marcos?"marcos entregues":"sem prazos"}</span>`}${p.gerente_id===eu?'<span class="sub">· seu</span>':""}</button>`).join("") || '<span class="vazio">Nenhum projeto encontrado.</span>'; };
   $("#ppBusca").oninput = desenhar; desenhar(); $("#ppBusca").focus();
   $("#ppLista").addEventListener("click", e=>{ const b = e.target.closest("[data-pp]"); if (!b) return; fecharModal(); modalMarcos(+b.dataset.pp); });
 }
@@ -2509,7 +2532,7 @@ function scChip(t, uid){
   let tag = "";
   if (r){ if (!r.orig_dia) tag = "novo"; else if (r.de_pessoa && r.pessoa && r.de_pessoa!==r.pessoa) tag = "de " + nomeUsuario(r.de_pessoa).split(" ")[0]; else tag = "movido de " + DIAS[deIso(r.orig_dia).getDay()] + " " + ddmm(r.orig_dia); }
   return `<button type="button" class="sc-t${r?" rasc":""}${feita?" feita":""}" ${feita?"":`draggable="true" data-scarr="${t.id}" data-de="${uid||""}"`} data-scabrir="${t.id}" style="border-left-color:${cor(t.projeto_id)}" title="${esc(t.nome)}\n${esc(t.projeto||"")}\n${fmtH(t.horas)}${feita?" · concluída":""}">
-    ${tag?`<span class="tag">${esc(tag)}</span>`:""}<span class="n">${esc(limpaNome(t.nome))}</span><span class="p">${esc(t.codigo||"")} · ${fmtH(t.horas)}</span></button>`;
+    ${tag?`<span class="tag">${esc(tag)}</span>`:""}<span class="n">${esc(limpaNome(t.nome))}</span><span class="p" data-tip="${esc(t.projeto||"")}">${esc(t.codigo||"")} · ${fmtH(t.horas)}</span></button>`;
 }
 function desenharScrum(){
   const d = SC.dados, hoje = d.hoje, dias = scDias(), w = deIso(SC.ini), f = soma(w,6);
@@ -2582,7 +2605,7 @@ function desenharScBacklog(){
   const l = listas[SC.aba].filter(t=>(!SC.proj || String(t.projeto_id)===SC.proj) && (!q || semAcento(t.nome+" "+(t.projeto||"")).includes(q)));
   $("#scLista").innerHTML = l.slice(0,200).map(t=>{ const r = SC.rasc[t.id];
     return `<button type="button" class="sc-t${r?" rasc":""}" draggable="true" data-scarr="${t.id}" data-de="${(t.pessoas_ids||[])[0]||""}" data-scabrir="${t.id}" style="border-left-color:${cor(t.projeto_id)}" title="${esc(t.nome)}">
-      ${r?'<span class="tag">volta ao backlog</span>':""}<span class="n">${esc(limpaNome(t.nome))}</span><span class="p">${esc(t.codigo||"")} · ${fmtH(t.horas)}${t.dia?` · era ${ddmm(t.dia)}`:""}${(t.pessoas_ids||[]).length?` · ${esc(nomeUsuario(t.pessoas_ids[0]).split(" ")[0])}`:" · sem pessoa"}</span></button>`; }).join("")
+      ${r?'<span class="tag">volta ao backlog</span>':""}<span class="n">${esc(limpaNome(t.nome))}</span><span class="p" data-tip="${esc(t.projeto||"")}">${esc(t.codigo||"")} · ${fmtH(t.horas)}${t.dia?` · era ${ddmm(t.dia)}`:""}${(t.pessoas_ids||[]).length?` · ${esc(nomeUsuario(t.pessoas_ids[0]).split(" ")[0])}`:" · sem pessoa"}</span></button>`; }).join("")
     || `<div class="sub" style="padding:10px;font-size:13px">${!d.meus_projetos && !SC.todos ? "Você não é gerente de nenhum projeto. Marque \"Ver todos os projetos do escritório\"." : "Nada aqui."}</div>`;
 }
 function scSoltar(id, alvo, de){
@@ -2751,9 +2774,9 @@ async function carregarPlanejar(){
   const ant = soma(PL.ini,-7);
   $("#plSobrasTit").textContent = `Ficou de ${ant.getDate()} a ${soma(ant,4).getDate()}/${soma(ant,4).getMonth()+1}`;
   $("#plSobras").innerHTML = (!PL.sobras.length ? '<span class="vazio">Nada ficou para trás. Semana anterior fechada.</span>' : "") +
-    nao.map(t=>`<div class="sobra" draggable="true" data-id="${t.id}"><div class="lin"><span class="chip" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span><span class="st" style="color:var(--warn)">não concluída · era ${DIAS[deIso(t.dia).getDay()].toLowerCase()} ${ddmm(t.dia)}</span></div><b style="font-size:13px">${esc(limpaNome(t.nome))}</b>
+    nao.map(t=>`<div class="sobra" draggable="true" data-id="${t.id}"><div class="lin"><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span><span class="st" style="color:var(--warn)">não concluída · era ${DIAS[deIso(t.dia).getDay()].toLowerCase()} ${ddmm(t.dia)}</span></div><b style="font-size:13px">${esc(limpaNome(t.nome))}</b>
       <div class="lin"><button type="button" class="sm" data-plhoje="${t.id}">Hoje</button><button type="button" class="sm" data-pllivre="${t.id}">Próximo livre</button><button type="button" class="sm ok" data-concluir="${t.id}">Já fiz ✓</button></div></div>`).join("") +
-    semh.map(t=>`<div class="sobra horas" data-id="${t.id}"><div class="lin"><span class="chip" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span><span class="st" style="color:var(--amber-ink)">concluída sem horas lançadas</span></div><b style="font-size:13px">${esc(limpaNome(t.nome))}</b>
+    semh.map(t=>`<div class="sobra horas" data-id="${t.id}"><div class="lin"><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span><span class="st" style="color:var(--amber-ink)">concluída sem horas lançadas</span></div><b style="font-size:13px">${esc(limpaNome(t.nome))}</b>
       <div class="lin"><label for="h${t.id}" class="sub">Horas reais</label><input id="h${t.id}" class="in" style="width:70px;height:34px;font-size:13px" value="${String(t.horas||"").replace(".",",")}"><button type="button" class="sm" data-lancar="${t.id}" data-dia="${t.dia}">Lançar</button><button type="button" class="sm" data-ocultar="${t.id}">Não lançar</button></div></div>`).join("");
   desenharPlBacklog();
   desenharPlMarcos();
@@ -2808,7 +2831,7 @@ function marcoPerto(t){
 }
 function cartaoPl(t, linha){
   const mp = marcoPerto(t);
-  return `<div class="sobra${mp?" marco-perto"+(mp.dd<0?" atr":""):""}" draggable="true" data-id="${t.id}"><div class="lin"><span class="chip" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span>${marcoChip(t)}<span class="st" style="color:var(--muted)">${linha}</span></div><b style="font-size:13px">${esc(limpaNome(t.nome))}</b>
+  return `<div class="sobra${mp?" marco-perto"+(mp.dd<0?" atr":""):""}" draggable="true" data-id="${t.id}"><div class="lin"><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span>${marcoChip(t)}<span class="st" style="color:var(--muted)">${linha}</span></div><b style="font-size:13px">${esc(limpaNome(t.nome))}</b>
     ${mp?`<span class="mk-alerta">⚠ ${esc(mp.m.nome)} ${mp.dd<0?`atrasado ${-mp.dd} dia(s)`:mp.dd===0?"vence hoje":`vence em ${mp.dd} dia(s)`}</span>`:""}
     <div class="lin"><button type="button" class="sm" data-plhoje="${t.id}">Hoje</button><button type="button" class="sm" data-pllivre="${t.id}">Próximo livre</button><button type="button" class="sm" data-editar="${t.id}">Editar</button></div></div>`;
 }
@@ -3251,7 +3274,7 @@ function desenharInicio(){
       : feita ? `<span style="font-size:12px;color:var(--teal)">✓ feita</span>`
       : `<button type="button" class="in-bt" data-inplay="${x.id}">▶ Iniciar</button><button type="button" class="in-bt" data-concluir="${x.id}" title="Concluir" style="color:var(--teal)">✓</button>`;
     return `<div class="in-ag${rod?" rod":""}"><span class="h">${x.ini?x.ini+(x.fim?"–"+x.fim:""):"dia todo"}</span>
-      <span style="min-width:0"><span style="display:flex;gap:6px;align-items:center"><span class="chip" style="background:${cor(x.projeto_id)}">${esc(x.codigo||"ESC")}</span>${marcoChip(x)}</span><b>${esc(x.nome)}</b></span>
+      <span style="min-width:0"><span style="display:flex;gap:6px;align-items:center"><span class="chip" data-tip="${esc(x.projeto||"")}" style="background:${cor(x.projeto_id)}">${esc(x.codigo||"ESC")}</span>${marcoChip(x)}</span><b>${esc(x.nome)}</b></span>
       <span class="ac">${bt}</span></div>`; }).join("") : `<span class="vazio">Nada agendado para hoje. Que tal puxar algo do backlog?</span>`;
   $("#inAgRod").innerHTML = `Lançado hoje: <b style="color:var(--ink)">${fmtH(d.lancado_hoje)}</b> de ${fmtH((m.dias.find(x=>x.dia===d.hoje)||{cap:8}).cap)}${cr?" · cronômetro rodando":""}`;
   // marcos
@@ -3261,7 +3284,7 @@ function desenharInicio(){
     const qd = dd < 0 ? `atrasado ${-dd} dia${dd===-1?"":"s"}` : dd===0 ? "hoje" : `em ${dd} dia${dd===1?"":"s"}`;
     const xd = deIso(x.alvo);
     return `<button type="button" class="in-mk" data-inmarcos="${x.projeto_id}"><span class="d"><b style="color:${corM}">${String(xd.getDate()).padStart(2,"0")}</b><br><small>${MESES[xd.getMonth()]}${x.interno?" · interno":""}</small></span>
-      <span style="min-width:0"><span style="display:flex;gap:6px;align-items:center"><span class="chip" style="background:${cor(x.projeto_id)}">${esc(x.codigo||"—")}</span><b style="font-size:12.5px">${esc(x.sigla)} · ${esc(projCurto(x.projeto))}</b></span>
+      <span style="min-width:0"><span style="display:flex;gap:6px;align-items:center"><span class="chip" data-tip="${esc(x.projeto||"")}" style="background:${cor(x.projeto_id)}">${esc(x.codigo||"—")}</span><b style="font-size:12.5px">${esc(x.sigla)} · ${esc(projCurto(x.projeto))}</b></span>
       <div class="i">${x.total?`suas tarefas: ${x.feitas} de ${x.total} feita${x.total>1?"s":""}`:"nenhuma tarefa sua ligada a este marco"}${x.interno&&x.data?` · cliente ${ddmm(x.data)}`:""}</div></span>
       <span class="q" style="color:${corM}">${qd}</span></button>`; }).join("") : `<span class="vazio">Nenhum marco nos próximos 14 dias nos seus projetos.</span>`;
   // pendências
@@ -3274,7 +3297,7 @@ function desenharInicio(){
   linhas.sort((a,b)=>["atr","sh","pe","bk"].indexOf(a[0]) - ["atr","sh","pe","bk"].indexOf(b[0]));
   const tot = pd.n.atrasadas + pd.n.sem_horas + pd.n.pendencias + pd.n.backlog;
   $("#inPendN").textContent = tot; $("#inPendN").classList.toggle("oculto", !tot);
-  $("#inPend").innerHTML = linhas.length ? linhas.slice(0,7).map(([cl,tag,x,sub])=>`<button type="button" class="in-pd ${cl}" data-editar="${x.id}"><span class="t">${tag}</span><span class="chip" style="background:${cor(x.projeto_id)}">${esc(x.codigo||"ESC")}</span><b>${esc(x.nome)}</b><small>${sub}</small></button>`).join("")
+  $("#inPend").innerHTML = linhas.length ? linhas.slice(0,7).map(([cl,tag,x,sub])=>`<button type="button" class="in-pd ${cl}" data-editar="${x.id}"><span class="t">${tag}</span><span class="chip" data-tip="${esc(x.projeto||"")}" style="background:${cor(x.projeto_id)}">${esc(x.codigo||"ESC")}</span><b>${esc(x.nome)}</b><small>${sub}</small></button>`).join("")
     + (linhas.length > 7 ? `<span class="sub" style="font-size:12px">+ ${tot-7} no Planejar</span>` : "")
     : `<span class="vazio">Tudo em dia. Nada atrasado nem pendente. ✓</span>`;
   // horas por projeto
@@ -3338,6 +3361,20 @@ $("#inTrocar").onclick = ()=>{
       fecharModal(); if (IN.d) IN.d.capa = r.capa; desenharCapa(r.capa); toast("Capa trocada"); }
     catch(e){ toast(e.message, {erro:true}); } };
 };
+/* ---------------- dica ao passar o mouse (ex.: nome do projeto na etiqueta do número) */
+const dicaFlut = (()=>{ const d = document.createElement("div"); d.id = "dicaFlut"; d.setAttribute("role","tooltip"); document.body.appendChild(d); return d; })();
+document.addEventListener("mousemove", e=>{
+  const el = e.target.closest && e.target.closest("[data-tip]");
+  const txt = el && el.getAttribute("data-tip");
+  if (!txt){ dicaFlut.style.opacity = 0; return; }
+  dicaFlut.textContent = txt; dicaFlut.style.opacity = 1;
+  const r = dicaFlut.getBoundingClientRect(); let x = e.clientX + 14, y = e.clientY + 16;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 12;
+  dicaFlut.style.left = x + "px"; dicaFlut.style.top = y + "px";
+});
+document.addEventListener("scroll", ()=> dicaFlut.style.opacity = 0, true);
+document.addEventListener("dragstart", ()=> dicaFlut.style.opacity = 0, true);
 /* ---------------- várias janelas (dois monitores) */
 const CANAL = (()=>{ try { return new BroadcastChannel("project-mudancas"); } catch(e){ return null; } })();
 const EU_JANELA = Math.random().toString(36).slice(2);
