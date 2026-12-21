@@ -741,6 +741,11 @@ html.noite .grade .dia.hoje .zona{background:#3A2A26}
 .pl-botoes .btn:not(.pri){background:var(--surface);color:var(--ink);border:1px solid var(--line3)}
 .pl-botoes .pl-n{background:var(--amber-b);color:var(--amber-ink);border-radius:999px;font-size:11px;font-weight:700;padding:1px 7px}
 .pl-botoes .btn.pri .pl-n{background:#fff;color:var(--coral-d)}
+/* dias sem expediente (feriado, recesso, sua folga) com listras, como no Calendário */
+.zona.dia-fer{background:repeating-linear-gradient(135deg,var(--amber-l) 0 8px,var(--surface) 8px 16px)!important}
+.zona.dia-meio{background:repeating-linear-gradient(135deg,var(--soft) 0 8px,var(--surface) 8px 16px)!important}
+html.noite .zona.dia-fer{background:repeating-linear-gradient(135deg,rgba(240,197,103,.13) 0 8px,transparent 8px 16px)!important}
+html.noite .zona.dia-meio{background:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 8px,transparent 8px 16px)!important}
 </style>
 <script>
 (function(){ var z=1, e=null, c=false;
@@ -1470,7 +1475,7 @@ function renderGrade(g, ini, semana){
     const abertas = lst.filter(t=>t.estado!=="1_done");
     return `<div class="dia${x.getDay()%6===0?" fds":""}${ehHoje?" hoje":""}">
       <div class="cab${ehHoje?" hoje":""}"><div class="l1"><b>${DIAS[x.getDay()]} ${x.getDate()}${ehHoje?" · hoje":""}</b><span class="h">${(x.getDay()%6===0 || feriado) ? (h?fmtH(h):"") : `${fmtH(h)} / ${fmtH(cap)}`}</span></div><div class="barra"><i style="width:${pct}%;background:${corb}"></i></div></div>
-      <div class="zona${h>cap+0.01?" cheio":""}" data-dia="${k}">
+      <div class="zona${h>cap+0.01?" cheio":""}${feriado?" dia-fer":((S.dados.parciais||{})[k]!=null?" dia-meio":"")}" data-dia="${k}">
         ${feriado ? `<div class="feriado-tag">${esc((S.dados.nomes_feriados||{})[k] || "Feriado")} · dá para soltar tarefas aqui</div>` : (x.getDay()%6===0 && !lst.length ? '<div class="feriado">Fim de semana</div>' : "")}
         ${lst.map(cartao).join("")}
         ${h>cap+0.01 && abertas.length ? `<button type="button" class="empurrar" data-empurrar="${k}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Empurrar ${fmtH(h-cap)} excedente</button>` : ""}
@@ -1488,8 +1493,9 @@ function renderGradeResumida(g, ini, semana){
     const corb = h>cap+0.01 ? "#E2683C" : (h>=cap-0.01 ? "#2F7A4D" : "#17766E");
     const x = deIso(k), feriado = fer.has(k), abertas = lst.filter(t=>t.estado!=="1_done");
     return `<div class="dia${x.getDay()%6===0?" fds":""}">
-      <div class="cab"><div class="l1"><b>${DIAS[x.getDay()]} ${x.getDate()}</b><span class="h">${feriado?"feriado":((x.getDay()%6===0) ? (h?fmtH(h):"") : `${fmtH(h)} / ${fmtH(cap)}`)}</span></div><div class="barra"><i style="width:${pct}%;background:${corb}"></i></div></div>
-      <div class="zona${h>cap+0.01?" cheio":""}" data-dia="${k}">
+      <div class="cab"><div class="l1"><b>${DIAS[x.getDay()]} ${x.getDate()}</b><span class="h">${feriado?(String((d.nomes_feriados||{})[k]||"").startsWith("Folga")?"folga":"feriado"):((x.getDay()%6===0) ? (h?fmtH(h):"") : `${fmtH(h)} / ${fmtH(cap)}`)}</span></div><div class="barra"><i style="width:${pct}%;background:${corb}"></i></div></div>
+      <div class="zona${h>cap+0.01?" cheio":""}${feriado?" dia-fer":((S.dados.parciais||{})[k]!=null?" dia-meio":"")}" data-dia="${k}">
+        ${feriado ? `<div class="feriado-tag">${esc((d.nomes_feriados||{})[k] || "Feriado")}</div>` : (d.parciais && d.parciais[k]!=null && (d.nomes_feriados||{})[k] ? `<div class="feriado-tag">${esc(d.nomes_feriados[k])} · ${fmtH(d.parciais[k])}</div>` : "")}
         ${lst.map(t=>`<button type="button" class="mc-card${t.estado==="1_done"?" feita":""}${t.estado==="02_changes_requested"?" pend":""}" draggable="${t.estado!=="1_done"}" data-id="${t.id}" data-editar="${t.id}" title="${esc(t.projeto)} · ${esc(t.nome)} · ${t.ini||""}–${t.fim||""}"><i style="background:${cor(t.projeto_id)}"></i><span>${esc(t.codigo?t.codigo+" · ":"")}${esc(limpaNome(t.nome))}</span><em class="hh">${fmtH(t.horas)}</em></button>`).join("")}
         ${h>cap+0.01 && abertas.length ? `<button type="button" class="empurrar" data-empurrar="${k}">Empurrar ${fmtH(h-cap)}</button>` : ""}
       </div></div>`;
@@ -2938,9 +2944,9 @@ function desenharPlGrade(g, sem, ini){
   const dias = []; for (let i=0;i<7;i++){ const k = iso(soma(ini,i)); if (i<5 || usarFds || sem.semana.some(t=>t.dia===k)) dias.push(k); }
   g.style.gridTemplateColumns = `repeat(${dias.length}, minmax(0,1fr))`;
   g.innerHTML = dias.map(k=>{
-    const lst = sem.semana.filter(t=>t.dia===k), h = horasDia(lst), livre = capDia(k) - h, x = deIso(k);
-    return `<div class="colplan"><div class="cab${k===d.hoje?" hoje":""}"><div class="l1"><b>${DIAS[x.getDay()]} ${x.getDate()}</b><span class="h" style="${livre>0.01&&k!==d.hoje?"color:var(--ok)":""}">${livre>0.01?fmtH(livre)+" livres":(livre<-0.01?fmtH(-livre)+" a mais":"cheio")}</span></div></div>
-      <div class="zona${livre<=0.01?" cheia":""}" data-dia="${k}">${fer.has(k)?`<div class="feriado-tag">${esc((S.dados.nomes_feriados||{})[k] || "Feriado")}</div>`:""}${lst.map(t=>{ const mp = t.estado!=="1_done" && marcoPerto(t); return `<div class="peq${mp?" marco-perto"+(mp.dd<0?" atr":""):""}${t._rasc?" rasc":""}" draggable="${t.estado!=="1_done"}" data-id="${t.id}"${mp?` title="${esc(mp.m.nome)} · cliente ${ddmm(mp.m.data)}"`:""}><i style="background:${cor(t.projeto_id)}"></i><span${t.estado==="1_done"?' style="text-decoration:line-through;color:var(--muted)"':""}>${mp?"⚠ ":""}${esc(limpaNome(t.nome))} · ${fmtH(t.horas)}</span>${t.estado!=="1_done"?`<span class="peq-acoes"><button type="button" class="peq-bt" data-plback="${t.id}" aria-label="Voltar para o backlog" data-tip="Voltar para o backlog (rascunho)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h10"/><path d="M17 8v10M14 15l3 3 3-3"/></svg></button><button type="button" class="peq-bt peq-div" data-dividir="${t.id}" aria-label="Dividir em partes" data-tip="Dividir em partes">✂</button></span>`:""}</div>`; }).join("")}</div></div>`;
+    const lst = sem.semana.filter(t=>t.dia===k), h = horasDia(lst), semExp = fer.has(k), livre = (semExp ? 0 : capDia(k)) - h, x = deIso(k);
+    return `<div class="colplan"><div class="cab${k===d.hoje?" hoje":""}"><div class="l1"><b>${DIAS[x.getDay()]} ${x.getDate()}</b>${semExp && !h ? `<span class="h">${String((d.nomes_feriados||{})[k]||"").startsWith("Folga")?"folga":"feriado"}</span>` : `<span class="h" style="${livre>0.01&&k!==d.hoje?"color:var(--ok)":""}">${livre>0.01?fmtH(livre)+" livres":(livre<-0.01?fmtH(-livre)+" a mais":"cheio")}</span>`}</div></div>
+      <div class="zona${livre<=0.01 && !semExp?" cheia":""}${fer.has(k)?" dia-fer":((S.dados.parciais||{})[k]!=null?" dia-meio":"")}" data-dia="${k}">${fer.has(k)?`<div class="feriado-tag">${esc((S.dados.nomes_feriados||{})[k] || "Feriado")}</div>`:((d.parciais||{})[k]!=null && (d.nomes_feriados||{})[k] ? `<div class="feriado-tag">${esc(d.nomes_feriados[k])} · ${fmtH(d.parciais[k])}</div>` : "")}${lst.map(t=>{ const mp = t.estado!=="1_done" && marcoPerto(t); return `<div class="peq${mp?" marco-perto"+(mp.dd<0?" atr":""):""}${t._rasc?" rasc":""}" draggable="${t.estado!=="1_done"}" data-id="${t.id}"${mp?` title="${esc(mp.m.nome)} · cliente ${ddmm(mp.m.data)}"`:""}><i style="background:${cor(t.projeto_id)}"></i><span${t.estado==="1_done"?' style="text-decoration:line-through;color:var(--muted)"':""}>${mp?"⚠ ":""}${esc(limpaNome(t.nome))} · ${fmtH(t.horas)}</span>${t.estado!=="1_done"?`<span class="peq-acoes"><button type="button" class="peq-bt" data-plback="${t.id}" aria-label="Voltar para o backlog" data-tip="Voltar para o backlog (rascunho)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h10"/><path d="M17 8v10M14 15l3 3 3-3"/></svg></button><button type="button" class="peq-bt peq-div" data-dividir="${t.id}" aria-label="Dividir em partes" data-tip="Dividir em partes">✂</button></span>`:""}</div>`; }).join("")}</div></div>`;
   }).join("");
 }
 function desenharPlBacklog(){

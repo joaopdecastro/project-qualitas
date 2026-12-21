@@ -1,3 +1,4 @@
-Versão 1.11.2
-- Planejar (modo escuro): os botões "Desfazer última" e "Descartar" da barra de rascunho ficaram legíveis.
-- Planejar: voltar atividades das semanas para o backlog (em rascunho), arrastando para a coluna/orelha Backlog ou pelo botão que aparece ao passar o mouse na atividade.
+Versão 1.11.3
+- Minha semana: a próxima semana agora mostra a folga/feriado dentro do dia, com o nome (ex.: "Folga · Recesso"), e o cabeçalho diz "folga" ou "feriado".
+- Dias sem expediente aparecem com listras, como no Calendário (mais fortes no dia inteiro, mais leves em parte do dia), no Minha semana e no Planejar.
+- Planejar: dia de folga/feriado não aparece mais como "8h livres" nem com a borda de dia cheio; parte do dia mostra a etiqueta com as horas.
