@@ -1,2 +1,0 @@
-- Planejar (modo escuro): os botões "Desfazer última" e "Descartar" da barra de rascunho ficaram legíveis.
-- Planejar: voltar atividades das semanas para o backlog (em rascunho), arrastando para a coluna/orelha Backlog ou pelo botão que aparece ao passar o mouse na atividade.
