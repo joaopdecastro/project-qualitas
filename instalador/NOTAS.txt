@@ -1,5 +1,5 @@
-Versão 1.11.0
-- Folga para uma pessoa só: na janela de feriados (agora "Feriados, folgas e dias sem expediente"), o campo "Para quem" permite escolher Todo o escritório, Só eu ou outra pessoa (outra pessoa: só gerentes de projeto).
-- Dia inteiro ou parte do dia (a pessoa ainda trabalha X horas). Fica no Odoo, no cadastro da pessoa.
-- A folga tira as horas da capacidade da pessoa no Montar scrum, no Equipe e na tela inicial (parte do dia conta só as horas fora).
-- A lista "Dias já marcados" mostra as folgas de cada pessoa e os dias do escritório; dá para remover, e o Desfazer volta.
+Versão 1.11.1
+- Suas folgas individuais ("Para quem: Só eu") agora aparecem no Minha semana, no Calendário e no Planejar como dia sem expediente seu, com o nome (ex.: "Folga · Recesso"). Folga de parte do dia reduz as horas daquele dia.
+- Também contam para o dia livre, o dividir, o encaixe e o fechar o dia.
+- No Montar scrum, a folga de cada pessoa continua só na linha dela (não vira feriado de todos).
+- Os dias sem expediente mostram o nome cadastrado em vez de só "Feriado".

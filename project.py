@@ -36,7 +36,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSAO = "1.11.0"
+VERSAO = "1.11.1"
 URL_VERSOES = "https://raw.githubusercontent.com/joaopdecastro/project-qualitas-versoes/main/versao.json"
 # primeira execução a partir do repositório: cria o config.ini a partir do modelo
 if not os.path.exists(os.path.join(BASE, "config.ini")) and os.path.exists(os.path.join(BASE, "config.exemplo.ini")):
@@ -346,15 +346,45 @@ class Mesa:
             return dt.datetime.fromisoformat(s + " 00:00:00")
         return dt.datetime.fromisoformat(s[:19]) + dt.timedelta(hours=self.cfg.fuso)
 
-    def fer(self):
+    def fer(self, pessoal=True):
+        """Dias sem expediente: feriados + dias do escritório + (pessoal=True) as suas folgas de dia inteiro."""
         a = self.hoje().year
         base = feriados(range(a - 2, a + 3), self.cfg.feriados_extras)
         dias = self.folgas_coletivas().get("dias", {})
-        return base | {dt.date.fromisoformat(k) for k, v in dias.items() if v["tipo"] == "sem"}
+        r = base | {dt.date.fromisoformat(k) for k, v in dias.items() if v["tipo"] == "sem"}
+        if pessoal:
+            r |= {dt.date.fromisoformat(k) for k in self.folgas_minhas()["dias"]}
+        return r
 
-    def parciais(self):
-        """Dias de meio expediente: {AAAA-MM-DD: horas de trabalho}."""
-        return {k: v["horas"] for k, v in self.folgas_coletivas().get("dias", {}).items() if v["tipo"] == "meio"}
+    def parciais(self, pessoal=True):
+        """Dias de meio expediente: {AAAA-MM-DD: horas de trabalho} (do escritório e, se pessoal=True, as suas)."""
+        r = {k: v["horas"] for k, v in self.folgas_coletivas().get("dias", {}).items() if v["tipo"] == "meio"}
+        if pessoal:
+            for k, h in self.folgas_minhas()["parciais"].items():
+                r[k] = min(h, r.get(k, h))
+        return r
+
+    def folgas_minhas(self, forcar=False):
+        """Suas folgas individuais (cadastro de funcionário no Odoo), guardadas por 10 minutos."""
+        import time as _t
+        c = getattr(self, "_fm", None)
+        if c and not forcar and _t.time() - c[0] < 600:
+            return c[1]
+        r = {"dias": {}, "parciais": {}, "nomes": {}}
+        try:
+            uid = self.odoo.meu_uid()
+            j = self.jornadas([uid]).get(uid, {})
+            par = j.get("parciais", {})
+            for k, nome in (j.get("folgas") or {}).items():
+                r["nomes"][k] = nome
+                if k in par:
+                    r["parciais"][k] = par[k]
+                else:
+                    r["dias"][k] = nome
+        except Exception:  # noqa: BLE001
+            pass
+        self._fm = (_t.time(), r)
+        return r
 
     # ---------- feriados e dias sem expediente: folgas coletivas do horário de trabalho no Odoo
     def _horas_fora(self, d, h0, h1):
@@ -512,6 +542,7 @@ class Mesa:
             self.empilhar("marcar feriado", [{"tipo": "apagar", "modelo": "resource.calendar.leaves", "ids": ids}])
             self.registrar("feriado", {"nome": nome, "de": de.isoformat(), "ate": ate.isoformat(), "tipo": tipo, "pessoa": quem})
             self.folgas_coletivas(forcar=True)
+            self._fm = None
             return {"ok": True, "msg": f"{nome} de {quem} marcada no Odoo" if quem else f"{nome} marcado no calendário"}
 
     def remover_feriado(self, fid):
@@ -536,6 +567,7 @@ class Mesa:
             self.empilhar("remover feriado", [{"tipo": "criar", "modelo": "resource.calendar.leaves", "vals_list": [volta]}])
             self.registrar("remover feriado", {"nome": x["name"]})
             self.folgas_coletivas(forcar=True)
+            self._fm = None
             return {"ok": True, "msg": f"Removido do calendário: {x['name']}"}
 
     # ---------- horário de trabalho e folgas de cada pessoa (Odoo: cadastro de funcionários)
@@ -924,14 +956,14 @@ class Mesa:
         for p in projetos:
             p["n"] = conta.get(p["id"], 0)
         projetos.sort(key=lambda p: p["nome"])
-        fer = self.fer()
+        fer = self.fer(pessoal=False)
         return {"ini": ini.isoformat(), "hoje": hoje.isoformat(), "usuarios": usuarios, "selecionadas": sel,
                 "projetos": projetos, "meus_projetos": sum(1 for p in projetos if p["meu"]),
                 "jornadas": {str(k): v for k, v in self.jornadas(sel).items()},
                 "tarefas": tarefas, "backlog": {"sem_data": sem_data, "sem_pessoa": sem_pessoa, "atrasadas": atrasadas},
                 "feriados": sorted(d.isoformat() for d in fer if ini <= d < fim + dt.timedelta(days=7)),
                 "nomes_feriados": {k: v["nome"] for k, v in self.folgas_coletivas().get("dias", {}).items()},
-                "parciais": self.parciais()}
+                "parciais": self.parciais(pessoal=False)}
 
     def aplicar_scrum(self, ops, avisar=False):
         """ops = [{id, dia: 'AAAA-MM-DD' | None, pessoa: uid | None, de_pessoa: uid | None}]"""
@@ -2704,6 +2736,7 @@ class Mesa:
             return {"ok": True, "msg": f"{len(feitos)} tarefas marcadas como concluídas"}
 
     def desfazer(self):
+        self._fm = None
         with self.trava:
             if not self.desfazer_pilha:
                 return {"ok": False, "msg": "Nada para desfazer"}
@@ -3570,7 +3603,8 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                     return self.enviar(200, {**d, "hoje": mesa.hoje().isoformat(), "feriados": fer, "crono": mesa.crono(),
                                              "capacidade": cfg.capacidade, "jornada": [cfg.inicio, cfg.fim],
                                              "ajustes": mesa.jornada(), "parciais": mesa.parciais(),
-                                             "nomes_feriados": {k: v["nome"] for k, v in mesa.folgas_coletivas().get("dias", {}).items()},
+                                             "nomes_feriados": {**{k: f"Folga · {v}" for k, v in mesa.folgas_minhas()["nomes"].items()},
+                                                                **{k: v["nome"] for k, v in mesa.folgas_coletivas().get("dias", {}).items()}},
                                              "usuario": mesa.nome_usuario, "demo": demo,
                                              "tem_status": bool(mesa.campos.get("status")),
                                              "agora_utc": utcnow().isoformat(timespec="seconds"),

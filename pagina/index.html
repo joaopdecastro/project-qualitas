@@ -1468,7 +1468,7 @@ function renderGrade(g, ini, semana){
     return `<div class="dia${x.getDay()%6===0?" fds":""}${ehHoje?" hoje":""}">
       <div class="cab${ehHoje?" hoje":""}"><div class="l1"><b>${DIAS[x.getDay()]} ${x.getDate()}${ehHoje?" · hoje":""}</b><span class="h">${(x.getDay()%6===0 || feriado) ? (h?fmtH(h):"") : `${fmtH(h)} / ${fmtH(cap)}`}</span></div><div class="barra"><i style="width:${pct}%;background:${corb}"></i></div></div>
       <div class="zona${h>cap+0.01?" cheio":""}" data-dia="${k}">
-        ${feriado ? '<div class="feriado-tag">Feriado · dá para soltar tarefas aqui</div>' : (x.getDay()%6===0 && !lst.length ? '<div class="feriado">Fim de semana</div>' : "")}
+        ${feriado ? `<div class="feriado-tag">${esc((S.dados.nomes_feriados||{})[k] || "Feriado")} · dá para soltar tarefas aqui</div>` : (x.getDay()%6===0 && !lst.length ? '<div class="feriado">Fim de semana</div>' : "")}
         ${lst.map(cartao).join("")}
         ${h>cap+0.01 && abertas.length ? `<button type="button" class="empurrar" data-empurrar="${k}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Empurrar ${fmtH(h-cap)} excedente</button>` : ""}
       </div></div>`;
@@ -2937,7 +2937,7 @@ function desenharPlGrade(g, sem, ini){
   g.innerHTML = dias.map(k=>{
     const lst = sem.semana.filter(t=>t.dia===k), h = horasDia(lst), livre = capDia(k) - h, x = deIso(k);
     return `<div class="colplan"><div class="cab${k===d.hoje?" hoje":""}"><div class="l1"><b>${DIAS[x.getDay()]} ${x.getDate()}</b><span class="h" style="${livre>0.01&&k!==d.hoje?"color:var(--ok)":""}">${livre>0.01?fmtH(livre)+" livres":(livre<-0.01?fmtH(-livre)+" a mais":"cheio")}</span></div></div>
-      <div class="zona${livre<=0.01?" cheia":""}" data-dia="${k}">${fer.has(k)?'<div class="feriado-tag">Feriado</div>':""}${lst.map(t=>{ const mp = t.estado!=="1_done" && marcoPerto(t); return `<div class="peq${mp?" marco-perto"+(mp.dd<0?" atr":""):""}${t._rasc?" rasc":""}" draggable="${t.estado!=="1_done"}" data-id="${t.id}"${mp?` title="${esc(mp.m.nome)} · cliente ${ddmm(mp.m.data)}"`:""}><i style="background:${cor(t.projeto_id)}"></i><span${t.estado==="1_done"?' style="text-decoration:line-through;color:var(--muted)"':""}>${mp?"⚠ ":""}${esc(limpaNome(t.nome))} · ${fmtH(t.horas)}</span>${t.estado!=="1_done"?`<button type="button" class="peq-div" data-dividir="${t.id}" aria-label="Dividir em partes" title="Dividir em partes">✂</button>`:""}</div>`; }).join("")}</div></div>`;
+      <div class="zona${livre<=0.01?" cheia":""}" data-dia="${k}">${fer.has(k)?`<div class="feriado-tag">${esc((S.dados.nomes_feriados||{})[k] || "Feriado")}</div>`:""}${lst.map(t=>{ const mp = t.estado!=="1_done" && marcoPerto(t); return `<div class="peq${mp?" marco-perto"+(mp.dd<0?" atr":""):""}${t._rasc?" rasc":""}" draggable="${t.estado!=="1_done"}" data-id="${t.id}"${mp?` title="${esc(mp.m.nome)} · cliente ${ddmm(mp.m.data)}"`:""}><i style="background:${cor(t.projeto_id)}"></i><span${t.estado==="1_done"?' style="text-decoration:line-through;color:var(--muted)"':""}>${mp?"⚠ ":""}${esc(limpaNome(t.nome))} · ${fmtH(t.horas)}</span>${t.estado!=="1_done"?`<button type="button" class="peq-div" data-dividir="${t.id}" aria-label="Dividir em partes" title="Dividir em partes">✂</button>`:""}</div>`; }).join("")}</div></div>`;
   }).join("");
 }
 function desenharPlBacklog(){
