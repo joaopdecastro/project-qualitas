@@ -36,7 +36,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSAO = "1.10.0"
+VERSAO = "1.11.0"
 URL_VERSOES = "https://raw.githubusercontent.com/joaopdecastro/project-qualitas-versoes/main/versao.json"
 # primeira execução a partir do repositório: cria o config.ini a partir do modelo
 if not os.path.exists(os.path.join(BASE, "config.ini")) and os.path.exists(os.path.join(BASE, "config.exemplo.ini")):
@@ -412,8 +412,38 @@ class Mesa:
         a = self.hoje().year
         lim = self.hoje() - dt.timedelta(days=31)
         padrao = sorted(d for d in feriados([a, a + 1], self.cfg.feriados_extras) if d >= lim)
+        pessoais = []
+        try:
+            regs = self.odoo.ler("resource.calendar.leaves", [["resource_id", "!=", False],
+                                                               ["date_to", ">=", self.para_utc(lim, 0)]],
+                                 ["name", "date_from", "date_to", "resource_id"])
+            for x in sorted(regs, key=lambda x: x.get("date_from") or ""):
+                ini, fim = self.de_utc(x["date_from"]), self.de_utc(x["date_to"])
+                if not ini or not fim:
+                    continue
+                parcial = ini.date() == fim.date() and (fim - ini).total_seconds() < 20 * 3600
+                pessoais.append({"id": x["id"], "nome": x.get("name") or "Folga", "pessoa": m2o(x.get("resource_id"))[1],
+                                 "de": ini.date().isoformat(), "ate": fim.date().isoformat(), "tipo": "meio" if parcial else "sem",
+                                 "horas": round(max(0.0, self.cfg.cap(ini.date()) - self._horas_fora(ini.date(), ini.hour + ini.minute / 60,
+                                                                                                    fim.hour + fim.minute / 60)), 2) if parcial else 0})
+        except Exception:  # noqa: BLE001
+            pass
         return {"odoo": [x for x in f["lista"] if x["ate"] >= lim.isoformat()], "erro": f.get("erro"),
-                "padrao": [d.isoformat() for d in padrao]}
+                "padrao": [d.isoformat() for d in padrao], "pessoais": pessoais, "pode_outros": self._gerente_algum()}
+
+    def _gerente_algum(self):
+        """Gerente de pelo menos um projeto: pode marcar folga para outra pessoa."""
+        try:
+            return bool(self.odoo.ler("project.project", [["user_id", "=", self.odoo.meu_uid()]], ["id"], limit=1))
+        except OdooErro:
+            return False
+
+    def _recurso_de(self, uid):
+        """Recurso (resource.resource) da pessoa no Odoo: é nele que a folga individual fica presa."""
+        r = self.odoo.ler("resource.resource", [["user_id", "=", int(uid)]], ["id", "name", "calendar_id"], limit=1)
+        if not r:
+            raise OdooErro("Não achei essa pessoa nos Recursos do Odoo (ela precisa ser funcionária com usuário).")
+        return r[0]["id"], r[0].get("name") or "", m2o(r[0].get("calendar_id"))[0]
 
     def _campos_folga(self, vals_list):
         """Manda só os campos que existem no Odoo de vocês (time_type, por ex., só existe com o módulo de Folgas)."""
@@ -442,10 +472,19 @@ class Mesa:
             if (ate - de).days > 60:
                 return {"ok": False, "msg": "Período longo demais (no máximo 60 dias)."}
             tipo = "meio" if d.get("tipo") == "meio" else "sem"
+            base = {"resource_id": False}
+            quem = None
+            if d.get("pessoa"):
+                pessoa = int(d["pessoa"])
+                if pessoa != self.odoo.meu_uid() and not self._gerente_algum():
+                    return {"ok": False, "msg": "Só gerentes de projeto marcam folga para outra pessoa."}
+                rid, quem, cal = self._recurso_de(pessoa)
+                base = {"resource_id": rid, **({"calendar_id": cal} if cal else {})}
+                if nome == "Sem expediente":
+                    nome = "Folga"
             vals_list = []
             if tipo == "sem":
-                vals_list.append({"name": nome, "date_from": self.para_utc(de, 0), "date_to": self.para_utc(ate, 23 + 59 / 60),
-                                  "resource_id": False})
+                vals_list.append({"name": nome, "date_from": self.para_utc(de, 0), "date_to": self.para_utc(ate, 23 + 59 / 60), **base})
             else:
                 horas = max(0.5, min(float(d.get("horas") or 4), 12))
                 dia = de
@@ -454,8 +493,7 @@ class Mesa:
                     a0, a1 = self.cfg.almoco_ini, self.cfg.almoco_fim
                     corte = j0 + horas + ((a1 - a0) if a1 > a0 and j0 + horas > a0 else 0)
                     if corte < j1:
-                        vals_list.append({"name": nome, "date_from": self.para_utc(dia, corte), "date_to": self.para_utc(dia, j1),
-                                          "resource_id": False})
+                        vals_list.append({"name": nome, "date_from": self.para_utc(dia, corte), "date_to": self.para_utc(dia, j1), **base})
                     dia += dt.timedelta(days=1)
             if not vals_list:
                 return {"ok": False, "msg": "Com essas horas o dia fica completo; nada a marcar."}
@@ -470,31 +508,40 @@ class Mesa:
                 comp = m2o(us[0].get("company_id"))[0] if us else None
                 cal = self.odoo.ler("res.company", [["id", "=", comp]], ["resource_calendar_id"]) if comp else []
                 cid = m2o(cal[0].get("resource_calendar_id"))[0] if cal else None
-                ids = self.odoo.criar("resource.calendar.leaves", self._campos_folga([{**v, "calendar_id": cid} for v in vals_list]))
+                ids = self.odoo.criar("resource.calendar.leaves", self._campos_folga([{"calendar_id": cid, **v} for v in vals_list]))
             self.empilhar("marcar feriado", [{"tipo": "apagar", "modelo": "resource.calendar.leaves", "ids": ids}])
-            self.registrar("feriado", {"nome": nome, "de": de.isoformat(), "ate": ate.isoformat(), "tipo": tipo})
+            self.registrar("feriado", {"nome": nome, "de": de.isoformat(), "ate": ate.isoformat(), "tipo": tipo, "pessoa": quem})
             self.folgas_coletivas(forcar=True)
-            return {"ok": True, "msg": f"{nome} marcado no calendário"}
+            return {"ok": True, "msg": f"{nome} de {quem} marcada no Odoo" if quem else f"{nome} marcado no calendário"}
 
     def remover_feriado(self, fid):
         with self.trava:
-            r = self.odoo.ler("resource.calendar.leaves", [["id", "=", int(fid)], ["resource_id", "=", False]],
-                              ["name", "date_from", "date_to"])
+            r = self.odoo.ler("resource.calendar.leaves", [["id", "=", int(fid)]],
+                              ["name", "date_from", "date_to", "resource_id", "calendar_id"])
             if not r:
                 return {"ok": False, "msg": "Esse dia não está mais cadastrado."}
             x = r[0]
+            rid = m2o(x.get("resource_id"))[0] if x.get("resource_id") else None
+            if rid:
+                try:
+                    eu = self._recurso_de(self.odoo.meu_uid())[0]
+                except OdooErro:
+                    eu = None
+                if rid != eu and not self._gerente_algum():
+                    return {"ok": False, "msg": "Só gerentes de projeto removem folga de outra pessoa."}
             self.odoo.apagar("resource.calendar.leaves", [x["id"]])
-            self.empilhar("remover feriado", [{"tipo": "criar", "modelo": "resource.calendar.leaves",
-                                               "vals_list": [{"name": x["name"], "date_from": x["date_from"], "date_to": x["date_to"],
-                                                              "resource_id": False}]}])
+            volta = {"name": x["name"], "date_from": x["date_from"], "date_to": x["date_to"], "resource_id": rid or False}
+            if rid and x.get("calendar_id"):
+                volta["calendar_id"] = m2o(x.get("calendar_id"))[0]
+            self.empilhar("remover feriado", [{"tipo": "criar", "modelo": "resource.calendar.leaves", "vals_list": [volta]}])
             self.registrar("remover feriado", {"nome": x["name"]})
             self.folgas_coletivas(forcar=True)
-            return {"ok": True, "msg": f"{x['name']} removido do calendário"}
+            return {"ok": True, "msg": f"Removido do calendário: {x['name']}"}
 
     # ---------- horário de trabalho e folgas de cada pessoa (Odoo: cadastro de funcionários)
     def jornadas(self, uids):
         padrao = [self.cfg.capacidade] * 5 + [0.0, 0.0]
-        r = {u: {"cap": list(padrao), "fonte": "padrao", "folgas": {}} for u in uids}
+        r = {u: {"cap": list(padrao), "fonte": "padrao", "folgas": {}, "parciais": {}} for u in uids}
         if not uids:
             return r
         try:
@@ -532,8 +579,17 @@ class Mesa:
                     continue
                 ini, fim = self.de_utc(x["date_from"]), self.de_utc(x["date_to"])
                 d = ini.date()
+                if d == fim.date() and (fim - ini).total_seconds() < 20 * 3600:
+                    # folga de parte do dia: a pessoa ainda trabalha o resto
+                    fora = self._horas_fora(d, ini.hour + ini.minute / 60, fim.hour + fim.minute / 60)
+                    resta = round(max(0.0, self.cfg.cap(d) - fora), 2)
+                    if resta > 0.01:
+                        r[uid]["parciais"][d.isoformat()] = min(resta, r[uid]["parciais"].get(d.isoformat(), 99))
+                        r[uid]["folgas"][d.isoformat()] = x.get("name") or "Folga"
+                        continue
                 while d <= fim.date():
                     r[uid]["folgas"][d.isoformat()] = x.get("name") or "Folga"
+                    r[uid]["parciais"].pop(d.isoformat(), None)
                     d += dt.timedelta(days=1)
         except Exception as e:  # noqa: BLE001
             for v in r.values():
@@ -2250,12 +2306,18 @@ class Mesa:
         except Exception:  # noqa: BLE001
             minhas = {}
         folgas = minhas.get("folgas", {})
+        parc_eu = minhas.get("parciais", {})
         nomes_fer = {k: v.get("nome") for k, v in self.folgas_coletivas().get("dias", {}).items()}
 
         def cap(d):
-            if d.weekday() >= 5 or d in fer or d.isoformat() in folgas:
+            k = d.isoformat()
+            if d.weekday() >= 5 or d in fer:
                 return 0.0
-            return float(parc.get(d.isoformat(), self.cfg.cap(d)))
+            if k in parc_eu:
+                return float(min(parc_eu[k], parc.get(k, self.cfg.cap(d))))
+            if k in folgas:
+                return 0.0
+            return float(parc.get(k, self.cfg.cap(d)))
 
         dias_mes = [m0 + dt.timedelta(days=i) for i in range((m1 - m0).days)]
         capacidade = sum(cap(d) for d in dias_mes)
@@ -2331,7 +2393,7 @@ class Mesa:
             if d.weekday() < 5 and d in fer:
                 folgas_mes.append({"dia": k, "nome": nomes_fer.get(k) or "Feriado", "tipo": "feriado"})
             elif k in folgas and d.weekday() < 5:
-                folgas_mes.append({"dia": k, "nome": folgas[k], "tipo": "folga"})
+                folgas_mes.append({"dia": k, "nome": folgas[k], "tipo": "meio" if k in parc_eu else "folga"})
             elif k in parc:
                 folgas_mes.append({"dia": k, "nome": nomes_fer.get(k) or "Meio expediente", "tipo": "meio"})
         # próximos marcos dos projetos em que tenho tarefa
@@ -2903,7 +2965,7 @@ class OdooFalso:
             self._dados_rh()
         tabela = {"account.analytic.line": self.horas, "project.task": self.tarefas, "project.project": self.projetos,
                   "project.task.type": self.tipos, "project.tags": self.tags, "res.users": self.usuarios,
-                  "resource.calendar.leaves": self.folgas_tab, "hr.employee.public": self.funcionarios,
+                  "resource.calendar.leaves": self.folgas_tab, "hr.employee.public": self.funcionarios, "resource.resource": self.recursos,
                   "resource.calendar.attendance": self.expediente, "project.milestone": self.marcos}.get(modelo)
         if metodo == "unlink":
             tabela[:] = [x for x in tabela if x["id"] not in kw["ids"]]
@@ -3013,6 +3075,8 @@ class OdooFalso:
                            {"id": 2, "name": "Férias", "resource_id": [9, "Pedro Alves"],
                             "date_from": utc(qui, 0), "date_to": utc(qui, 23.98)}]
         self.prox_folga = 10
+        self.recursos = [{"id": 100 + f["user_id"][0], "name": f["name"], "user_id": f["user_id"], "calendar_id": f["resource_calendar_id"]}
+                         for f in self.funcionarios]
 
     def criar(self, modelo, vals_list):
         if modelo == "resource.calendar.leaves":
@@ -3021,6 +3085,9 @@ class OdooFalso:
             ids = []
             for v in vals_list:
                 self.prox_folga += 1
+                v = dict(v)
+                if isinstance(v.get("resource_id"), int) and not isinstance(v.get("resource_id"), bool):
+                    v["resource_id"] = [v["resource_id"], next((r["name"] for r in self.recursos if r["id"] == v["resource_id"]), "")]
                 self.folgas_tab.append({"id": self.prox_folga, **v})
                 ids.append(self.prox_folga)
             return ids

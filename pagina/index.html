@@ -2557,7 +2557,8 @@ function scCap(uid, k){
   let cap = j ? j.cap[(deIso(k).getDay()+6)%7] : (ehFds(k) ? 0 : 8);
   if (d.feriados.includes(k)) cap = 0;
   if (d.parciais[k] != null) cap = Math.min(cap, d.parciais[k]);
-  if (j && j.folgas[k]) cap = 0;
+  if (j && j.parciais && j.parciais[k] != null) cap = Math.min(cap, j.parciais[k]);
+  else if (j && j.folgas[k]) cap = 0;
   return cap;
 }
 function scDias(){
@@ -2608,7 +2609,8 @@ function desenharScrum(){
       tot += h; capSem += cap;
       const folga = j.folgas[k], fe = d.feriados.includes(k);
       const cls = ["sc-cel", fe?"fer":folga?"folga":(cap===0&&ehFds(k))?"fds":"", h>cap+0.01?"acima":(cap>0&&h>=cap-0.01?"cheio":"")].join(" ");
-      const txt = folga ? `${esc(folga)}` : fe ? "Feriado" : cap===0 ? (h?`${fmtH(h)} extra`:"—") : h>cap+0.01 ? `${fmtH(h)} / ${fmtH(cap)} · acima` : h ? `${fmtH(h)} / ${fmtH(cap)}${h>=cap-0.01?" · cheio":""}` : `Livre · ${fmtH(cap)}`;
+      const meia = folga && j.parciais && j.parciais[k] != null;
+      const txt = folga && !meia ? `${esc(folga)}` : meia ? `${esc(folga)} · ${h?fmtH(h)+" / ":""}${fmtH(cap)}` : fe ? "Feriado" : cap===0 ? (h?`${fmtH(h)} extra`:"—") : h>cap+0.01 ? `${fmtH(h)} / ${fmtH(cap)} · acima` : h ? `${fmtH(h)} / ${fmtH(cap)}${h>=cap-0.01?" · cheio":""}` : `Livre · ${fmtH(cap)}`;
       return `<td class="${cls}" data-scsoltar="${uid}|${k}"><div class="cg"><b>${txt}</b><button type="button" class="mais" data-scnova="${uid}|${k}" title="Nova tarefa para ${esc(nomeUsuario(uid).split(" ")[0])} em ${ddmm(k)}" aria-label="Nova tarefa para ${esc(nomeUsuario(uid))} em ${ddmm(k)}">+</button></div>${lst.map(t=>scChip(t,uid)).join("")}</td>`; }).join("");
     const jt = j.cap.slice(0,5).reduce((a,b)=>a+b,0);
     return `<tr><td class="pes"><span class="nm">${avatar(uid)}<span class="ell">${esc(nomeUsuario(uid))}</span></span><small title="${j.fonte==="odoo"?"Horário de trabalho do cadastro no Odoo":"Sem horário no cadastro do Odoo; usando 8h por dia"}">${fmtH(tot)} de ${fmtH(capSem)} · jornada ${fmtH(jt)}/sem${j.fonte==="odoo"?"":" (padrão)"}</small></td>${cels}</tr>`; }).join("");
@@ -2747,28 +2749,42 @@ function scRevisar(){
 /* ---------------- feriados e dias sem expediente (folgas coletivas no Odoo) */
 async function modalFeriados(diaInicial){
   const hoje = S.dados ? S.dados.hoje : iso(new Date());
-  abrirModal(`${cabModal("FERIADOS E DIAS SEM EXPEDIENTE")}<div class="mc">
-    <p style="margin:0;font-size:14px">Vale para todo o escritório. Fica cadastrado no Odoo (horário de trabalho da empresa) e aparece no Calendário, na Semana, no Planejar e no Montar scrum.</p>
+  const us = await garantirUsuarios();
+  abrirModal(`${cabModal("FERIADOS, FOLGAS E DIAS SEM EXPEDIENTE")}<div class="mc">
+    <div class="fld"><label for="fePara">Para quem</label><select id="fePara" class="in"><option value="">Todo o escritório (feriado, recesso)</option>
+      <option value="${us.eu||""}">Só eu${us.eu?` · ${esc(nomeUsuario(us.eu))}`:""}</option>
+      <optgroup label="Outra pessoa (só gerentes)" id="feOutros">${us.lista.filter(u=>u.id!==us.eu).map(u=>`<option value="${u.id}">${esc(u.nome)}</option>`).join("")}</optgroup></select></div>
+    <p style="margin:0;font-size:13px" class="sub" id="feExpl">Vale para todo o escritório. Fica cadastrado no Odoo (horário de trabalho da empresa) e aparece no Calendário, na Semana, no Planejar e no Montar scrum.</p>
     <div class="g3"><div class="fld"><label for="feDe">De</label><input id="feDe" class="in" type="date" value="${diaInicial||hoje}"></div>
     <div class="fld"><label for="feAte">Até</label><input id="feAte" class="in" type="date" value="${diaInicial||hoje}"></div>
     <div class="fld"><label for="feNome">Nome</label><input id="feNome" class="in" placeholder="ex.: Recesso de fim de ano"></div></div>
-    <div class="chk" role="radiogroup" aria-label="Tipo"><label><input type="radio" name="feTipo" value="sem" checked>Sem expediente</label><label><input type="radio" name="feTipo" value="meio">Meio expediente com <input id="feHoras" class="in" type="number" min="0.5" max="12" step="0.5" value="4" style="width:70px;height:30px;display:inline-block;margin:0 4px"> horas de trabalho</label></div>
+    <div class="chk" role="radiogroup" aria-label="Tipo"><label><input type="radio" name="feTipo" value="sem" checked><span id="feT1">Sem expediente</span></label><label><input type="radio" name="feTipo" value="meio"><span id="feT2">Meio expediente com</span> <input id="feHoras" class="in" type="number" min="0.5" max="12" step="0.5" value="4" style="width:70px;height:30px;display:inline-block;margin:0 4px"> horas de trabalho</label></div>
     <div class="fld"><span class="lb">Dias já marcados</span><div class="fe-lista" id="feLista"><div class="sub">Carregando…</div></div></div></div>
   <footer><button type="button" class="btn" id="feImp" style="margin-right:auto">Importar feriados nacionais</button><button type="button" class="btn" data-fechar>Fechar</button><button type="button" class="btn pri" id="feOk">Marcar no calendário</button></footer>`);
   $("#feDe").onchange = ()=>{ if ($("#feAte").value < $("#feDe").value) $("#feAte").value = $("#feDe").value; };
+  const explicar = ()=>{ const v = $("#fePara").value, pes = v && us.lista.find(u=>String(u.id)===v);
+    $("#feExpl").textContent = !v ? "Vale para todo o escritório. Fica cadastrado no Odoo (horário de trabalho da empresa) e aparece no Calendário, na Semana, no Planejar e no Montar scrum."
+      : `Só para ${pes ? pes.nome : "essa pessoa"}: fica no Odoo, no cadastro dela, e tira essas horas da capacidade dela no Montar scrum, no Equipe e na tela inicial.`;
+    $("#feNome").placeholder = v ? "ex.: Folga, Médico, Férias" : "ex.: Recesso de fim de ano";
+    $("#feOk").textContent = v ? "Marcar folga" : "Marcar no calendário";
+    $("#feT1").textContent = v ? "Dia inteiro" : "Sem expediente"; $("#feT2").textContent = v ? "Parte do dia: trabalha" : "Meio expediente com"; $("#feImp").style.visibility = v ? "hidden" : "visible"; };
+  $("#fePara").onchange = explicar;
   let info = null;
   const desenhar = async ()=>{
     try { info = await api("/api/feriados"); } catch(e){ $("#feLista").innerHTML = `<div class="sub">${esc(e.message)}</div>`; return; }
     const fmt = (a,b)=> a===b ? `${DIAS[deIso(a).getDay()]} ${ddmm(a)}/${a.slice(0,4)}` : `${ddmm(a)} a ${ddmm(b)}/${b.slice(0,4)}`;
+    if (!info.pode_outros){ const g = $("#feOutros"); if (g) g.remove(); }
+    const todos = info.odoo.map(x=>({...x, pessoa:""})).concat(info.pessoais||[]).sort((a,b)=>a.de.localeCompare(b.de));
     $("#feLista").innerHTML = (info.erro ? `<div class="sub">Não consegui ler os dias do Odoo: ${esc(info.erro)}</div>` : "")
-      + (info.odoo.map(x=>`<div class="it"><span class="d">${fmt(x.de,x.ate)}</span><span style="flex:1">${esc(x.nome)}${x.tipo==="meio"?` · meio expediente (${fmtH(x.horas)})`:""}</span><button type="button" class="btn" data-ferem="${x.id}" style="height:30px">Remover</button></div>`).join("") || (info.erro ? "" : '<div class="sub">Nenhum dia marcado no Odoo ainda. Os feriados nacionais, do Ceará e de Fortaleza o PROJECT já conhece.</div>'));
+      + (todos.map(x=>`<div class="it"><span class="d">${fmt(x.de,x.ate)}</span><span style="flex:1">${x.pessoa?`<b>${esc(x.pessoa)}</b> · `:""}${esc(x.nome)}${x.tipo==="meio"?` · ${x.pessoa?"trabalha":"meio expediente"} ${fmtH(x.horas)}`:""}${x.pessoa?"":' <span class="sub">· escritório</span>'}</span><button type="button" class="btn" data-ferem="${x.id}" style="height:30px">Remover</button></div>`).join("") || (info.erro ? "" : '<div class="sub">Nenhum dia marcado no Odoo ainda. Os feriados nacionais, do Ceará e de Fortaleza o PROJECT já conhece.</div>'));
   };
   desenhar();
   $("#feLista").addEventListener("click", async e=>{ const b = e.target.closest("[data-ferem]"); if (!b) return; b.disabled = true;
     try { await acao("feriado_remover", {id:+b.dataset.ferem}); desenhar(); } catch(_){ b.disabled = false; } });
   $("#feOk").onclick = async ()=>{
     const tipo = document.querySelector('input[name="feTipo"]:checked').value;
-    const corpo = {de:$("#feDe").value, ate:$("#feAte").value || $("#feDe").value, nome:$("#feNome").value, tipo, horas:+$("#feHoras").value||4};
+    const corpo = {de:$("#feDe").value, ate:$("#feAte").value || $("#feDe").value, nome:$("#feNome").value, tipo, horas:+$("#feHoras").value||4,
+      ...($("#fePara").value ? {pessoa:+$("#fePara").value} : {})};
     if (!corpo.de){ toast("Escolha o dia"); return; }
     $("#feOk").disabled = true;
     try { const r = await acao("feriado_salvar", corpo); if (r && r.ok!==false){ $("#feNome").value = ""; desenhar(); } } catch(_){} finally { const b = $("#feOk"); if (b) b.disabled = false; }
