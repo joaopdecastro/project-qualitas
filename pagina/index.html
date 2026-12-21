@@ -661,6 +661,12 @@ html.noite .grade .dia.hoje .zona{background:#3A2A26}
 .mk-x .in{height:32px!important;font-size:12.5px!important}
 .mk-x .mk-pc{flex:1;min-width:220px}
 .modal:has(.mk-x){width:min(1080px,96vw)}
+/* pacotes: todos os campos da linha com a mesma altura e alinhados pelo topo */
+.pk-tab td{vertical-align:top}
+.pk-tab td:first-child{padding-top:18px}
+.pk-tab input,.pk-tab select.in{height:38px;box-sizing:border-box;font-size:13px;border:1px solid var(--line);border-radius:9px;padding:0 10px;width:100%;background:var(--surface);color:var(--ink)}
+.pk-tab .ib{width:38px;height:38px;margin-top:0}
+.pk-tab [data-hcel]{min-height:16px;padding-left:2px}
 </style>
 <script>
 (function(){ var z=1, e=null, c=false;
@@ -2851,9 +2857,9 @@ function desenharPacotes(){
     '<span class="sub" style="padding:4px;line-height:1.5">Os pacotes ficam guardados no seu computador, na pasta do PROJECT.</span>';
   $("#pkEditor").innerHTML = `
     <div class="fld"><label for="pkNome">Nome do pacote</label><input id="pkNome" class="in" value="${esc(r.nome)}" placeholder="ex.: Executivo padrão" style="font-weight:600"></div>
-    <div style="overflow-x:auto"><table class="tab2"><thead><tr><th style="width:5%">#</th><th style="width:38%">ATIVIDADE · SEU HISTÓRICO</th><th style="width:30%">ESTÁGIO</th><th style="width:10%">DIAS</th><th style="width:12%">HORAS/DIA</th><th style="width:5%"><span class="sub" style="position:absolute;left:-9999px">Remover</span></th></tr></thead>
+    <div style="overflow-x:auto"><table class="tab2 pk-tab"><thead><tr><th style="width:5%">#</th><th style="width:38%">ATIVIDADE · SEU HISTÓRICO</th><th style="width:30%">ESTÁGIO</th><th style="width:10%">DIAS</th><th style="width:12%">HORAS/DIA</th><th style="width:5%"><span class="sub" style="position:absolute;left:-9999px">Remover</span></th></tr></thead>
     <tbody>${r.itens.map((it,i)=>{ const txt = histCel(it.atividade);
-      return `<tr><td class="sub">${i+1}</td><td><input aria-label="Atividade ${i+1}" data-pki="${i}" data-campo="atividade" value="${esc(it.atividade)}" placeholder="ex.: Modelagem estrutural"><div data-hcel="${i}" style="margin-top:3px">${txt}</div></td><td><select aria-label="Estágio" data-pki="${i}" data-campo="estagio" class="in" style="height:36px;font-size:12px;padding:0 6px"><option value="">Etapa atual do projeto</option>${(PK.nomesEst||[]).map(n=>`<option ${n===it.estagio?"selected":""}>${esc(n)}</option>`).join("")}${it.estagio && !(PK.nomesEst||[]).includes(it.estagio)?`<option selected>${esc(it.estagio)}</option>`:""}</select></td><td><input aria-label="Dias" type="number" min="1" max="30" data-pki="${i}" data-campo="dias" value="${it.dias}"></td><td><input aria-label="Horas por dia" type="number" min="0.5" max="12" step="0.5" data-pki="${i}" data-campo="horas" value="${it.horas}"></td><td><button type="button" class="ib" data-pkdel="${i}" aria-label="Remover atividade ${i+1}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></td></tr>`; }).join("")}</tbody></table></div>
+      return `<tr><td class="sub">${i+1}</td><td><input aria-label="Atividade ${i+1}" data-pki="${i}" data-campo="atividade" value="${esc(it.atividade)}" placeholder="ex.: Modelagem estrutural"><div data-hcel="${i}" style="margin-top:3px">${txt}</div></td><td><select aria-label="Estágio" data-pki="${i}" data-campo="estagio" class="in"><option value="">Etapa atual do projeto</option>${(PK.nomesEst||[]).map(n=>`<option ${n===it.estagio?"selected":""}>${esc(n)}</option>`).join("")}${it.estagio && !(PK.nomesEst||[]).includes(it.estagio)?`<option selected>${esc(it.estagio)}</option>`:""}</select></td><td><input aria-label="Dias" type="number" min="1" max="30" data-pki="${i}" data-campo="dias" value="${it.dias}"></td><td><input aria-label="Horas por dia" type="number" min="0.5" max="12" step="0.5" data-pki="${i}" data-campo="horas" value="${it.horas}"></td><td><button type="button" class="ib" data-pkdel="${i}" aria-label="Remover atividade ${i+1}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></td></tr>`; }).join("")}</tbody></table></div>
     <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
       <button type="button" class="btn" id="pkAdd" style="border-style:dashed">+ Atividade</button>
       <button type="button" class="btn" id="pkAjustar" style="background:var(--coral-l);border-color:var(--coral-l);color:var(--warn);font-weight:600">Ajustar dias pelo meu histórico</button>

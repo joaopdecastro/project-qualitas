@@ -1,7 +1,2 @@
-Versão 1.7.0
-- Vários marcos na mesma etapa: cada marco pode ter uma Etapa (Pré-forma, Executivo, Revisão ou Outra) e Palavras-chave.
-- A tarefa vai para o marco da etapa cujas palavras aparecem no nome dela; sem palavra, vai para o marco da etapa sem palavras (o pendente mais próximo).
-- As palavras ignoram maiúsculas, acentos e plural: "fundação" acha "FUNDAÇÕES".
-- "Outra" só recebe tarefas ligadas à mão.
-- A prévia de "Vincular automaticamente" mostra o motivo de cada sugestão (ex.: "palavra PILAR").
-- Usa os campos "Etapa" e "Palavras-chave" criados no Studio em Marcos; sem eles, vale a regra pelo nome do marco.
+Versão 1.7.1
+- Pacotes: campos de cada atividade com a mesma altura e alinhados (atividade, estágio, dias e horas).
