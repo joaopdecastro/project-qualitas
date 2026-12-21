@@ -725,6 +725,9 @@ html.noite .grade .dia.hoje .zona{background:#3A2A26}
 #vPlanejar .peq{cursor:pointer}
 #vPlanejar .peq:hover{box-shadow:0 0 0 1.5px var(--line3)}
 .modal footer .btn{white-space:nowrap}
+/* janela Editar: botões do rodapé com a mesma largura, ocupando toda a linha */
+.modal footer:has(#eOk){gap:8px}
+.modal footer:has(#eOk) .btn{flex:1 1 0;min-width:0;justify-content:center;margin:0!important;padding:0 10px}
 </style>
 <script>
 (function(){ var z=1, e=null, c=false;
