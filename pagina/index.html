@@ -495,6 +495,9 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 .vn-t{display:grid;grid-template-columns:22px minmax(0,1fr) 160px 150px 190px;gap:10px;align-items:center;padding:6px 10px;border-radius:9px;background:var(--surface);font-size:13px}
 .vn-t .in{height:32px;font-size:12.5px}
 .modal:has(.mk-lista),.modal:has(.vn-lista){width:min(980px,96vw)}
+.pl-orelhas button{height:40px;font-size:12.5px}
+.pl-orelhas button .cont{margin-left:2px}
+#plPSobras.oculto,#plPBack.oculto{display:none!important}
 </style>
 <script>
 (function(){ var z=1, e=null, c=false;
@@ -680,15 +683,19 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 </div>
 <div class="corpo">
 <div style="flex:1 1 320px;max-width:400px;display:flex;flex-direction:column;gap:14px">
-<section class="painel" aria-label="Ficou da semana anterior">
-<h2 id="plSobrasTit">Ficou da semana anterior <span class="cont" id="plN">0</span></h2>
-<div id="plSobras" style="display:flex;flex-direction:column;gap:8px"></div>
-</section>
-<section class="painel" aria-label="Backlog">
-<h2>Backlog <span class="cont" id="plBN">0</span></h2>
-<p class="sub" style="margin:-4px 0 0">Atividades sem dia, as mais antigas primeiro. Arraste para um dia da semana.</p>
+<section class="painel" aria-label="Para planejar" style="gap:10px">
+<div class="orelhas pl-orelhas" role="tablist" aria-label="Para planejar">
+<button type="button" role="tab" id="plAbaS" data-plaba="sobras" aria-selected="true" aria-controls="plPSobras"><span id="plSobrasTit">Ficou da semana anterior</span><span class="cont" id="plN">0</span></button>
+<button type="button" role="tab" id="plAbaB" data-plaba="back" aria-selected="false" aria-controls="plPBack">Backlog<span class="cont" id="plBN">0</span></button>
+</div>
+<div id="plPSobras" role="tabpanel" aria-labelledby="plAbaS">
+<div id="plSobras" class="rolinho" style="display:flex;flex-direction:column;gap:8px;max-height:560px;overflow:auto;padding-right:2px"></div>
+</div>
+<div id="plPBack" role="tabpanel" aria-labelledby="plAbaB" class="oculto" style="display:flex;flex-direction:column;gap:8px">
+<p class="sub" style="margin:0">Atividades sem dia, as mais antigas primeiro. Arraste para um dia da semana.</p>
 <input id="plBBusca" class="in oculto" type="search" placeholder="Buscar no backlog (número, nome ou projeto)" aria-label="Buscar no backlog" style="height:36px;font-size:13px">
-<div id="plBack" class="rolinho" style="display:flex;flex-direction:column;gap:8px;max-height:460px;overflow:auto;padding-right:2px"></div>
+<div id="plBack" class="rolinho" style="display:flex;flex-direction:column;gap:8px;max-height:520px;overflow:auto;padding-right:2px"></div>
+</div>
 </section>
 </div>
 <section style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:12px" aria-label="Semana">
@@ -2320,13 +2327,14 @@ async function carregarPlanejar(){
   if (PL.ini.getTime()===segunda(deIso(S.dados.hoje)).getTime()){ const b = $("#nSobras"); b.textContent = PL.sobras.length; b.classList.toggle("oculto", !PL.sobras.length); }
   $("#plN").textContent = PL.sobras.length;
   const ant = soma(PL.ini,-7);
-  $("#plSobrasTit").firstChild.textContent = `Ficou de ${ant.getDate()} a ${soma(ant,4).getDate()}/${soma(ant,4).getMonth()+1} `;
+  $("#plSobrasTit").textContent = `Ficou de ${ant.getDate()} a ${soma(ant,4).getDate()}/${soma(ant,4).getMonth()+1}`;
   $("#plSobras").innerHTML = (!PL.sobras.length ? '<span class="vazio">Nada ficou para trás. Semana anterior fechada.</span>' : "") +
     nao.map(t=>`<div class="sobra" draggable="true" data-id="${t.id}"><div class="lin"><span class="chip" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span><span class="st" style="color:var(--warn)">não concluída · era ${DIAS[deIso(t.dia).getDay()].toLowerCase()} ${ddmm(t.dia)}</span></div><b style="font-size:13px">${esc(limpaNome(t.nome))}</b>
       <div class="lin"><button type="button" class="sm" data-plhoje="${t.id}">Hoje</button><button type="button" class="sm" data-pllivre="${t.id}">Próximo livre</button><button type="button" class="sm ok" data-concluir="${t.id}">Já fiz ✓</button></div></div>`).join("") +
     semh.map(t=>`<div class="sobra horas" data-id="${t.id}"><div class="lin"><span class="chip" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span><span class="st" style="color:var(--amber-ink)">concluída sem horas lançadas</span></div><b style="font-size:13px">${esc(limpaNome(t.nome))}</b>
       <div class="lin"><label for="h${t.id}" class="sub">Horas reais</label><input id="h${t.id}" class="in" style="width:70px;height:34px;font-size:13px" value="${String(t.horas||"").replace(".",",")}"><button type="button" class="sm" data-lancar="${t.id}" data-dia="${t.dia}">Lançar</button><button type="button" class="sm" data-ocultar="${t.id}">Não lançar</button></div></div>`).join("");
   desenharPlBacklog();
+  if (!PL.abaEscolhida) plAba(PL.sobras.length ? "sobras" : "back");
   if (MAPA.tarefas) desenharLivre(); else carregarMapa();
   // grade
   const d = S.dados, fer = new Set(d.feriados), usarFds = $("#plFds").checked;
@@ -2350,6 +2358,12 @@ function desenharPlBacklog(){
       <div class="lin"><button type="button" class="sm" data-pllivre="${t.id}">Próximo livre</button><button type="button" class="sm" data-editar="${t.id}">Editar</button></div></div>`).join("");
 }
 $("#plBBusca").oninput = desenharPlBacklog;
+/* "Ficou de…" e "Backlog" numa coluna só, com duas orelhas */
+function plAba(a){
+  $("#plAbaS").setAttribute("aria-selected", a==="sobras"); $("#plAbaB").setAttribute("aria-selected", a==="back");
+  $("#plPSobras").classList.toggle("oculto", a!=="sobras"); $("#plPBack").classList.toggle("oculto", a!=="back");
+}
+document.querySelectorAll("[data-plaba]").forEach(b=>b.onclick = ()=>{ PL.abaEscolhida = true; plAba(b.dataset.plaba); });
 $("#plAntes").onclick = ()=>{ PL.ini = soma(PL.ini,-7); carregarPlanejar(); };
 $("#plDepois").onclick = ()=>{ PL.ini = soma(PL.ini,7); carregarPlanejar(); };
 $("#plFds").onchange = ()=> carregarPlanejar();
