@@ -1,9 +1,7 @@
-Versão 1.6.0
-- Nova tela inicial (Início): saudação com seu nome, foto do Odoo e uma capa à sua escolha.
-- Horas do mês: lançadas × capacidade (já sem feriados e folgas), com o ritmo do mês.
-- Tarefas do mês: concluídas, abertas e atrasadas, com as horas de cada grupo.
-- Agenda de hoje com cronômetro, e o botão "Fechar o dia".
-- Próximos marcos (14 dias) dos projetos em que você tem tarefa.
-- Pendências e atrasadas, com atalho para o Planejar.
-- Precisão de previsão do mês, próximo dia livre, horas por projeto e o calendário do mês por horas lançadas.
-- Botão "Definir prazos" no Cronograma (da 1.5.1).
+Versão 1.7.0
+- Vários marcos na mesma etapa: cada marco pode ter uma Etapa (Pré-forma, Executivo, Revisão ou Outra) e Palavras-chave.
+- A tarefa vai para o marco da etapa cujas palavras aparecem no nome dela; sem palavra, vai para o marco da etapa sem palavras (o pendente mais próximo).
+- As palavras ignoram maiúsculas, acentos e plural: "fundação" acha "FUNDAÇÕES".
+- "Outra" só recebe tarefas ligadas à mão.
+- A prévia de "Vincular automaticamente" mostra o motivo de cada sugestão (ex.: "palavra PILAR").
+- Usa os campos "Etapa" e "Palavras-chave" criados no Studio em Marcos; sem eles, vale a regra pelo nome do marco.

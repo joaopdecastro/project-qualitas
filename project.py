@@ -36,7 +36,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSAO = "1.6.0"
+VERSAO = "1.7.0"
 URL_VERSOES = "https://raw.githubusercontent.com/joaopdecastro/project-qualitas-versoes/main/versao.json"
 # primeira execução a partir do repositório: cria o config.ini a partir do modelo
 if not os.path.exists(os.path.join(BASE, "config.ini")) and os.path.exists(os.path.join(BASE, "config.exemplo.ini")):
@@ -543,9 +543,62 @@ class Mesa:
     def _campos_marco(self):
         if not getattr(self, "_cm", None):
             import painel
-            f = self.odoo.chamar("project.milestone", "fields_get", attributes=["string", "type"]) or {}
+            f = self.odoo.chamar("project.milestone", "fields_get", attributes=["string", "type", "selection"]) or {}
             self._cm = (set(f), painel.achar_campo(f, "Prazo interno"))
+            # campos do Studio "Etapa" (seleção ou texto) e "Palavras-chave" (texto), achados pelo rótulo
+            def achar(rotulos, tipos):
+                alvos = {norm(r) for r in rotulos}
+                c = [n for n, a in f.items() if norm(a.get("string")) in alvos and a.get("type") in tipos]
+                c.sort(key=lambda n: (not n.startswith("x_"), n))
+                return c[0] if c else None
+            et = achar(["Etapa"], ("selection", "char"))
+            pc = achar(["Palavras-chave", "Palavras chave", "Palavras-chaves", "Palavras"], ("char", "text"))
+            ext = {"etapa": et, "palavras": pc, "etapa_tipo": (f.get(et) or {}).get("type"), "de_valor": {}, "para_valor": {}}
+            if et and ext["etapa_tipo"] == "selection":
+                for valor, rotulo in (f[et].get("selection") or []):
+                    t = self._etapa_de_texto(rotulo)
+                    ext["de_valor"][valor] = t
+                    ext["para_valor"].setdefault(t, valor)
+            self._cm_ext = ext
         return self._cm
+
+    @staticmethod
+    def _etapa_de_texto(txt):
+        n = norm(txt or "")
+        if not n:
+            return None
+        if n.startswith("pre") or "forma" in n:
+            return "preforma"
+        if "execut" in n:
+            return "executivo"
+        if "revis" in n:
+            return "revisao"
+        return "outro"
+
+    def _ext_marco(self):
+        self._campos_marco()
+        return self._cm_ext
+
+    @staticmethod
+    def _palavra_no_nome(palavra, nome):
+        """'fundação' acha 'FUNDAÇÕES', 'bloco' acha 'BLOCOS'; expressões com espaço procuram o trecho inteiro."""
+        def raiz(x):
+            for suf in ("oes", "aes", "aos", "ao", "es", "s"):
+                if x.endswith(suf) and len(x) - len(suf) >= 3:
+                    return x[:-len(suf)]
+            return x
+        k = " ".join(re.sub(r"[^\w ]+", " ", norm(palavra or "")).split())
+        n = " ".join(re.sub(r"[^\w ]+", " ", norm(nome or "")).split())
+        if not k or not n:
+            return False
+        if " " in k:
+            return k in n
+        r = raiz(k)
+        return any(w.startswith(r) for w in n.split())
+
+    @staticmethod
+    def _palavras(txt):
+        return [w for w in (" ".join(x.split()) for x in re.split(r"[,;\n]+", str(txt or ""))) if w][:30]
 
     def _tipo_tarefa(self, estagio, nome):
         """Que tipo de marco a tarefa atende: revisao, preforma, executivo ou None (reunião, e-mail, fora das etapas)."""
@@ -571,19 +624,38 @@ class Mesa:
         return None
 
     @staticmethod
-    def _sugerir(tipo, marcos):
-        if not tipo:
-            return None
-        pend = sorted((m for m in marcos if m["tipo"] == tipo and not m["entregue"] and m["data"]), key=lambda m: m["data"])
-        return pend[0]["id"] if pend else None
+    def _sugerir(tipo, marcos, nome="", motivo=False):
+        """Marco pendente da etapa: o que tem uma palavra no nome da tarefa; senão o mais próximo sem palavras."""
+        r = (None, None)
+        if tipo:
+            pend = sorted((m for m in marcos if m["tipo"] == tipo and not m["entregue"] and m["data"]), key=lambda m: m["data"])
+            for m in pend:
+                w = next((w for w in m.get("palavras") or [] if Mesa._palavra_no_nome(w, nome)), None)
+                if w:
+                    r = (m["id"], f"palavra {w.upper()}")
+                    break
+            else:
+                livres = [m for m in pend if not m.get("palavras")]
+                if livres:
+                    r = (livres[0]["id"], None)
+                elif pend:
+                    r = (None, "nenhuma palavra dos marcos bate")
+        return r if motivo else r[0]
 
     def _ler_marcos(self, pid):
         import painel
         campos, ci = self._campos_marco()
-        fs = [f for f in ("name", "deadline", "is_reached", "reached_date", "project_id", ci) if f and f in campos]
+        ex = self._cm_ext
+        fs = [f for f in ("name", "deadline", "is_reached", "reached_date", "project_id", ci, ex["etapa"], ex["palavras"]) if f and f in campos]
         r = []
         for m in self.odoo.ler("project.milestone", [["project_id", "=", int(pid)]], fs):
-            r.append({"id": m["id"], "nome": (m.get("name") or "").strip(), "tipo": painel.tipo_marco(m.get("name")),
+            etapa = None
+            if ex["etapa"] and m.get(ex["etapa"]):
+                v = m[ex["etapa"]]
+                etapa = ex["de_valor"].get(v) if ex["etapa_tipo"] == "selection" else self._etapa_de_texto(v)
+            r.append({"id": m["id"], "nome": (m.get("name") or "").strip(), "etapa": etapa,
+                      "palavras": self._palavras(m.get(ex["palavras"])) if ex["palavras"] else [],
+                      "tipo": etapa or painel.tipo_marco(m.get("name")),
                       "sigla": painel.sigla_marco(m.get("name")), "data": m.get("deadline") or None,
                       "interno": (m.get(ci) or None) if ci else None, "entregue": bool(m.get("is_reached")),
                       "entregue_em": m.get("reached_date") or None, "feitas": 0, "total": 0, "sem_data": 0})
@@ -612,15 +684,17 @@ class Mesa:
             elif not feita:
                 est = m2o(t.get("stage_id"))[1]
                 tipo = self._tipo_tarefa(est, t.get("name"))
-                sug = self._sugerir(tipo, marcos)
-                motivo = ("reunião ou e-mail" if tipo is None and any(w in norm(t.get("name") or "") for w in ("reuniao", "email", "e-mail"))
+                sug, porque = self._sugerir(tipo, marcos, t.get("name") or "", motivo=True)
+                motivo = (porque if porque else "reunião ou e-mail" if tipo is None and any(w in norm(t.get("name") or "") for w in ("reuniao", "email", "e-mail"))
                           else "estágio de revisão" if tipo == "revisao" and "revis" in norm(est)
                           else "nome “REVISÃO” (exceção)" if tipo == "revisao"
                           else "pela etapa" if sug else "não se encaixa" if tipo is None else "sem marco desse tipo pendente")
                 sem.append({"id": t["id"], "nome": t.get("name") or "", "estagio": est, "sugerido": sug, "motivo": motivo})
         ger = m2o(pr[0].get("user_id"))
         return {"projeto": {"id": pid, "nome": pr[0]["name"], "gerente": ger[1], "gerente_id": ger[0]},
-                "pode_editar": ger[0] == uid, "tem_interno": bool(self._campos_marco()[1]), "marcos": marcos, "sem_marco": sem}
+                "pode_editar": ger[0] == uid, "tem_interno": bool(self._campos_marco()[1]),
+                "tem_etapa": bool(self._cm_ext["etapa"]), "tem_palavras": bool(self._cm_ext["palavras"]),
+                "marcos": marcos, "sem_marco": sem}
 
     def _gerente_ou_erro(self, pid):
         pr = self.odoo.ler("project.project", [["id", "=", int(pid)]], ["user_id"])
@@ -632,7 +706,20 @@ class Mesa:
             pid = int(pid)
             self._gerente_ou_erro(pid)
             campos, ci = self._campos_marco()
+            ex = self._cm_ext
             antes = {m["id"]: m for m in self._ler_marcos(pid)}
+
+            def extra(etapa, palavras):
+                v = {}
+                if ex["etapa"]:
+                    if ex["etapa_tipo"] == "selection":
+                        v[ex["etapa"]] = ex["para_valor"].get(etapa) or False if etapa else False
+                    else:
+                        v[ex["etapa"]] = {"preforma": "Pré-forma", "executivo": "Executivo", "revisao": "Revisão",
+                                          "outro": "Outra"}.get(etapa) or False
+                if ex["palavras"]:
+                    v[ex["palavras"]] = ", ".join(self._palavras(palavras if isinstance(palavras, str) else ", ".join(palavras or []))) or False
+                return v
             desfaz, novos, n = [], [], 0
             for m in marcos:
                 nome = " ".join(str(m.get("nome") or "").split())[:80]
@@ -641,11 +728,14 @@ class Mesa:
                 vals = {"name": nome, "deadline": m["data"], "is_reached": bool(m.get("entregue"))}
                 if ci:
                     vals[ci] = m.get("interno") or False
+                if "etapa" in m or "palavras" in m:
+                    vals.update(extra(m.get("etapa") or None, m.get("palavras") or ""))
                 if m.get("id") and int(m["id"]) in antes:
                     a = antes[int(m["id"])]
                     velho = {"name": a["nome"], "deadline": a["data"] or False, "is_reached": a["entregue"]}
                     if ci:
                         velho[ci] = a["interno"] or False
+                    velho.update(extra(a["etapa"], a["palavras"]))
                     if any(velho.get(k) != v for k, v in vals.items()):
                         self.odoo.gravar("project.milestone", [a["id"]], vals)
                         desfaz.append({"tipo": "write", "modelo": "project.milestone", "ids": [a["id"]], "vals": velho})
@@ -666,6 +756,7 @@ class Mesa:
                     v = {"name": a["nome"], "deadline": a["data"] or False, "is_reached": a["entregue"], "project_id": pid}
                     if ci:
                         v[ci] = a["interno"] or False
+                    v.update(extra(a["etapa"], a["palavras"]))
                     vl.append(v)
                 desfaz.append({"tipo": "criar", "modelo": "project.milestone", "vals_list": vl})
                 n += len(rem)
@@ -722,7 +813,7 @@ class Mesa:
             r = self.odoo.ler("project.task.type", [["id", "=", int(estagio_id)]], ["name"])
             est = r[0]["name"] if r else ""
         tipo = self._tipo_tarefa(est, nome)
-        return {"marcos": [m for m in marcos if not m["entregue"]], "sugerido": self._sugerir(tipo, marcos), "tipo": tipo}
+        return {"marcos": [m for m in marcos if not m["entregue"]], "sugerido": self._sugerir(tipo, marcos, nome), "tipo": tipo}
 
     # ---------- montar scrum (semana da equipe)
     def _fase_projeto(self, estagio):
@@ -2602,7 +2693,10 @@ class OdooFalso:
             return {"name": {"string": "Nome", "type": "char"}, "deadline": {"string": "Prazo", "type": "date"},
                     "is_reached": {"string": "Atingido", "type": "boolean"}, "reached_date": {"string": "Data de atingimento", "type": "date"},
                     "project_id": {"string": "Projeto", "type": "many2one"},
-                    "x_studio_prazo_interno": {"string": "Prazo interno", "type": "date"}}
+                    "x_studio_prazo_interno": {"string": "Prazo interno", "type": "date"},
+                    "x_studio_etapa": {"string": "Etapa", "type": "selection",
+                                       "selection": [["pre_forma", "Pré-forma"], ["executivo", "Executivo"], ["revisao", "Revisão"], ["outra", "Outra"]]},
+                    "x_studio_palavras_chave": {"string": "Palavras-chave", "type": "char"}}
         if metodo == "fields_get" and modelo == "resource.calendar.leaves":  # como no Odoo da Qualitas: sem time_type
             return {k: {"type": "char"} for k in ("name", "date_from", "date_to", "resource_id", "calendar_id", "company_id")}
         if metodo == "fields_get" and modelo == "hr.employee.public":
@@ -2694,14 +2788,17 @@ class OdooFalso:
         nomes = dict((p["id"], p["name"]) for p in self.projetos)
         M = [(1260, "Pré-forma", -20, None, True), (1260, "Revisão R01", 2, 0, False), (1260, "Executivo", 7, 5, False),
              (1243, "Pré-forma", -11, None, True), (1243, "Revisão R01", -3, -5, False), (1243, "Executivo", 10, 7, False),
-             (1220, "Pré-forma", 14, None, False), (1220, "Revisão R01", 25, 22, False), (1220, "Executivo", 46, 39, False),
+             (1220, "Pré-forma", 14, None, False), (1220, "Revisão R01", 25, 22, False), (1220, "Executivo – Fundações", 32, 29, False),
+             (1220, "Executivo – Superestrutura", 46, 39, False),
              (1216, "Revisão R02", 65, None, False), (1216, "Executivo", 95, 88, False),
              (1176, "Pré-forma", 1, -2, False), (1176, "Revisão R01", 18, None, False), (1176, "Executivo", 39, 32, False)]
         self.marcos = []
         for k, (pid, nome, dl, di, ok) in enumerate(M):
             self.marcos.append({"id": 700 + k, "name": nome, "project_id": [pid, nomes.get(pid, "")], "deadline": d_(dl),
                                 "is_reached": ok, "reached_date": d_(dl - 1) if ok else False,
-                                "x_studio_prazo_interno": d_(di) if di is not None else False})
+                                "x_studio_prazo_interno": d_(di) if di is not None else False,
+                                "x_studio_etapa": "executivo" if "Executivo" in nome else False,
+                                "x_studio_palavras_chave": "fundação, estaca, bloco" if "Fundações" in nome else False})
         for t in self.tarefas:
             pid = m2o(t.get("project_id"))[0]
             if pid == 1220 and "ESCADA" in (t.get("name") or "").upper():

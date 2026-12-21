@@ -223,3 +223,11 @@ tarefas, agenda de hoje, próximos marcos, pendências, precisão de previsão, 
 dia livre, horas por projeto e um calendário do mês. A foto vem do seu cadastro de
 funcionário no Odoo. A capa se troca em "Trocar capa" e fica guardada só neste
 computador.
+
+
+VÁRIOS MARCOS NA MESMA ETAPA
+Na janela de marcos, cada marco tem Etapa e Palavras nas tarefas (separadas por vírgula).
+Ex.: "Executivo – Fundações" com "fundação, estaca, bloco" e "Executivo – Superestrutura"
+sem palavras. Tarefas de Executivo com essas palavras no nome vão para Fundações; as demais,
+para Superestrutura. Maiúsculas, acentos e plural não importam. "Outra" só recebe tarefas
+ligadas à mão. Os dados ficam nos campos "Etapa" e "Palavras-chave" dos Marcos no Odoo (Studio).

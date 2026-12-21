@@ -656,6 +656,11 @@ html.noite .grade .dia.hoje .zona{background:#3A2A26}
 .in-capas button.on>span:first-child{outline:3px solid var(--coral);outline-offset:2px}
 .in-capas svg,.in-capas img{display:block;width:100%;height:90px;object-fit:cover}
 @media (max-width:1250px){.in-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.in-linha{flex-wrap:wrap}.in-linha>.in-p{flex:1 1 360px!important}}
+.mk-x{grid-column:2/-1;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.mk-x label{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.mk-x .in{height:32px!important;font-size:12.5px!important}
+.mk-x .mk-pc{flex:1;min-width:220px}
+.modal:has(.mk-x){width:min(1080px,96vw)}
 </style>
 <script>
 (function(){ var z=1, e=null, c=false;
@@ -2309,10 +2314,21 @@ async function modalMarcos(pid){
       <span class="mk-int">${m.interno!=null && m.interno!=="" || m._int ? (ed ? `<input class="in mk-it" type="date" value="${m.interno||""}" aria-label="Prazo interno"><button type="button" class="ib mk-tirar" title="Tirar prazo interno" aria-label="Tirar prazo interno">×</button>` : `<span>${m.interno?ddmm(m.interno):"—"}</span>`) : (ed && info.tem_interno ? `<button type="button" class="lnk mk-def">+ definir prazo interno</button>` : `<span class="sub">—</span>`)}</span>
       <label class="mk-ent"><input type="checkbox" class="mk-ok" ${m.entregue?"checked":""} ${ed?"":"disabled"}> Entregue${m.entregue && m.entregue_em?` <span class="sub">(${ddmm(m.entregue_em)})</span>`:""} <span class="sub"${alerta?' style="color:var(--warn);font-weight:600"':""}>· ${tarefas}</span></label>
       ${ed ? `<button type="button" class="ib mk-rem" title="Excluir marco" aria-label="Excluir marco"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>` : "<span></span>"}
+      ${info.tem_etapa || info.tem_palavras ? linhaEtapa(m) : ""}
     </div>`; };
+  const ETAPAS = [["preforma","Pré-forma"],["executivo","Executivo"],["revisao","Revisão"],["outro","Outra (só manual)"]];
+  const linhaEtapa = m=>{
+    const et = m.etapa || null, auto = m.etapa ? "" : (tipoMarco(m.nome)||"");
+    const nomeEt = k => (ETAPAS.find(e=>e[0]===k)||[,"—"])[1];
+    const pal = (m.palavras||[]).join(", ");
+    if (!ed) return `<div class="mk-x"><span class="sub">Etapa: <b>${et ? nomeEt(et) : (auto && auto!=="outro" ? nomeEt(auto)+" (pelo nome)" : "—")}</b>${pal ? ` · palavras: <b>${esc(pal)}</b>` : ""}</span></div>`;
+    return `<div class="mk-x">${info.tem_etapa ? `<label>Etapa <select class="in mk-et" aria-label="Etapa do marco"><option value="">${auto && auto!=="outro" ? "Pelo nome ("+nomeEt(auto)+")" : "Pelo nome"}</option>${ETAPAS.map(([k,n])=>`<option value="${k}" ${k===et?"selected":""}>${n}</option>`).join("")}</select></label>` : ""}
+      ${info.tem_palavras ? `<label style="flex:1">Palavras nas tarefas <input class="in mk-pc" value="${esc(pal)}" placeholder="ex.: fundação, estaca, bloco · vazio = o resto da etapa" aria-label="Palavras-chave, separadas por vírgula"></label>` : ""}</div>`; };
   const ler = ()=>{ document.querySelectorAll("#mkLista .mk-l").forEach(el=>{ const m = L[+el.dataset.i]; if (!m || !ed) return;
     m.nome = el.querySelector(".mk-n").value.trim(); m.data = el.querySelector(".mk-dt").value || null;
-    const it = el.querySelector(".mk-it"); m.interno = it ? (it.value || null) : null; m.entregue = el.querySelector(".mk-ok").checked; }); };
+    const it = el.querySelector(".mk-it"); m.interno = it ? (it.value || null) : null; m.entregue = el.querySelector(".mk-ok").checked;
+    const et = el.querySelector(".mk-et"); if (et) m.etapa = et.value || null;
+    const pc = el.querySelector(".mk-pc"); if (pc) m.palavras = pc.value.split(/[,;]+/).map(x=>x.trim()).filter(Boolean); }); };
   const desenhar = ()=>{
     $("#mkLista").innerHTML = L.length ? L.map(linha).join("") : `<div class="sub" style="padding:8px">Nenhum marco ainda.${ed?" Use os botões abaixo para adicionar.":""}</div>`;
     const sm = info.sem_marco, comSug = sm.filter(t=>t.sugerido).length;
@@ -2326,6 +2342,7 @@ async function modalMarcos(pid){
     <div id="mkLista" class="mk-lista"></div>
     <div id="mkSem"></div>
     ${ed ? `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="sub" style="font-weight:600">Adicionar:</span>${["Pré-forma","__rev","Executivo","Outro"].map(t=>`<button type="button" class="mk-add" data-t="${t}">+ ${t==="__rev"?"Revisão":t}</button>`).join("")}</div>` : ""}
+    ${info.tem_etapa || info.tem_palavras ? `<div class="dica"><b>Mais de um marco na mesma etapa:</b> a tarefa vai para o marco da etapa cujas palavras aparecem no nome dela; se nenhuma aparece, vai para o marco da etapa sem palavras (o pendente mais próximo). “Outra” só recebe tarefas ligadas à mão.</div>` : ""}
     <div class="dica">O prazo interno é opcional: defina só nos marcos em que a equipe quer folga.${info.tem_interno?"":" (O campo “Prazo interno” não foi encontrado nos Marcos do Odoo.)"} Os marcos ficam no Odoo, no próprio projeto, e aparecem no Cronograma e na Visão geral.</div></div>
   <footer>${ed?`<button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="mkOk">Salvar no Odoo</button>`:`<button type="button" class="btn pri" data-fechar>Fechar</button>`}</footer>`);
   desenhar();
@@ -2344,7 +2361,8 @@ async function modalMarcos(pid){
     const falta = L.find(m=>!m.nome || !m.data); if (falta){ toast("Cada marco precisa de nome e data do cliente", {erro:true}); return; }
     const ruim = L.find(m=>m.interno && m.interno > m.data); if (ruim){ toast(`O prazo interno de "${ruim.nome}" está depois da data do cliente`, {erro:true}); return; }
     fecharModal();
-    acao("marcos_salvar", {projeto:pid, marcos:L.map(m=>({id:m.id, nome:m.nome, data:m.data, interno:m.interno||null, entregue:m.entregue})), remover});
+    acao("marcos_salvar", {projeto:pid, marcos:L.map(m=>({id:m.id, nome:m.nome, data:m.data, interno:m.interno||null, entregue:m.entregue,
+      ...(info.tem_etapa ? {etapa:m.etapa||null} : {}), ...(info.tem_palavras ? {palavras:(m.palavras||[]).join(", ")} : {})})), remover});
   };
 }
 async function modalVincular(pid, info){
