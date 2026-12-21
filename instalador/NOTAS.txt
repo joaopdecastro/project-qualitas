@@ -1,2 +1,4 @@
-Versão 1.9.4
-- Janelas (Editar, Nova atividade, Marcos e outras): selecionar texto arrastando o mouse para fora da janela não a fecha mais. Clicar no fundo e Esc continuam fechando.
+Versão 1.9.5
+- Janela Editar: o botão "Empurrar para o backlog" passou a se chamar "Backlog" (a dica ao passar o mouse explica).
+- Botões do rodapé das janelas não quebram mais em duas linhas.
+- Selecionar texto arrastando o mouse para fora da janela não a fecha mais (1.9.4).

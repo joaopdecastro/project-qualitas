@@ -724,6 +724,7 @@ html.noite .grade .dia.hoje .zona{background:#3A2A26}
 .sm.sm-ic{width:34px;padding:0!important;display:inline-flex;align-items:center;justify-content:center}
 #vPlanejar .peq{cursor:pointer}
 #vPlanejar .peq:hover{box-shadow:0 0 0 1.5px var(--line3)}
+.modal footer .btn{white-space:nowrap}
 </style>
 <script>
 (function(){ var z=1, e=null, c=false;
@@ -1707,7 +1708,7 @@ function modalEditar(id){
     <div class="fld"><label for="eEst">Estágio da tarefa</label><select id="eEst" class="in" disabled><option value="">${esc(t.estagio||"Carregando…")}</option></select></div>
     <div class="fld" style="max-width:200px"><label for="eHoras">Horas alocadas</label><input id="eHoras" class="in" type="number" step="0.5" min="0" value="${t.horas||""}"></div>
     <p class="sub" style="margin:0">${esc(t.projeto)}${t.gastas?` · ${fmtH(t.gastas)} já lançadas`:""}. Deixe o dia vazio para mandar para "Sem data".</p></div>
-  <footer><button type="button" class="btn" id="eExcluir" style="color:var(--warn)" title="Arquiva a tarefa no Odoo (dá para recuperar)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg> Excluir</button>${t.dia && t.estado!=="1_done"?`<button type="button" class="btn" id="eBacklog" style="margin-right:auto"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h10"/><path d="M17 8v10M14 15l3 3 3-3"/></svg> Empurrar para o backlog</button>`:""}${t.estado!=="1_done"?`<button type="button" class="btn" id="eDividir"${t.dia && t.estado!=="1_done"?"":' style="margin-right:auto"'}>✂ Dividir…</button>`:""}<button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="eOk">Salvar no Odoo</button></footer>`);
+  <footer><button type="button" class="btn" id="eExcluir" style="color:var(--warn)" title="Arquiva a tarefa no Odoo (dá para recuperar)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg> Excluir</button>${t.dia && t.estado!=="1_done"?`<button type="button" class="btn" id="eBacklog" style="margin-right:auto" data-tip="Empurrar para o backlog (tira a data)" aria-label="Empurrar para o backlog"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h10"/><path d="M17 8v10M14 15l3 3 3-3"/></svg> Backlog</button>`:""}${t.estado!=="1_done"?`<button type="button" class="btn" id="eDividir"${t.dia && t.estado!=="1_done"?"":' style="margin-right:auto"'}>✂ Dividir…</button>`:""}<button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="eOk">Salvar no Odoo</button></footer>`);
   if ($("#eDividir")) $("#eDividir").onclick = ()=>{ fecharModal(); modalDividir(id); };
   if ($("#eBacklog")) $("#eBacklog").onclick = ()=>{ fecharModal(); paraBacklog(id); };
   else $("#eExcluir").style.marginRight = "auto";
