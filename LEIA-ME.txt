@@ -238,3 +238,9 @@ Em Pacotes › Marcos, monte uma lista de marcos (nome, etapa e palavras-chave, 
 ou copie de um projeto. Para usar: escolha um projeto que você gerencia ali mesmo, ou abra
 os marcos do projeto e clique em "Usar pacote". Os marcos entram em rascunho; marcos com o
 mesmo nome são pulados. Preencha a data do cliente de cada um e salve.
+
+
+DIVIDIR TAREFA
+Botão com tesoura no cartão (Minha semana e Planejar), "Dividir…" na janela Editar e no menu
+da tarefa no Calendário. Escolha o número de partes, horas iguais ou por parte, e as datas
+(dias seguintes livres ou escolhidas). A tarefa original vira a parte 1; o Desfazer volta tudo.

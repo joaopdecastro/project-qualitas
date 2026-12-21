@@ -1,2 +1,5 @@
-Versão 1.8.2
-- Ao passar o mouse na etiqueta com o número do projeto (cartões, listas, Planejar, Montar scrum e Início), aparece o nome do projeto.
+Versão 1.9.0
+- Dividir tarefa: divide uma tarefa já criada em 2 ou mais partes. A original vira a parte 1 (mantém horas lançadas e histórico); as outras são criadas com o mesmo projeto, estágio, responsáveis e marco.
+- Horas iguais ou escolhidas por parte; datas nos dias seguintes livres (pulando fins de semana, feriados e dias cheios) ou escolhidas.
+- Onde: tesoura no cartão do Minha semana, "✂ Dividir" e tesoura nos itens do Planejar, "Dividir…" na janela Editar e no menu ⋯ / clique direito do Calendário.
+- O Desfazer volta tudo.

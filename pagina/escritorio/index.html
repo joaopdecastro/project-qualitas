@@ -867,12 +867,12 @@ document.addEventListener("change", e => {
   if (e.target.id === "porPagina") { ui.porPagina = +e.target.value; ui.pagina = 1; render(); }
 });
 document.addEventListener("input", e => { if (e.target.id === "busca") { ui.busca = e.target.value; ui.pagina = 1; render(); } if (e.target.id === "cbusca") { ui.cBusca = e.target.value; render(); } });
-// menu "⋯" da tarefa (Editar, Duplicar, Concluir, Excluir)
+// menu "⋯" da tarefa (Editar, Duplicar, Dividir, Concluir, Excluir)
 function fecharMenuTarefa() { const m = document.getElementById("menuT"); if (m) { const b = document.querySelector('.tkmenu[aria-expanded="true"]'); b && b.setAttribute("aria-expanded", "false"); m.remove(); return true; } return false; }
 function abrirMenuTarefa(id, el, x, y) {
   if (!MESA) return; fecharMenuTarefa();
   const m = document.createElement("div"); m.className = "menut"; m.id = "menuT"; m.setAttribute("role", "menu");
-  m.innerHTML = `<button type="button" role="menuitem" data-m="editar">Editar</button><button type="button" role="menuitem" data-m="duplicar">Duplicar</button><button type="button" role="menuitem" data-m="concluir">Concluir</button><hr><button type="button" role="menuitem" class="perigo" data-m="excluir">Excluir tarefa…</button>`;
+  m.innerHTML = `<button type="button" role="menuitem" data-m="editar">Editar</button><button type="button" role="menuitem" data-m="duplicar">Duplicar</button><button type="button" role="menuitem" data-m="dividir">Dividir…</button><button type="button" role="menuitem" data-m="concluir">Concluir</button><hr><button type="button" role="menuitem" class="perigo" data-m="excluir">Excluir tarefa…</button>`;
   document.body.appendChild(m);
   const r = el ? el.getBoundingClientRect() : {left: x, bottom: y, right: x};
   m.style.left = Math.max(8, Math.min((el ? r.right - m.offsetWidth : x), innerWidth - m.offsetWidth - 8)) + "px";
@@ -881,6 +881,7 @@ function abrirMenuTarefa(id, el, x, y) {
   m.addEventListener("click", ev => { const b = ev.target.closest("[data-m]"); if (!b) return; ev.stopPropagation(); fecharMenuTarefa();
     if (b.dataset.m === "editar") MESA.editarTarefaId(id);
     else if (b.dataset.m === "duplicar") MESA.acao("duplicar", {id}).catch(() => {});
+    else if (b.dataset.m === "dividir") MESA.modalDividir(id);
     else if (b.dataset.m === "concluir") MESA.acao("concluir", {id}).catch(() => {});
     else MESA.excluirTarefa(id); });
   m.querySelector("button").focus();

@@ -699,6 +699,26 @@ html.noite .grade .dia.hoje .zona{background:#3A2A26}
 .mk-l.mk-novo{background:var(--amber-l);outline:1.5px solid var(--amber-b)}
 .mk-dt.falta{border-color:var(--coral-b)!important;box-shadow:0 0 0 2px var(--coral-l)}
 #dicaFlut{position:fixed;z-index:200;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;line-height:1.45;padding:6px 10px;border-radius:8px;white-space:pre-line;max-width:340px;box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;transition:opacity .12s}
+.dv-ctl{display:flex;flex-wrap:wrap;gap:18px;align-items:center;font-size:13px}
+.dv-ctl>span{display:flex;align-items:center;gap:8px}
+.dv-ctl label{display:flex;align-items:center;gap:6px}
+.dv-ctl output{min-width:42px;height:34px;border:1px solid var(--line);border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-weight:700}
+.dv-ctl .ib{width:34px;height:34px}
+.dv-seg{display:inline-flex;gap:3px;background:var(--line2);border-radius:10px;padding:3px}
+.dv-seg button{border:0;background:none;padding:6px 12px;border-radius:8px;font:inherit;font-size:12.5px;color:var(--muted);cursor:pointer}
+.dv-seg button.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(24,32,58,.12)}
+.dv-cab,.dv-l{display:grid;grid-template-columns:46px minmax(200px,1fr) 140px 90px minmax(150px,200px);gap:10px;align-items:center}
+.dv-cab{font-size:10.5px;letter-spacing:.12em;color:var(--muted);font-weight:600;padding:0 10px}
+.dv-lista{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto}
+.dv-l{padding:8px 10px;border-radius:12px;background:var(--soft)}
+.dv-l.nova{background:var(--amber-l)}
+.dv-l .in{height:36px;box-sizing:border-box;font-size:13px}
+.dv-l .dv-nome{font-weight:600}
+.dv-ro{display:flex;align-items:center;background:var(--surface);color:var(--ink)}
+.modal:has(.dv-lista){width:min(920px,96vw)}
+.peq{position:relative}
+.peq .peq-div{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:1px solid var(--line);background:var(--surface);border-radius:7px;width:24px;height:24px;font-size:12px;cursor:pointer;opacity:0;transition:opacity .12s;color:var(--ink)}
+.peq:hover .peq-div,.peq .peq-div:focus{opacity:1}
 </style>
 <script>
 (function(){ var z=1, e=null, c=false;
@@ -1481,6 +1501,7 @@ function cartao(t){
       <button type="button" class="ib" data-concluir="${t.id}" aria-label="Concluir" title="Concluir"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button>
       <button type="button" class="ib" data-pend="${t.id}" aria-label="Concluir com pendências" title="Concluir com pendências"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg></button>
       <button type="button" class="ib" data-dup="${t.id}" aria-label="Duplicar para o próximo dia útil" title="Duplicar para o próximo dia útil"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
+      <button type="button" class="ib" data-dividir="${t.id}" aria-label="Dividir em partes" title="Dividir em partes"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg></button>
       ${t.dia?`<button type="button" class="ib" data-backlog="${t.id}" aria-label="Empurrar para o backlog" title="Empurrar para o backlog"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h10"/><path d="M17 8v10M14 15l3 3 3-3"/></svg></button>`:""}
       <button type="button" class="ib" data-editar="${t.id}" aria-label="Editar" title="Editar"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
     </div>`;
@@ -1516,6 +1537,7 @@ document.addEventListener("click", async ev=>{
   if (ds.pend) return modalPendencia(+ds.pend);
   if (ds.reabrir) return acao("reabrir", {id:+ds.reabrir});
   if (ds.dup) return acao("duplicar", {id:+ds.dup});
+  if (ds.dividir) return modalDividir(+ds.dividir);
   if (ds.editar) return modalEditar(+ds.editar);
   if (ds.backlog) return paraBacklog(+ds.backlog);
   if (ds.play){ const t = achar(ds.play); return acao("crono_iniciar", {id:t.id, nome:t.nome, projeto_id:t.projeto_id}); }
@@ -1677,7 +1699,8 @@ function modalEditar(id){
     <div class="fld"><label for="eEst">Estágio da tarefa</label><select id="eEst" class="in" disabled><option value="">${esc(t.estagio||"Carregando…")}</option></select></div>
     <div class="fld" style="max-width:200px"><label for="eHoras">Horas alocadas</label><input id="eHoras" class="in" type="number" step="0.5" min="0" value="${t.horas||""}"></div>
     <p class="sub" style="margin:0">${esc(t.projeto)}${t.gastas?` · ${fmtH(t.gastas)} já lançadas`:""}. Deixe o dia vazio para mandar para "Sem data".</p></div>
-  <footer><button type="button" class="btn" id="eExcluir" style="color:var(--warn)" title="Arquiva a tarefa no Odoo (dá para recuperar)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg> Excluir</button>${t.dia && t.estado!=="1_done"?`<button type="button" class="btn" id="eBacklog" style="margin-right:auto"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h10"/><path d="M17 8v10M14 15l3 3 3-3"/></svg> Empurrar para o backlog</button>`:""}<button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="eOk">Salvar no Odoo</button></footer>`);
+  <footer><button type="button" class="btn" id="eExcluir" style="color:var(--warn)" title="Arquiva a tarefa no Odoo (dá para recuperar)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg> Excluir</button>${t.dia && t.estado!=="1_done"?`<button type="button" class="btn" id="eBacklog" style="margin-right:auto"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h10"/><path d="M17 8v10M14 15l3 3 3-3"/></svg> Empurrar para o backlog</button>`:""}${t.estado!=="1_done"?`<button type="button" class="btn" id="eDividir"${t.dia && t.estado!=="1_done"?"":' style="margin-right:auto"'}>✂ Dividir…</button>`:""}<button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="eOk">Salvar no Odoo</button></footer>`);
+  if ($("#eDividir")) $("#eDividir").onclick = ()=>{ fecharModal(); modalDividir(id); };
   if ($("#eBacklog")) $("#eBacklog").onclick = ()=>{ fecharModal(); paraBacklog(id); };
   else $("#eExcluir").style.marginRight = "auto";
   $("#eExcluir").onclick = ()=>{ fecharModal(); excluirTarefa(id); };
@@ -2833,7 +2856,7 @@ function cartaoPl(t, linha){
   const mp = marcoPerto(t);
   return `<div class="sobra${mp?" marco-perto"+(mp.dd<0?" atr":""):""}" draggable="true" data-id="${t.id}"><div class="lin"><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span>${marcoChip(t)}<span class="st" style="color:var(--muted)">${linha}</span></div><b style="font-size:13px">${esc(limpaNome(t.nome))}</b>
     ${mp?`<span class="mk-alerta">⚠ ${esc(mp.m.nome)} ${mp.dd<0?`atrasado ${-mp.dd} dia(s)`:mp.dd===0?"vence hoje":`vence em ${mp.dd} dia(s)`}</span>`:""}
-    <div class="lin"><button type="button" class="sm" data-plhoje="${t.id}">Hoje</button><button type="button" class="sm" data-pllivre="${t.id}">Próximo livre</button><button type="button" class="sm" data-editar="${t.id}">Editar</button></div></div>`;
+    <div class="lin"><button type="button" class="sm" data-plhoje="${t.id}">Hoje</button><button type="button" class="sm" data-pllivre="${t.id}">Próximo livre</button><button type="button" class="sm" data-editar="${t.id}">Editar</button><button type="button" class="sm" data-dividir="${t.id}" title="Dividir em partes">✂ Dividir</button></div></div>`;
 }
 function desenharPlAtrPend(){
   const d = S.dados;
@@ -2870,7 +2893,7 @@ function desenharPlGrade(g, sem, ini){
   g.innerHTML = dias.map(k=>{
     const lst = sem.semana.filter(t=>t.dia===k), h = horasDia(lst), livre = capDia(k) - h, x = deIso(k);
     return `<div class="colplan"><div class="cab${k===d.hoje?" hoje":""}"><div class="l1"><b>${DIAS[x.getDay()]} ${x.getDate()}</b><span class="h" style="${livre>0.01&&k!==d.hoje?"color:var(--ok)":""}">${livre>0.01?fmtH(livre)+" livres":(livre<-0.01?fmtH(-livre)+" a mais":"cheio")}</span></div></div>
-      <div class="zona${livre<=0.01?" cheia":""}" data-dia="${k}">${fer.has(k)?'<div class="feriado-tag">Feriado</div>':""}${lst.map(t=>{ const mp = t.estado!=="1_done" && marcoPerto(t); return `<div class="peq${mp?" marco-perto"+(mp.dd<0?" atr":""):""}" draggable="${t.estado!=="1_done"}" data-id="${t.id}"${mp?` title="${esc(mp.m.nome)} · cliente ${ddmm(mp.m.data)}"`:""}><i style="background:${cor(t.projeto_id)}"></i><span${t.estado==="1_done"?' style="text-decoration:line-through;color:var(--muted)"':""}>${mp?"⚠ ":""}${esc(limpaNome(t.nome))} · ${fmtH(t.horas)}</span></div>`; }).join("")}</div></div>`;
+      <div class="zona${livre<=0.01?" cheia":""}" data-dia="${k}">${fer.has(k)?'<div class="feriado-tag">Feriado</div>':""}${lst.map(t=>{ const mp = t.estado!=="1_done" && marcoPerto(t); return `<div class="peq${mp?" marco-perto"+(mp.dd<0?" atr":""):""}" draggable="${t.estado!=="1_done"}" data-id="${t.id}"${mp?` title="${esc(mp.m.nome)} · cliente ${ddmm(mp.m.data)}"`:""}><i style="background:${cor(t.projeto_id)}"></i><span${t.estado==="1_done"?' style="text-decoration:line-through;color:var(--muted)"':""}>${mp?"⚠ ":""}${esc(limpaNome(t.nome))} · ${fmtH(t.horas)}</span>${t.estado!=="1_done"?`<button type="button" class="peq-div" data-dividir="${t.id}" aria-label="Dividir em partes" title="Dividir em partes">✂</button>`:""}</div>`; }).join("")}</div></div>`;
   }).join("");
 }
 function desenharPlBacklog(){
@@ -3361,6 +3384,77 @@ $("#inTrocar").onclick = ()=>{
       fecharModal(); if (IN.d) IN.d.capa = r.capa; desenharCapa(r.capa); toast("Capa trocada"); }
     catch(e){ toast(e.message, {erro:true}); } };
 };
+
+/* ---------------- dividir tarefa (a original vira a parte 1) */
+async function modalDividir(id){
+  const E = {id, partes:2, modoH:"iguais", modoD:"seguintes", pular:true, cheios:true, horas:null, dias:null, nomes:null, plano:null};
+  const corpo = ()=>({id, partes:E.partes, pular:E.pular, cheios:E.cheios,
+    ...(E.modoH==="escolher" && E.horas ? {horas:E.horas} : {}), ...(E.modoD==="escolher" && E.dias ? {dias:E.dias} : {})});
+  try { E.plano = await api("/api/previa_dividir", corpo()); } catch(e){ toast(e.message,{erro:true}); return; }
+  const t = E.plano.tarefa;
+  const seg = (nome, opcs, val) => `<span class="dv-seg" role="group" aria-label="${nome}">${opcs.map(([k,n])=>`<button type="button" data-dvseg="${nome}" data-v="${k}" class="${k===val?"on":""}">${n}</button>`).join("")}</span>`;
+  abrirModal(`${cabModal("DIVIDIR TAREFA")}<div class="mc">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:-6px"><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span><b>${esc(t.nome)}</b><span class="sub">· ${t.dia?ddmm(t.dia):"sem data"} · ${fmtH(E.plano.previsto)} previstas${t.gastas?` · ${fmtH(t.gastas)} lançadas`:""}</span></div>
+    <div class="dv-ctl"><span><b>Partes</b><button type="button" class="ib" id="dvMenos" aria-label="Menos uma parte">−</button><output id="dvN">${E.partes}</output><button type="button" class="ib" id="dvMais" aria-label="Mais uma parte">+</button></span>
+      <span><b>Horas</b>${seg("horas",[["iguais","Iguais"],["escolher","Escolher"]],E.modoH)}</span>
+      <span><b>Datas</b>${seg("datas",[["seguintes","Dias seguintes"],["escolher","Escolher"]],E.modoD)}</span></div>
+    <div class="dv-ctl" id="dvChk"><label><input type="checkbox" id="dvPular" checked> Pular fins de semana e feriados</label><label><input type="checkbox" id="dvCheios" checked> Pular dias já cheios</label></div>
+    <div class="dv-cab"><span>PARTE</span><span>NOME</span><span>DIA</span><span>HORAS</span><span></span></div>
+    <div id="dvLinhas" class="dv-lista"></div>
+    <div class="dica"><span>A tarefa original vira a <b>parte 1</b> (mantém as horas lançadas, o cronômetro e o histórico). As outras são criadas com o mesmo projeto, estágio, responsáveis e marco. O Desfazer volta tudo.</span></div></div>
+  <footer><span class="sub" id="dvTotal" style="margin-right:auto"></span><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="dvOk">Dividir no Odoo</button></footer>`);
+  const desenhar = ()=>{
+    const P = E.plano.partes, eh = E.modoH==="escolher", ed = E.modoD==="escolher";
+    $("#dvN").textContent = E.partes;
+    $("#dvChk").style.visibility = ed || !t.dia ? "hidden" : "visible";
+    $("#dvLinhas").innerHTML = P.map((p,i)=>`<div class="dv-l${i?" nova":""}" data-i="${i}"><b class="jost">${p.parte}</b>
+      <input class="in dv-nome" value="${esc(E.nomes && E.nomes[i] || p.nome)}" aria-label="Nome da parte ${p.parte}">
+      ${ed ? `<input class="in dv-dia" type="date" value="${p.dia||""}" aria-label="Dia da parte ${p.parte}">` : `<span class="in dv-ro">${p.dia ? DIAS[deIso(p.dia).getDay()].toLowerCase()+" "+ddmm(p.dia) : "sem data"}</span>`}
+      ${eh ? `<input class="in dv-h" type="number" min="0.5" max="24" step="0.5" value="${p.horas}" aria-label="Horas da parte ${p.parte}">` : `<span class="in dv-ro">${fmtH(p.horas)}</span>`}
+      <span class="sub">${esc(p.nota)}</span></div>`).join("");
+    const tot = P.reduce((a,p)=>a+(+p.horas||0),0), ok = Math.abs(tot - E.plano.previsto) < 0.01;
+    $("#dvTotal").innerHTML = `Total: <b style="color:var(--ink)">${fmtH(tot)}</b> ${ok?`= ${fmtH(E.plano.previsto)} previstas ✓`:`<span style="color:var(--warn)">(previsto: ${fmtH(E.plano.previsto)})</span>`}`;
+    $("#dvOk").textContent = `Dividir em ${E.partes} no Odoo`;
+  };
+  const lerTela = ()=>{
+    E.nomes = [...document.querySelectorAll(".dv-nome")].map(x=>x.value);
+    if (E.modoH==="escolher") E.horas = [...document.querySelectorAll(".dv-h")].map(x=>+String(x.value).replace(",",".")||0);
+    if (E.modoD==="escolher") E.dias = [...document.querySelectorAll(".dv-dia")].map(x=>x.value||null);
+  };
+  let tm = null;
+  const refazer = (manterNomes)=>{ clearTimeout(tm); tm = setTimeout(async ()=>{
+    try { E.plano = await api("/api/previa_dividir", corpo()); if (!manterNomes) E.nomes = null; desenhar(); } catch(e){ toast(e.message,{erro:true}); } }, 180); };
+  desenhar();
+  const mudaN = d=>{ lerTela(); E.partes = Math.max(2, Math.min(20, E.partes + d)); E.horas = null; E.dias = null; E.nomes = null; refazer(false); };
+  $("#dvMenos").onclick = ()=>mudaN(-1); $("#dvMais").onclick = ()=>mudaN(1);
+  $("#dvPular").onchange = e=>{ E.pular = e.target.checked; refazer(true); };
+  $("#dvCheios").onchange = e=>{ E.cheios = e.target.checked; refazer(true); };
+  document.querySelectorAll("[data-dvseg]").forEach(b=>b.onclick = ()=>{ lerTela();
+    const qual = b.dataset.dvseg, v = b.dataset.v;
+    document.querySelectorAll(`[data-dvseg="${qual}"]`).forEach(x=>x.classList.toggle("on", x===b));
+    if (qual==="horas"){ E.modoH = v; E.horas = v==="escolher" ? E.plano.partes.map(p=>p.horas) : null; }
+    else { E.modoD = v; E.dias = v==="escolher" ? E.plano.partes.map(p=>p.dia) : null; }
+    desenhar(); if (v!=="escolher") refazer(true); });
+  /* no modo Escolher, atualiza nomes e total na própria tela (sem redesenhar enquanto você digita) */
+  const baseNome = String(t.nome||"").trim().replace(/\s*-\s*\d+(?:[.,]\d+)?\s*H\s*$/i,"").trim();
+  const jaNum = /\s\d+\s*\/\s*\d+$/.test(baseNome);
+  const nomeParte = (i,n,h)=>{ const hh = Number.isInteger(+h) ? String(+h) : String(+h).replace(".",","); return `${baseNome}${jaNum?` (${i}/${n})`:` ${i}/${n}`} - ${hh}H`; };
+  const editados = new Set();
+  $("#dvLinhas").addEventListener("input", e=>{ const l = e.target.closest(".dv-l"); if (!l) return; const i = +l.dataset.i;
+    if (e.target.matches(".dv-nome")) { editados.add(i); return; }
+    const P = E.plano.partes;
+    if (e.target.matches(".dv-h")){ P[i].horas = +String(e.target.value).replace(",",".") || 0;
+      if (!editados.has(i)) l.querySelector(".dv-nome").value = nomeParte(i+1, P.length, P[i].horas); }
+    if (e.target.matches(".dv-dia")) P[i].dia = e.target.value || null;
+    const tot = P.reduce((a,p)=>a+(+p.horas||0),0), ok = Math.abs(tot - E.plano.previsto) < 0.01;
+    $("#dvTotal").innerHTML = `Total: <b style="color:var(--ink)">${fmtH(tot)}</b> ${ok?`= ${fmtH(E.plano.previsto)} previstas ✓`:`<span style="color:var(--warn)">(previsto: ${fmtH(E.plano.previsto)})</span>`}`; });
+  $("#dvOk").onclick = async ()=>{
+    lerTela();
+    if (E.modoH==="escolher" && E.horas.some(h=>!(h>0 && h<=24))) { toast("As horas de cada parte precisam estar entre 0,5 e 24", {erro:true}); return; }
+    const c = {...corpo(), nomes:E.nomes};
+    fecharModal(); acao("dividir", c).catch(()=>{});
+  };
+}
 /* ---------------- dica ao passar o mouse (ex.: nome do projeto na etiqueta do número) */
 const dicaFlut = (()=>{ const d = document.createElement("div"); d.id = "dicaFlut"; d.setAttribute("role","tooltip"); document.body.appendChild(d); return d; })();
 document.addEventListener("mousemove", e=>{

@@ -36,7 +36,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSAO = "1.8.2"
+VERSAO = "1.9.0"
 URL_VERSOES = "https://raw.githubusercontent.com/joaopdecastro/project-qualitas-versoes/main/versao.json"
 # primeira execução a partir do repositório: cria o config.ini a partir do modelo
 if not os.path.exists(os.path.join(BASE, "config.ini")) and os.path.exists(os.path.join(BASE, "config.exemplo.ini")):
@@ -2453,6 +2453,146 @@ class Mesa:
             self.registrar("duplicar", {"de": tid, "para": ids, "dia": alvo.isoformat()})
             return {"ok": True, "msg": f"Cópia criada em {alvo.strftime('%d/%m')}", "ids": ids}
 
+    # ---------- dividir uma tarefa em partes (a original vira a parte 1)
+    @staticmethod
+    def _nomes_divisao(nome, n, horas):
+        base = re.sub(r"\s*-\s*\d+(?:[.,]\d+)?\s*H\s*$", "", (nome or "").strip(), flags=re.I).strip()
+        ja_numerada = bool(re.search(r"\s\d+\s*/\s*\d+$", base))
+        r = []
+        for i, h in enumerate(horas, 1):
+            hh = int(h) if float(h).is_integer() else str(round(h, 2)).replace(".", ",")
+            parte = f" ({i}/{n})" if ja_numerada else f" {i}/{n}"
+            r.append(f"{base}{parte} - {hh}H")
+        return r
+
+    def _fim_de(self, h0, horas):
+        a0, a1 = self.cfg.almoco_ini, self.cfg.almoco_fim
+        fim = h0 + horas
+        if h0 < a0 < fim:
+            fim += a1 - a0
+        return min(fim, 23.99)
+
+    def plano_divisao(self, d):
+        self.preparar()
+        tid = int(d["id"])
+        t = self.ler_brutas([tid]).get(tid)
+        if not t:
+            raise OdooErro("Tarefa não encontrada.")
+        s_ = self.simplificar(t)
+        n = max(2, min(20, int(d.get("partes") or 2)))
+        total = float(s_["horas"] or 0) or self.cfg.capacidade
+        hs = d.get("horas")
+        if isinstance(hs, list) and len(hs) == n and all(hs):
+            horas = [round(float(str(x).replace(",", ".")), 2) for x in hs]
+            if any(h <= 0 or h > 24 for h in horas):
+                raise OdooErro("As horas de cada parte precisam estar entre 0 e 24.")
+        else:
+            base = max(0.5, (int(total / n * 2)) / 2)
+            horas = [base] * (n - 1) + [round(max(0.5, total - base * (n - 1)), 2)]
+        nomes = self._nomes_divisao(t.get("name"), n, horas)
+        dias_esc = d.get("dias") if isinstance(d.get("dias"), list) and len(d.get("dias")) == n else None
+        pular, cheios = d.get("pular", True), d.get("cheios", True)
+        fer = self.fer()
+        partes = []
+        if dias_esc:
+            for i in range(n):
+                partes.append({"dia": dias_esc[i] or None, "nota": ""})
+        elif not s_["dia"]:
+            partes = [{"dia": None, "nota": "sem data (backlog)"} for _ in range(n)]
+        else:
+            carga = {}
+            d0 = dt.date.fromisoformat(s_["dia"])
+            partes.append({"dia": d0.isoformat(), "nota": ""})
+            ult = d0
+            for i in range(1, n):
+                dd, pulou = ult + dt.timedelta(days=1), []
+                for _ in range(120):
+                    bom = (not pular) or self.util(dd, fer)
+                    if bom and cheios:
+                        if dd not in carga:
+                            carga[dd] = sum(x["horas"] or 0 for x in self.tarefas_do_dia(dd, exceto=(tid,)))
+                        bom = carga[dd] + horas[i] <= self.cfg.cap(dd) + 0.01
+                    if bom:
+                        break
+                    pulou.append(dd)
+                    dd += dt.timedelta(days=1)
+                carga[dd] = carga.get(dd, 0) + horas[i]
+                cheio = [x for x in pulou if self.util(x, fer)]
+                nota = ""
+                if cheio:
+                    nota = "pulou " + ", ".join(x.strftime("%d/%m") for x in cheio[:3]) + (" (cheio)" if len(cheio) == 1 else " (cheios)")
+                partes.append({"dia": dd.isoformat(), "nota": nota})
+                ult = dd
+        for i, p_ in enumerate(partes):
+            p_.update({"parte": f"{i + 1}/{n}", "nome": nomes[i], "horas": horas[i]})
+        partes[0]["nota"] = ("original" + (f" · {fmt_h(s_['gastas'])} já lançadas ficam aqui" if s_.get("gastas") else "")
+                             + (" · " + partes[0]["nota"] if partes[0]["nota"] else ""))
+        for p_ in partes[1:]:
+            p_["nota"] = "nova" + (" · " + p_["nota"] if p_["nota"] else "")
+        return {"tarefa": s_, "previsto": total, "total": round(sum(horas), 2), "partes": partes}
+
+    def dividir(self, d):
+        with self.trava:
+            c = self.preparar()
+            tid = int(d["id"])
+            plano = self.plano_divisao(d)
+            # nomes editados pelo usuário (opcional)
+            nomes = d.get("nomes") if isinstance(d.get("nomes"), list) and len(d.get("nomes")) == len(plano["partes"]) else None
+            if nomes:
+                for p_, nm in zip(plano["partes"], nomes):
+                    nm = " ".join(str(nm or "").split())[:200]
+                    if nm:
+                        p_["nome"] = nm
+            brutas = self.ler_brutas([tid])
+            t = brutas[tid]
+            s_ = plano["tarefa"]
+            chaves = ["name"] + [k for k in (c.get("horas"), c.get("ini"), c["fim"], c.get("status")) if k]
+            desfaz = self.guardar_antes(brutas, chaves)
+            # parte 1: a própria tarefa
+            p1 = plano["partes"][0]
+            v1 = {"name": p1["nome"]}
+            if c.get("horas"):
+                v1[c["horas"]] = p1["horas"]
+            if p1["dia"]:
+                dia1 = dt.date.fromisoformat(p1["dia"])
+                if s_["dia"] == p1["dia"] and s_["ini"]:
+                    h0 = self.cfg.hm(s_["ini"])
+                else:
+                    ocup = [self.cfg.hm(x["fim"]) for x in self.tarefas_do_dia(dia1, exceto=(tid,)) if x["fim"]]
+                    h0 = self.encaixe(dia1, p1["horas"], ocup)[0]
+                v1.update(self.vals_horario(dia1, h0, self._fim_de(h0, p1["horas"])))
+            self.odoo.gravar("project.task", [tid], v1)
+            # demais partes: cópias com o mesmo projeto, estágio, responsáveis, marco e marcadores
+            base = {"project_id": s_["projeto_id"], "user_ids": [[6, 0, list(t.get("user_ids") or [])]]}
+            sid, _ = m2o(t.get("stage_id"))
+            if sid:
+                base["stage_id"] = sid
+            if c.get("marco") and t.get(c["marco"]):
+                base[c["marco"]] = m2o(t.get(c["marco"]))[0]
+            if c.get("tags") and t.get(c["tags"]):
+                base[c["tags"]] = [[6, 0, list(t.get(c["tags"]) or [])]]
+            vals_list, usados = [], {}
+            for p_ in plano["partes"][1:]:
+                v = dict(base, name=p_["nome"])
+                if c.get("horas"):
+                    v[c["horas"]] = p_["horas"]
+                if p_["dia"]:
+                    dia = dt.date.fromisoformat(p_["dia"])
+                    if dia not in usados:
+                        usados[dia] = [self.cfg.hm(x["fim"]) for x in self.tarefas_do_dia(dia, exceto=(tid,)) if x["fim"]]
+                    h0, h1 = self.encaixe(dia, p_["horas"], usados[dia])
+                    usados[dia].append(h1)
+                    v.update(self.vals_horario(dia, h0, h1))
+                    v.update(self.vals_status("Alocada"))
+                else:
+                    v.update(self.vals_status("Não Alocada"))
+                vals_list.append(v)
+            ids = self.odoo.criar("project.task", vals_list)
+            self.empilhar("dividir", desfaz + [{"tipo": "arquivar", "ids": list(ids)}])
+            self.registrar("dividir", {"id": tid, "novas": list(ids), "partes": [p_["nome"] for p_ in plano["partes"]]})
+            n = len(plano["partes"])
+            return {"ok": True, "msg": f"Tarefa dividida em {n} partes no Odoo", "ids": [tid] + list(ids)}
+
     def editar(self, tid, d):
         with self.trava:
             c = self.preparar()
@@ -3471,6 +3611,10 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                     r = mesa.iniciar_crono(int(d["id"]), d.get("nome") or "", d.get("projeto_id"))
                 elif a == "salvar_anotacoes":
                     r = mesa.salvar_anotacoes(d.get("lista"), d.get("conhecidas"))
+                elif a == "previa_dividir":
+                    r = mesa.plano_divisao(d)
+                elif a == "dividir":
+                    r = mesa.dividir(d)
                 elif a == "salvar_pacote_marcos":
                     r = mesa.salvar_pacote_marcos(d.get("pacote") or {})
                 elif a == "apagar_pacote_marcos":
@@ -3501,7 +3645,7 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                     r = mesa.pausar_crono()
                 else:
                     return self.enviar(404, {"erro": "ação desconhecida"})
-                if escritorio and a in ("mover", "concluir", "reabrir", "criar", "duplicar", "editar", "faxina", "desfazer", "fechar_dia",
+                if escritorio and a in ("mover", "concluir", "reabrir", "criar", "duplicar", "dividir", "editar", "faxina", "desfazer", "fechar_dia",
                                         "aplicar_pacote", "agendar", "aplicar_scrum", "excluir", "feriado_salvar", "feriado_remover", "marcos_salvar", "vincular_marcos", "desfazer"):
                     escritorio.atualizar_ja()
                 return self.enviar(200, r)
