@@ -262,7 +262,11 @@ html.noite .lista-proj button{background:var(--surface)}
 .rolasem .cab.hoje{background:var(--navy)}
 html.noite .rolasem .cab.hoje{background:#2A3765}
 .rolasem .zona{min-height:120px}
-.rolaprox{flex:0 1 auto;max-height:30%;overflow:auto;padding-right:4px}
+.rolaprox{flex:0 0 33%;min-height:150px;overflow:auto;padding-right:4px;display:flex;flex-direction:column}
+.rolaprox #grade2{flex:1 0 auto}
+#grade2 .dia{display:flex;flex-direction:column;min-height:0}
+#grade2 .zona{flex:1 1 auto}
+.rolaprox.oculto,.rolaprox[hidden]{display:none}
 :root{--h1:#F6E2D6;--h2:#EDB89C;--h3:#DE875F;--h4:#C9502A;--h5:#7A2E14;--hf1:#18203A;--hf3:#2A1206;--hf4:#fff;--hf5:#fff}
 html.noite{--h1:#3A2A26;--h2:#5A3326;--h3:#8A4428;--h4:#C9502A;--h5:#F08A63;--hf1:#F3D2C3;--hf3:#FBE3D8;--hf4:#fff;--hf5:#1E0B03}
 .mapa{flex:none;display:flex;flex-direction:column;gap:8px;border-top:2px dashed var(--line3);padding-top:12px}
@@ -1392,7 +1396,8 @@ function desenhar(){
     $("#proxRes").innerHTML = `<b>${fmtH(horasDia(S.prox.semana))}</b> planejadas de ${fmtH(cap2)}`;
     $("#proxRes").classList.remove("oculto");
     renderGradeResumida($("#grade2"), ini2, S.prox.semana);
-  } else { $("#grade2").innerHTML = ""; $("#proxRes").classList.add("oculto"); }
+    $("#grade2").parentElement.classList.remove("oculto");
+  } else { $("#grade2").innerHTML = ""; $("#proxRes").classList.add("oculto"); $("#grade2").parentElement.classList.add("oculto"); }
   // laterais
   const mini = (t, extra="") => `<div class="mini" draggable="true" data-id="${t.id}"><div><span class="chip" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span> <b>${esc(limpaNome(t.nome))}</b></div><span class="sub">${extra}</span></div>`;
   $("#cPend").textContent = d.pendencias.length;
