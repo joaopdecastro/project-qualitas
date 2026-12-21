@@ -1,0 +1,1 @@
+- Planejar (modo escuro): os botões "Desfazer última" e "Descartar" da barra de rascunho ficaram legíveis.
