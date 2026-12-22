@@ -1,4 +1,9 @@
-Versão 1.14.0
-- Marcos: a direção, a gerência de projetos e a coordenação de projetos (pelo cargo no Odoo) editam os prazos de todos os projetos e marcam folga para qualquer pessoa. O gerente responsável continua editando os do projeto dele; os demais só consultam.
-- Prazo alterado por quem não é o gerente responsável fica registrado em nota no projeto, no Odoo.
+Versão 1.15.0
+- Planejar: ao planejar a semana que vem, "Resolver antes de planejar" não mostra mais as tarefas de hoje e dos próximos dias como não concluídas.
+- Concluir tarefa: ao clicar em ✓, o PROJECT pergunta as horas. Dá para confirmar o previsto, usar o cronômetro, informar outro valor ou concluir sem lançar. O Desfazer também apaga as horas.
+- Montar scrum: filtro na lista de projetos em andamento (texto, fase e gerente) e filtro no quadro (texto, projeto e situação). As horas dos dias continuam somando tudo.
+- Equipe: a carga de cada semana agora mostra os dias, com a inicial e a carga de cada um. Dá para alternar entre número de tarefas e horas previstas. A tabela ganhou visual novo, melhor também no modo noturno.
+- Montar scrum: próximo dia livre de cada pessoa. Dá para soltar uma atividade direto nele, criar uma tarefa com + ou clicar para ir à semana.
+- Calendário e Equipe: mostram sempre todas as tarefas. Antes, o gerente ou a situação escolhidos na Visão geral e no Cronograma escondiam tarefas nessas duas telas. A Equipe também passou a contar o que está planejado em projetos fora das fases, como ESCRITÓRIO.
+- Planejar: cada atividade das semanas mostra o número do projeto. Ao passar o mouse, aparecem o nome completo do projeto e o da atividade.
 - Manual atualizado.
