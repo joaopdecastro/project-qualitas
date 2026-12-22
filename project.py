@@ -955,41 +955,54 @@ class Mesa:
         import painel
         fase = painel.fase_do_estagio(pc, estagio)
         if not fase or painel.norm(fase) in pc.fases_sem_atraso or painel.codigo_estagio(estagio) in pc.estagios_concluidos:
+            # já entregue, mas em revisão (ex.: ETAPA 10: REVISÃO PÓS-EXECUTIVO): ainda pode ter demanda
+            if fase and "revisao" in painel.norm(estagio) and painel.codigo_estagio(estagio) not in pc.estagios_concluidos:
+                return "Revisão"
             return None
         return fase
 
-    def scrum(self, ini, pessoas=None, todos=False):
-        c = self.preparar()
+    def _scrum_dominios(self):
+        """As três listas de atividades do Montar scrum: sem data, sem pessoa e atrasadas (últimos 45 dias)."""
+        c, hoje = self.preparar(), self.hoje()
+        ab = [["state", "not in", [FEITO, CANCELADO]]]
+        return {"sem_data": ab + [[c["fim"], "=", False]] + ([[c["ini"], "=", False]] if c.get("ini") else []),
+                "sem_pessoa": ab + [["user_ids", "=", False]],
+                "atrasadas": ab + [[c["fim"], "<", self.para_utc(hoje, 0)], [c["fim"], ">=", self.para_utc(hoje - dt.timedelta(days=45), 0)]]}
+
+    def scrum_projetos(self):
+        """Projetos em andamento e em revisão de todo o escritório, com o número de atividades de cada um."""
         uid = self.odoo.meu_uid()
-        cs = self.campos_tarefa()
         projetos = []
-        for p in self.odoo.ler("project.project", [] if todos else [["user_id", "=", uid]], ["id", "name", "stage_id", "user_id", "partner_id"], limit=3000):
+        for p in self.odoo.ler("project.project", [], ["id", "name", "stage_id", "user_id", "partner_id"], limit=3000):
             fase = self._fase_projeto(m2o(p.get("stage_id"))[1] or "")
             if fase:
                 projetos.append({"id": p["id"], "nome": p["name"], "fase": fase, "meu": m2o(p.get("user_id"))[0] == uid,
                                  "gerente_id": m2o(p.get("user_id"))[0], "gerente": m2o(p.get("user_id"))[1] or "", "cliente": m2o(p.get("partner_id"))[1] or ""})
-        pids = [p["id"] for p in projetos]
-        abertos = [["state", "not in", [FEITO, CANCELADO]]]
+        conta = {}
+        if projetos:
+            base = [["project_id", "in", [p["id"] for p in projetos]]]
+            for dom in self._scrum_dominios().values():
+                for t in self.odoo.ler("project.task", base + dom, ["project_id"]):
+                    conta.setdefault(m2o(t.get("project_id"))[0], set()).add(t["id"])
+        for p in projetos:
+            p["n"] = len(conta.get(p["id"], ()))
+        projetos.sort(key=lambda p: p["nome"])
+        return {"projetos": projetos}
+
+    def scrum_atividades(self, pid):
+        cs = self.campos_tarefa()
+        return {"projeto": pid, **{k: [self.simplificar(t) for t in self.odoo.ler("project.task", [["project_id", "=", pid]] + dom, cs)]
+                                   for k, dom in self._scrum_dominios().items()}}
+
+    def scrum(self, ini, pessoas=None):
+        """A semana da equipe. Os projetos e as atividades da coluna da esquerda são lidos à parte."""
+        self.preparar()
         usuarios = self.usuarios()
         validos = {u["id"] for u in usuarios}
         sel = [int(x) for x in (pessoas or []) if int(x) in validos] or [u["id"] for u in usuarios]
         fim = ini + dt.timedelta(days=7)
         tarefas = [t for t in self.ler_intervalo(ini, fim, pessoa="todos") if set(t["pessoas_ids"]) & set(sel)]
-        base = [["project_id", "in", pids]]
         hoje = self.hoje()
-        sem_data = sem_pessoa = atrasadas = []
-        if pids:
-            dom_sem = [[c["fim"], "=", False]] + ([[c["ini"], "=", False]] if c.get("ini") else [])
-            sem_data = [self.simplificar(t) for t in self.odoo.ler("project.task", base + abertos + dom_sem, cs, limit=500)]
-            sem_pessoa = [self.simplificar(t) for t in self.odoo.ler("project.task", base + abertos + [["user_ids", "=", False]], cs, limit=500)]
-            atrasadas = [self.simplificar(t) for t in self.odoo.ler("project.task", base + abertos + [
-                [c["fim"], "<", self.para_utc(hoje, 0)], [c["fim"], ">=", self.para_utc(hoje - dt.timedelta(days=45), 0)]], cs, limit=500)]
-        conta = {}
-        for t in {t["id"]: t for t in sem_data + sem_pessoa + atrasadas}.values():
-            conta[t["projeto_id"]] = conta.get(t["projeto_id"], 0) + 1
-        for p in projetos:
-            p["n"] = conta.get(p["id"], 0)
-        projetos.sort(key=lambda p: p["nome"])
         fer = self.fer(pessoal=False)
         # horas já planejadas de cada pessoa nas próximas 13 semanas, para achar o próximo dia livre
         horizonte = hoje + dt.timedelta(days=91)
@@ -999,9 +1012,8 @@ class Mesa:
                 for u in set(t["pessoas_ids"]) & set(sel):
                     carga[str(u)][t["dia"]] = round(carga[str(u)].get(t["dia"], 0) + (t["horas"] or 0), 2)
         return {"ini": ini.isoformat(), "hoje": hoje.isoformat(), "usuarios": usuarios, "selecionadas": sel, "carga": carga,
-                "projetos": projetos, "meus_projetos": sum(1 for p in projetos if p["meu"]),
                 "jornadas": {str(k): v for k, v in self.jornadas(sel).items()},
-                "tarefas": tarefas, "backlog": {"sem_data": sem_data, "sem_pessoa": sem_pessoa, "atrasadas": atrasadas},
+                "tarefas": tarefas,
                 "feriados": sorted(d.isoformat() for d in fer if min(ini, hoje) <= d < max(fim + dt.timedelta(days=7), horizonte)),
                 "nomes_feriados": {k: v["nome"] for k, v in self.folgas_coletivas().get("dias", {}).items()},
                 "parciais": self.parciais(pessoal=False)}
@@ -3207,11 +3219,12 @@ class OdooFalso:
              (1243, "1243 - MIRANTES", "ETAPA 7: PROJETO EXECUTIVO"),
              (1216, "1216 - RADIER", "ETAPA 8: REVISÃO PRÉ-ENTREGA"),
              (1260, "1260 - CONCEPT", "ETAPA 06: PRÉ-EXECUTIVO"),
+             (1178, "1178 - EDF_MEIRELES", "ETAPA 10: REVISÃO PÓS-EXECUTIVO"),
              (9, "ESCRITÓRIO", "")]
-        ger = {1220: 2, 1261: 2, 1266: 7, 1176: 8, 1243: 7, 1216: 2, 1260: 8, 9: 8}
+        ger = {1178: 2, 1220: 2, 1261: 2, 1266: 7, 1176: 8, 1243: 7, 1216: 2, 1260: 8, 9: 8}
         cli = {1220: "MAR CONSTRUÇÕES", 1261: "BTB ENGENHARIA", 1266: "MARAH INC.", 1176: "IDIBRA", 1243: "MIRANTES SPE",
-               1216: "RADIER CONSTRUTORA", 1260: "CONCEPT", 9: ""}
-        tp = {1220: [1, 2], 1261: [1, 3], 1266: [4], 1176: [4], 1243: [1, 2], 1216: [3], 1260: [1, 3], 9: []}
+               1216: "RADIER CONSTRUTORA", 1260: "CONCEPT", 1178: "MEIRELES SPE", 9: ""}
+        tp = {1220: [1, 2], 1261: [1, 3], 1266: [4], 1176: [4], 1243: [1, 2], 1216: [3], 1260: [1, 3], 1178: [1], 9: []}
         self.projetos = [{"id": i, "name": n, "stage_id": [i, e] if e else False, "type_ids": [100 + i],
                           "user_id": [ger[i], {2: "Você (demonstração)", 7: "Carla Souza", 8: "Pedro Alves"}[ger[i]]],
                           "partner_id": [500 + i, cli[i]] if cli[i] else False, "tag_ids": tp[i],
@@ -3223,7 +3236,7 @@ class OdooFalso:
                               "x_studio_prazo_interno": False, "x_studio_prazo_oficial": False})
         nomes_p = ["ETAPA 00A: CADASTRAMENTO", "ETAPA 01: LIBERADO", "ETAPA 02: NO SPRINT", "ETAPA 03: LANÇAMENTO",
                    "ETAPA 04: CONCEPÇÃO", "ETAPA 5A: PRÉ-FORMA", "ETAPA 06: PRÉ-EXECUTIVO", "ETAPA 7: PROJETO EXECUTIVO",
-                   "ETAPA 8: REVISÃO PRÉ-ENTREGA", "ETAPA 9: ENTREGA/ENTREGUE", "SUSPENSOS", "CANCELADOS"]
+                   "ETAPA 8: REVISÃO PRÉ-ENTREGA", "ETAPA 9: ENTREGA/ENTREGUE", "ETAPA 10: REVISÃO PÓS-EXECUTIVO", "SUSPENSOS", "CANCELADOS"]
         self.est_proj = [{"id": 900 + k, "name": n_, "sequence": k, "fold": n_ in ("SUSPENSOS", "CANCELADOS")}
                          for k, n_ in enumerate(nomes_p)]
         for p_ in self.projetos:
@@ -3274,6 +3287,8 @@ class OdooFalso:
         add("RADIER - REMODELAGEM BIM 2/2 - 8H", 1216, d(-8), estado=PENDENTE, st="pendencias")
         add("AJUSTAR PROJETO MODELO", 9, None, horas=1.5, st="nao_alocada")
         add("CONCEPT - MODELAGEM TORRE", 1260, None, horas=0, st="nao_alocada")
+        for nm in ("REVISÃO R03 - FÔRMAS DO TÉRREO", "REVISÃO R03 - ARMADURA DA RAMPA"):
+            add(nm, 1178, None, horas=4, st="nao_alocada")["user_ids"] = []
         nomes = ["MEIRELES - DETALHAMENTO DA ESCADA - 8H", "MIRANTES - LIXEIRA - 4H", "PICI - MODELO BIM 2/3 - 8H",
                  "ED GARAGEM 1/3 - 8H", "MARAH - AJUSTES DE MODELO E PRÉ-FORMA R01 - 8H", "REUNIÃO DE ALINHAMENTO - 1H"]
         for k in range(60):
@@ -3954,7 +3969,11 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                 if u.path == "/api/scrum":
                     ini = dt.date.fromisoformat(q.get("ini") or (mesa.hoje() - dt.timedelta(days=mesa.hoje().weekday())).isoformat())
                     pes = [x for x in (q.get("pessoas") or "").split(",") if x.strip().isdigit()]
-                    return self.enviar(200, mesa.scrum(ini, pes, q.get("todos") == "1"))
+                    return self.enviar(200, mesa.scrum(ini, pes))
+                if u.path == "/api/scrum_projetos":
+                    return self.enviar(200, mesa.scrum_projetos())
+                if u.path == "/api/scrum_atividades":
+                    return self.enviar(200, mesa.scrum_atividades(int(q["projeto"])))
                 if u.path == "/api/fechar_dia":
                     return self.enviar(200, mesa.fechar_dia_dados(q.get("dia") or None))
                 if u.path == "/api/inicio":

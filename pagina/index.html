@@ -418,14 +418,14 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 .sc-projs button{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;flex:none;padding:5px 10px;border-radius:9px;border:1px solid var(--line2);background:var(--surface);text-align:left;font-size:12.5px;color:var(--ink);cursor:pointer}
 .sc-projs button:hover{border-color:var(--line3)}
 .sc-projs button[aria-selected="true"]{background:var(--teal-l);border-color:var(--teal);font-weight:600}
-.sc-projs button.todos{border-style:dashed;color:var(--ink2)}
 .sc-projs .q{display:block;width:10px;height:10px;border-radius:3px;flex:none}
 .sc-projs .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sc-projs .fs{font-size:10.5px;color:var(--muted);white-space:nowrap;font-weight:400}
 .sc-projs .n{min-width:22px;text-align:center;font-size:11px;font-weight:700;border-radius:999px;padding:1px 6px;background:var(--bg);color:var(--ink2)}
 .sc-projs button[aria-selected="true"] .n{background:var(--teal);color:#fff}
 .sc-ativ-tit{display:flex;align-items:center;gap:8px;margin-top:2px}
-.sc-ativ-tit h3{margin:0;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-ativ-tit h3{flex:1;min-width:0;margin:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vScrum .btn.sm{height:28px;min-height:0;padding:0 10px;font-size:12px;border-radius:8px;flex:none}
 .sc-ativ-tit .dot{width:10px;height:10px;border-radius:3px;flex:none;background:var(--line3)}
 .sc-novaat{border:0;background:none;color:var(--coral-d);font-weight:600;font-size:12.5px;text-align:left;padding:2px 0;cursor:pointer}
 .sc-livre{display:flex;align-items:stretch;margin:5px 0 0;border:1px dashed var(--teal);border-radius:9px;background:var(--teal-l);overflow:hidden}
@@ -454,8 +454,10 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 #vScrum .sc-corpo{flex:1 1 auto;min-height:0;flex-wrap:nowrap;align-items:stretch}
 #vScrum .sc-back{position:static;min-height:0;overflow:hidden;gap:8px}
 #vScrum .sc-back>*{flex:none}
-#vScrum .sc-projs{flex:0 1 auto;max-height:min(400px, calc(100vh / var(--z) * .36));min-height:80px}
-#vScrum .sc-lista{flex:1 1 0;max-height:none;min-height:60px}
+#vScrum .sc-lado:not(.oculto){flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:8px}
+#vScrum .sc-lado>*{flex:none}
+#vScrum .sc-lado>.sc-projs{flex:1 1 0;max-height:none;min-height:60px;border-bottom:0;padding-bottom:0}
+#vScrum .sc-lado>.sc-lista{flex:1 1 0;max-height:none;min-height:60px}
 #vScrum .sc-grade{flex:1 1 auto;min-height:0;padding:0 10px 10px}
 #vScrum .sc-grade thead th{position:sticky;top:0;z-index:3;background:var(--surface);padding-top:10px}
 #vScrum .sc-grade td.pes{position:sticky;left:0;z-index:2;background:var(--surface)}
@@ -1164,15 +1166,18 @@ html.noite .zona.dia-meio{background:repeating-linear-gradient(135deg,rgba(255,2
 <div class="sc-rasc oculto" id="scRasc" role="status"></div>
 <div class="sc-corpo">
 <section class="painel sc-back" id="scBack" data-scsoltar="backlog" aria-label="Backlog" title="Arraste as atividades para a pessoa e o dia. Solte aqui para tirar a data.">
-<div style="display:flex;align-items:baseline;gap:8px"><h2 id="scBackTit" style="margin-right:auto">Projetos em andamento</h2><span class="sub" id="scProjN" style="font-size:12px"></span></div>
-<label class="sc-tog"><input type="checkbox" id="scTodos">Ver todos os projetos do escritório</label>
+<div class="orelhas" role="tablist" aria-label="Projetos e atividades" id="scLados"></div>
+<div class="sc-lado" id="scLadoProj">
 <div class="sc-pfil"><input id="scPq" class="in" type="search" placeholder="Número, nome ou cliente" aria-label="Filtrar projetos"><select id="scPfase" class="in" aria-label="Fase"></select><select id="scPger" class="in" aria-label="Gerente"></select></div>
 <div class="sc-projs" id="scProjs" role="listbox" aria-label="Projetos"></div>
-<div class="sc-ativ-tit"><span class="dot" id="scAtivCor"></span><h3 id="scAtivTit">Atividades</h3></div>
+</div>
+<div class="sc-lado oculto" id="scLadoAtiv">
+<div class="sc-ativ-tit" id="scAtivTit"></div>
 <div class="orelhas" role="tablist" aria-label="Listas de atividades" id="scAbas"></div>
 <input id="scBusca" class="in" type="search" placeholder="Buscar atividade" aria-label="Buscar atividade" style="height:36px;font-size:13px">
 <div class="sc-lista" id="scLista"></div>
 <button type="button" class="sc-novaat" id="scNovaAt">+ Nova atividade</button>
+</div>
 </section>
 <div class="sc-dir">
 <div class="sc-filt" role="search" aria-label="Filtrar o quadro"><b>Filtrar o quadro</b><input id="scFq" class="in" type="search" placeholder="Tarefa ou projeto" aria-label="Tarefa ou projeto"><select id="scFproj" class="in" aria-label="Projeto"></select>
@@ -2689,27 +2694,43 @@ async function modalVincular(pid, info){
 }
 
 /* ---------------- montar scrum (gerente planeja a semana da equipe, em rascunho) */
-const SC = { ini:null, dados:null, sel:null, todos:false, aba:"sem_data", busca:"", proj:"", verTodas:false, rasc:{}, hist:[], arr:null, pq:"", pfase:"", pger:"", fq:"", fproj:"", fsit:"" };
+const SC = { ini:null, dados:null, sel:null, lado:"proj", lista:null, listaErro:"", ativ:{}, aba:"sem_data", busca:"", proj:"", rasc:{}, hist:[], arr:null, pq:"", pfase:"", pger:"meus", fq:"", fproj:"", fsit:"" };
 try { const r = JSON.parse(localStorage.getItem("scrum_rasc")||"{}"); SC.rasc = r && typeof r==="object" ? r : {};
   const p = JSON.parse(localStorage.getItem("scrum_sel")||"null"); if (Array.isArray(p) && p.length) SC.sel = p;
+  SC.pger = localStorage.getItem("scrum_ger") ?? "meus";
   SC.fds = localStorage.getItem("scrum_fds")!=="0"; SC.fer = localStorage.getItem("scrum_fer")!=="0"; } catch(e){ SC.fds = SC.fer = true; }
 const scGuardar = ()=>{ try { localStorage.setItem("scrum_rasc", JSON.stringify(SC.rasc)); } catch(e){} };
 const scN = ()=>Object.keys(SC.rasc).length;
 function scBadge(){ const n = scN(), b = $("#nScrum"); if (!b) return; b.textContent = n; b.classList.toggle("oculto", !n); b.title = n ? `${n} mudança(s) em rascunho` : ""; }
 
-async function carregarScrum(){
+/* o quadro (semana da equipe) e a coluna da esquerda (projetos e atividades) são lidos à parte: mexer na coluna não recarrega o quadro */
+async function carregarScrum(soQuadro){
   if (!SC.ini) SC.ini = iso(segunda(new Date()));
-  $("#scFds").checked = SC.fds; $("#scFer").checked = SC.fer; $("#scTodos").checked = SC.todos;
+  $("#scFds").checked = SC.fds; $("#scFer").checked = SC.fer;
   $("#scGrade").innerHTML = '<div class="sub" style="padding:18px">Carregando a equipe…</div>';
   await garantirUsuarios();
-  const q = `/api/scrum?ini=${SC.ini}${SC.sel ? "&pessoas="+SC.sel.join(",") : ""}${SC.todos ? "&todos=1" : ""}`;
-  SC.dados = await api(q);
+  if (!soQuadro || !SC.lista) carregarScLista();
+  SC.dados = await api(`/api/scrum?ini=${SC.ini}${SC.sel ? "&pessoas="+SC.sel.join(",") : ""}`);
   if (!SC.sel) SC.sel = SC.dados.selecionadas;
   desenharScrum();
 }
+async function carregarScLista(){
+  desenharScBacklog();
+  if (SC.proj) carregarScAtiv(SC.proj);
+  try { SC.lista = (await api("/api/scrum_projetos")).projetos; SC.listaErro = ""; }
+  catch(e){ SC.listaErro = e.message; }
+  desenharScBacklog();
+}
+async function carregarScAtiv(pid){
+  pid = String(pid);
+  try { SC.ativ[pid] = await api("/api/scrum_atividades?projeto="+pid); }
+  catch(e){ if (!SC.ativ[pid]) SC.ativ[pid] = {erro:e.message}; else toast(e.message, {erro:true}); }
+  desenharScBacklog();
+}
+const scAtivTodas = ()=> Object.values(SC.ativ).flatMap(a=>[...(a.sem_data||[]), ...(a.sem_pessoa||[]), ...(a.atrasadas||[])]);
 function scTarefa(id){
-  const d = SC.dados; id = +id;
-  return d.tarefas.find(t=>t.id===id) || Object.values(d.backlog).flat().find(t=>t.id===id) || (SC.rasc[id] && SC.rasc[id].t);
+  const d = SC.dados || {tarefas:[]}; id = +id;
+  return d.tarefas.find(t=>t.id===id) || scAtivTodas().find(t=>t.id===id) || (SC.rasc[id] && SC.rasc[id].t);
 }
 /* onde a tarefa está agora (com o rascunho por cima do Odoo) */
 function scLugar(t){
@@ -2836,42 +2857,46 @@ function desenharScPes(){
 /* criar tarefa: a mesma janela NOVA ATIVIDADE da Semana, só com projetos em andamento */
 function scCriar(pre){
   if (SC.proj) pre.projeto_id = +SC.proj;
-  pre.somente = (SC.dados && SC.dados.projetos || []).map(p=>p.id);
+  pre.somente = (SC.lista || []).map(p=>p.id);
   modalCriar(pre);
 }
+/* coluna da esquerda: orelha Projetos (lista com filtros) e orelha Atividades (só do projeto escolhido) */
 function desenharScBacklog(){
-  const d = SC.dados, b = d.backlog, emRasc = new Set(Object.values(SC.rasc).filter(r=>r.dia).map(r=>r.id));
-  const voltaram = Object.values(SC.rasc).filter(r=>!r.dia).map(r=>scTarefa(r.id)).filter(Boolean);
-  const listas = {sem_data:[...voltaram, ...b.sem_data.filter(t=>!SC.rasc[t.id])], sem_pessoa:b.sem_pessoa.filter(t=>!emRasc.has(t.id)), atrasadas:b.atrasadas.filter(t=>!SC.rasc[t.id])};
-  const rot = {sem_data:"Sem data", sem_pessoa:"Sem pessoa", atrasadas:"Atrasadas"};
-  if (SC.proj && !(d.projetos||[]).some(p=>String(p.id)===SC.proj)) SC.proj = "";
-  $("#scAbas").innerHTML = Object.keys(rot).map(k=>`<button type="button" role="tab" aria-selected="${SC.aba===k}" class="${SC.aba===k?"on":""}" data-scaba="${k}">${rot[k]} <span class="cont">${listas[k].filter(t=>!SC.proj || String(t.projeto_id)===SC.proj).length}</span></button>`).join("");
-  const ps = d.projetos || [];
-  if (SC.proj && !ps.some(p=>String(p.id)===SC.proj)) SC.proj = "";
-  const total = ps.reduce((a,p)=>a+p.n,0);
-  /* filtro da lista de projetos */
-  const fases = [...new Set(ps.map(p=>p.fase))], gers = [...new Map(ps.filter(p=>p.gerente_id).map(p=>[String(p.gerente_id), p.gerente])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
-  if (SC.pfase && !fases.includes(SC.pfase)) SC.pfase = ""; if (SC.pger && !gers.some(g=>g[0]===SC.pger)) SC.pger = "";
+  const ps = SC.lista || [], temMeus = ps.some(p=>p.meu);
+  if (SC.lista && SC.proj && !ps.some(p=>String(p.id)===SC.proj)) SC.proj = "";
+  const pSel = ps.find(p=>String(p.id)===SC.proj), at = SC.proj ? SC.ativ[SC.proj] : null;
+  /* projetos */
+  const ordem = f => f==="Revisão" ? 99 : ["Início","Concepção","Pré-forma","Executivo"].indexOf(f)+1 || 50;
+  const fases = [...new Set(ps.map(p=>p.fase))].sort((a,b)=>ordem(a)-ordem(b)), gers = [...new Map(ps.filter(p=>p.gerente_id).map(p=>[String(p.gerente_id), p.gerente])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
+  if (SC.lista){ if (SC.pfase && !fases.includes(SC.pfase)) SC.pfase = ""; if (SC.pger && (SC.pger==="meus" ? !temMeus : !gers.some(g=>g[0]===SC.pger))) SC.pger = ""; }
   $("#scPfase").innerHTML = `<option value="">Todas as fases</option>` + fases.map(f=>`<option ${f===SC.pfase?"selected":""}>${esc(f)}</option>`).join("");
-  $("#scPger").innerHTML = `<option value="">Todos os gerentes</option>` + gers.map(g=>`<option value="${g[0]}" ${g[0]===SC.pger?"selected":""}>${esc(g[1])}</option>`).join("");
-  $("#scPger").classList.toggle("oculto", gers.length<2);
-  const pq = semAcento(SC.pq.trim()), temPf = !!(pq || SC.pfase || SC.pger);
-  const psV = ps.filter(p=>String(p.id)===SC.proj || ((!SC.pfase || p.fase===SC.pfase) && (!SC.pger || String(p.gerente_id)===SC.pger) && (!pq || semAcento(p.nome.replace(/_/g," ")+" "+p.nome+" "+(p.cliente||"")).includes(pq))));
-  $("#scProjN").textContent = temPf ? `${psV.length} de ${ps.length}` : SC.todos ? `${ps.length} no escritório` : `${ps.length} seus`;
-  $("#scProjs").innerHTML = `<button type="button" role="option" class="todos" data-scproj="" aria-selected="${!SC.proj}"><span class="nm">Todos os projetos · ${total} atividades</span></button>`
-    + psV.map(p=>{ const cod = (p.nome.match(/^\s*(\d{3,5})/)||[])[1] || "", nm = projCurto(p.nome);
-      return `<button type="button" role="option" data-scproj="${p.id}" aria-selected="${String(p.id)===SC.proj}" title="${esc(p.nome)} · ${esc(p.fase)}"><span class="q" style="background:${cor(p.id)}"></span><b>${esc(cod)}</b><span class="nm">${esc(nm)}</span><span class="fs">${esc(p.fase)}</span><span class="n">${p.n}</span></button>`; }).join("")
-    + (psV.length ? "" : `<div class="sub" style="padding:8px;font-size:13px">${ps.length ? "Nenhum projeto com esse filtro." : SC.todos ? "Nenhum projeto em andamento." : "Você não gerencia nenhum projeto em andamento. Marque \"Ver todos os projetos do escritório\"."}</div>`);
-  const pSel = ps.find(p=>String(p.id)===SC.proj);
-  $("#scAtivTit").textContent = pSel ? "Atividades · " + pSel.nome.replace(/_/g," ") : "Atividades · todos os projetos";
-  $("#scAtivCor").style.background = pSel ? cor(pSel.id) : "";
-  $("#scNovaAt").textContent = pSel ? `+ Nova atividade em ${(pSel.nome.match(/^\s*(\d{3,5})/)||[])[1] || projCurto(pSel.nome)}` : "+ Nova atividade";
+  $("#scPger").innerHTML = (temMeus ? `<option value="meus" ${SC.pger==="meus"?"selected":""}>Meus projetos</option>` : "") + `<option value="" ${SC.pger===""?"selected":""}>Todos</option>` + gers.map(g=>`<option value="${g[0]}" ${g[0]===SC.pger?"selected":""}>${esc(g[1])}</option>`).join("");
+  const pq = semAcento(SC.pq.trim());
+  const psV = ps.filter(p=>(!SC.pfase || p.fase===SC.pfase) && (!SC.pger || (SC.pger==="meus" ? p.meu : String(p.gerente_id)===SC.pger)) && (!pq || semAcento(p.nome.replace(/_/g," ")+" "+p.nome+" "+(p.cliente||"")).includes(pq)));
+  $("#scProjs").innerHTML = psV.map(p=>{ const cod = (p.nome.match(/^\s*(\d{3,5})/)||[])[1] || "", nm = projCurto(p.nome);
+      return `<button type="button" role="option" data-scproj="${p.id}" aria-selected="${String(p.id)===SC.proj}" data-tip="${esc(p.nome)}\n${esc(p.fase)}${p.gerente?" · "+esc(p.gerente):""}"><span class="q" style="background:${cor(p.id)}"></span><b>${esc(cod)}</b><span class="nm">${esc(nm)}</span><span class="fs">${esc(p.fase)}</span><span class="n">${p.n}</span></button>`; }).join("")
+    || `<div class="sub" style="padding:8px;font-size:13px">${SC.listaErro ? "Não consegui ler os projetos: "+esc(SC.listaErro) : !SC.lista ? "Carregando projetos…" : ps.length ? "Nenhum projeto com esse filtro." : "Nenhum projeto em andamento."}</div>`;
+  /* atividades do projeto escolhido */
+  const doProj = t => String(t.projeto_id)===SC.proj, vazio = {sem_data:[], sem_pessoa:[], atrasadas:[]}, b = at && !at.erro ? at : vazio;
+  const emRasc = new Set(Object.values(SC.rasc).filter(r=>r.dia).map(r=>r.id));
+  const voltaram = Object.values(SC.rasc).filter(r=>!r.dia).map(r=>scTarefa(r.id) || r.t).filter(t=>t && doProj(t));
+  const listas = {sem_data:[...voltaram, ...b.sem_data.filter(t=>!SC.rasc[t.id])], sem_pessoa:b.sem_pessoa.filter(t=>!emRasc.has(t.id)), atrasadas:b.atrasadas.filter(t=>!SC.rasc[t.id])};
+  const nAt = new Set(Object.values(listas).flat().map(t=>t.id)).size;
+  $("#scLados").innerHTML = [["proj","Projetos",SC.lista?psV.length:"…"],["ativ","Atividades",!SC.proj?"–":at?nAt:"…"]].map(([k,l,n])=>`<button type="button" role="tab" aria-selected="${SC.lado===k}" data-sclado="${k}">${l} <span class="cont">${n}</span></button>`).join("");
+  $("#scLadoProj").classList.toggle("oculto", SC.lado!=="proj"); $("#scLadoAtiv").classList.toggle("oculto", SC.lado!=="ativ");
+  const cod = pSel ? (pSel.nome.match(/^\s*(\d{3,5})/)||[])[1] || "" : "";
+  $("#scAtivTit").innerHTML = pSel ? `<span class="dot" style="background:${cor(pSel.id)}"></span><h3 data-tip="${esc(pSel.nome)}">${cod?esc(cod)+" · ":""}${esc(projCurto(pSel.nome))}</h3><button type="button" class="btn sm" data-sclado="proj">Trocar</button>` : "";
+  ["#scAtivTit","#scAbas","#scBusca","#scNovaAt"].forEach(x=>$(x).classList.toggle("oculto", !pSel));
+  if (!pSel){ $("#scLista").innerHTML = `<div class="sub" style="padding:10px;font-size:13px">Escolha um projeto para ver as atividades dele.<br><button type="button" class="btn sm" data-sclado="proj" style="margin-top:10px">Ver projetos</button></div>`; return; }
+  const rot = {sem_data:"Sem data", sem_pessoa:"Sem pessoa", atrasadas:"Atrasadas"};
+  $("#scAbas").innerHTML = Object.keys(rot).map(k=>`<button type="button" role="tab" aria-selected="${SC.aba===k}" data-scaba="${k}">${rot[k]} <span class="cont">${at?listas[k].length:"…"}</span></button>`).join("");
+  $("#scNovaAt").textContent = `+ Nova atividade em ${cod || projCurto(pSel.nome)}`;
   const q = semAcento(SC.busca.trim());
-  const l = listas[SC.aba].filter(t=>(!SC.proj || String(t.projeto_id)===SC.proj) && (!q || semAcento(t.nome+" "+(t.projeto||"")).includes(q)));
-  $("#scLista").innerHTML = l.slice(0,200).map(t=>{ const r = SC.rasc[t.id];
+  const l = listas[SC.aba].filter(t=>!q || semAcento(t.nome).includes(q));
+  $("#scLista").innerHTML = l.map(t=>{ const r = SC.rasc[t.id];
     return `<button type="button" class="sc-t${r?" rasc":""}" draggable="true" data-scarr="${t.id}" data-de="${(t.pessoas_ids||[])[0]||""}" data-scabrir="${t.id}" style="border-left-color:${cor(t.projeto_id)}" title="${esc(t.nome)}">
-      ${r?'<span class="tag">volta ao backlog</span>':""}<span class="n">${esc(limpaNome(t.nome))}</span><span class="p" data-tip="${esc(t.projeto||"")}">${esc(t.codigo||"")} · ${fmtH(t.horas)}${t.dia?` · era ${ddmm(t.dia)}`:""}${(t.pessoas_ids||[]).length?` · ${esc(nomeUsuario(t.pessoas_ids[0]).split(" ")[0])}`:" · sem pessoa"}</span></button>`; }).join("")
-    || `<div class="sub" style="padding:10px;font-size:13px">${!d.meus_projetos && !SC.todos ? "Você não é gerente de nenhum projeto. Marque \"Ver todos os projetos do escritório\"." : "Nada aqui."}</div>`;
+      ${r?'<span class="tag">volta ao backlog</span>':""}<span class="n">${esc(limpaNome(t.nome))}</span><span class="p">${fmtH(t.horas)}${t.dia?` · era ${ddmm(t.dia)}`:""}${(t.pessoas_ids||[]).length?` · ${esc(nomeUsuario(t.pessoas_ids[0]).split(" ")[0])}`:" · sem pessoa"}</span></button>`; }).join("")
+    || `<div class="sub" style="padding:10px;font-size:13px">${!at ? "Carregando atividades…" : at.erro ? "Não consegui ler as atividades: "+esc(at.erro) : q ? "Nenhuma atividade com esse texto." : "Nada aqui."}</div>`;
 }
 function scSoltar(id, alvo, de){
   const t = scTarefa(id); if (!t) return;
@@ -2926,17 +2951,16 @@ function scRevisar(){
 }
 (function ligarScrum(){
   const v = $("#vScrum");
-  $("#scAntes").onclick = ()=>{ SC.ini = iso(soma(deIso(SC.ini),-7)); carregarScrum().catch(e=>toast(e.message,{erro:true})); };
-  $("#scDepois").onclick = ()=>{ SC.ini = iso(soma(deIso(SC.ini),7)); carregarScrum().catch(e=>toast(e.message,{erro:true})); };
-  $("#scHoje").onclick = ()=>{ SC.ini = iso(segunda(new Date())); carregarScrum().catch(e=>toast(e.message,{erro:true})); };
+  $("#scAntes").onclick = ()=>{ SC.ini = iso(soma(deIso(SC.ini),-7)); carregarScrum(true).catch(e=>toast(e.message,{erro:true})); };
+  $("#scDepois").onclick = ()=>{ SC.ini = iso(soma(deIso(SC.ini),7)); carregarScrum(true).catch(e=>toast(e.message,{erro:true})); };
+  $("#scHoje").onclick = ()=>{ SC.ini = iso(segunda(new Date())); carregarScrum(true).catch(e=>toast(e.message,{erro:true})); };
   $("#scFds").onchange = e=>{ SC.fds = e.target.checked; try { localStorage.setItem("scrum_fds", SC.fds?"1":"0"); } catch(_){} desenharScrum(); };
   $("#scFer").onchange = e=>{ SC.fer = e.target.checked; try { localStorage.setItem("scrum_fer", SC.fer?"1":"0"); } catch(_){} desenharScrum(); };
-  $("#scTodos").onchange = e=>{ SC.todos = e.target.checked; carregarScrum().catch(er=>toast(er.message,{erro:true})); };
   $("#scBusca").oninput = e=>{ SC.busca = e.target.value; desenharScBacklog(); };
   $("#scNovaAt").onclick = ()=>scCriar({});
   $("#scPq").oninput = e=>{ SC.pq = e.target.value; desenharScBacklog(); };
   $("#scPfase").onchange = e=>{ SC.pfase = e.target.value; desenharScBacklog(); };
-  $("#scPger").onchange = e=>{ SC.pger = e.target.value; desenharScBacklog(); };
+  $("#scPger").onchange = e=>{ SC.pger = e.target.value; salvarPref("scrum_ger", SC.pger); desenharScBacklog(); };
   $("#scFq").oninput = e=>{ SC.fq = e.target.value; if (SC.dados) desenharScGrade(); };
   $("#scFproj").onchange = e=>{ SC.fproj = e.target.value; SC.fprojNome = e.target.selectedOptions[0].textContent.replace(/ \(\d+\)$/,""); desenharScGrade(); };
   $("#scFsit").onchange = e=>{ SC.fsit = e.target.value; desenharScGrade(); };
@@ -2947,14 +2971,15 @@ function scRevisar(){
     if (e.target.closest("[data-sctodos]")){ const todos = SC.dados.usuarios.map(u=>u.id);
       SC.pend = SC.pend.length===todos.length ? [] : todos; desenharScPes(); return; }
     const ir = e.target.closest("[data-scir]");
-    if (ir){ const w = iso(segunda(deIso(ir.dataset.scir))); if (w!==SC.ini){ SC.ini = w; carregarScrum().catch(er=>toast(er.message,{erro:true})); } return; }
+    if (ir){ const w = iso(segunda(deIso(ir.dataset.scir))); if (w!==SC.ini){ SC.ini = w; carregarScrum(true).catch(er=>toast(er.message,{erro:true})); } return; }
     const nv = e.target.closest("[data-scnova]");
     if (nv){ const [u, dia] = nv.dataset.scnova.split("|"); scCriar({responsaveis:[+u], inicio:dia, cheios:false}); return; }
     if (e.target.closest("#scNova")){ scCriar({}); return; }
-    const pj = e.target.closest("[data-scproj]"); if (pj){ SC.proj = pj.dataset.scproj; desenharScBacklog(); return; }
+    const pj = e.target.closest("[data-scproj]"); if (pj){ SC.proj = pj.dataset.scproj; SC.lado = "ativ"; SC.busca = $("#scBusca").value = ""; $("#scLista").scrollTop = 0; desenharScBacklog(); carregarScAtiv(SC.proj); return; }
+    const ld = e.target.closest("[data-sclado]"); if (ld){ SC.lado = ld.dataset.sclado; desenharScBacklog(); return; }
     if (e.target.closest("#scAplicarPes")){ if (!SC.pend.length) return; SC.sel = [...SC.pend];
       try { if (SC.sel.length===SC.dados.usuarios.length) localStorage.removeItem("scrum_sel"); else localStorage.setItem("scrum_sel", JSON.stringify(SC.sel)); } catch(_){}
-      carregarScrum().catch(er=>toast(er.message,{erro:true})); return; }
+      carregarScrum(true).catch(er=>toast(er.message,{erro:true})); return; }
     const a = e.target.closest("[data-scaba]"); if (a){ SC.aba = a.dataset.scaba; desenharScBacklog(); return; }
     if (e.target.closest("#scDescartar")){ if (confirm("Descartar todas as mudanças do rascunho? Nada foi enviado ao Odoo.")){ SC.rasc = {}; SC.hist = []; scGuardar(); desenharScrum(); } return; }
     if (e.target.closest("#scDesf")){ scDesfazerUltima(); return; }
@@ -2966,8 +2991,10 @@ function scRevisar(){
   v.addEventListener("dragstart", e=>{ const el = e.target.closest("[data-scarr]"); if (!el) return; SC.arr = {id:+el.dataset.scarr, de:el.dataset.de}; el.classList.add("arrastando"); e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", el.dataset.scarr); } catch(_){} });
   v.addEventListener("dragend", ()=>{ SC.arr = null; v.querySelectorAll(".arrastando,.sobre").forEach(x=>x.classList.remove("arrastando","sobre")); });
   v.addEventListener("dragover", e=>{ if (!SC.arr) return; const z = e.target.closest("[data-scsoltar]"); if (!z) return; e.preventDefault(); v.querySelectorAll(".sobre").forEach(x=>x!==z && x.classList.remove("sobre")); z.classList.add("sobre"); });
-  v.addEventListener("drop", e=>{ if (!SC.arr) return; const z = e.target.closest("[data-scsoltar]"); if (!z) return; e.preventDefault(); const a = SC.arr; SC.arr = null; const alvo = z.dataset.scsoltar; scSoltar(a.id, alvo, a.de);
-    const [u, dia] = alvo.split("|"); if (dia && SC.rasc[a.id] && !scDias().includes(dia)) toast(`Em rascunho: ${limpaNome(scTarefa(a.id).nome)} para ${nomeUsuario(+u).split(" ")[0]} em ${DIAS[deIso(dia).getDay()].toLowerCase()} ${ddmm(dia)}`); });
+  v.addEventListener("drop", e=>{ if (!SC.arr) return; const z = e.target.closest("[data-scsoltar]"); if (!z) return; e.preventDefault(); const a = SC.arr; SC.arr = null; v.querySelectorAll(".sobre").forEach(x=>x.classList.remove("sobre")); const alvo = z.dataset.scsoltar; scSoltar(a.id, alvo, a.de);
+    const [u, dia] = alvo.split("|");
+    if (alvo==="backlog" && SC.rasc[a.id] && String(scTarefa(a.id).projeto_id)!==SC.proj) toast(`Em rascunho: ${limpaNome(scTarefa(a.id).nome)} volta ao backlog do projeto`);
+    if (dia && SC.rasc[a.id] && !scDias().includes(dia)) toast(`Em rascunho: ${limpaNome(scTarefa(a.id).nome)} para ${nomeUsuario(+u).split(" ")[0]} em ${DIAS[deIso(dia).getDay()].toLowerCase()} ${ddmm(dia)}`); });
   scBadge();
 })();
 
@@ -3792,6 +3819,7 @@ document.addEventListener("mousemove", e=>{
 });
 document.addEventListener("scroll", ()=> dicaFlut.style.opacity = 0, true);
 document.addEventListener("dragstart", ()=> dicaFlut.style.opacity = 0, true);
+document.addEventListener("click", ()=> dicaFlut.style.opacity = 0, true);
 /* ---------------- várias janelas (dois monitores) */
 /* ---------------- períodos (mês, trimestre, semestre, ano, tudo, personalizado) */
 const PER_N = {mes:1, trimestre:3, semestre:6, ano:12}, PER_ROT = {mes:"Mês", trimestre:"Trimestre", semestre:"Semestre", ano:"Ano", tudo:"Tudo", livre:"Personalizado"};
