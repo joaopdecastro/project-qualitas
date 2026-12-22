@@ -463,8 +463,30 @@ class Mesa:
         return {"odoo": [x for x in f["lista"] if x["ate"] >= lim.isoformat()], "erro": f.get("erro"),
                 "padrao": [d.isoformat() for d in padrao], "pessoais": pessoais, "pode_outros": self._gerente_algum()}
 
+    # Cargos (cadastro de funcionários do Odoo) que editam os prazos de todos os projetos:
+    # direção, gerência de projetos e coordenação de projetos. Precisa começar pelo cargo:
+    # "Gerente Administrativo" e "Assistente da Diretoria" não entram.
+    CARGO_GESTOR = re.compile(r"^(diretora?|direcao|diretoria)\b|^(gerente|gerencia|coordenadora?|coordenacao|coord\.?)(\s.*)?\bprojetos?\b")
+
+    def cargo(self):
+        """Meu cargo no Odoo. Guardado por 30 minutos; se a leitura falhar, tenta de novo na próxima."""
+        agora = utcnow()
+        c = getattr(self, "_cargo", None)
+        if not c or (agora - c[0]).total_seconds() > 1800:
+            e = self._eu_funcionario()
+            if not e:
+                return ""
+            c = self._cargo = (agora, str(e.get("job_title") or m2o(e.get("job_id"))[1] or "").strip())
+        return c[1]
+
+    def gestor(self):
+        """Pelo cargo: edita os prazos de qualquer projeto."""
+        return bool(self.CARGO_GESTOR.search(norm(self.cargo())))
+
     def _gerente_algum(self):
-        """Gerente de pelo menos um projeto: pode marcar folga para outra pessoa."""
+        """Gestor pelo cargo, ou gerente de pelo menos um projeto: pode marcar folga para outra pessoa."""
+        if self.gestor():
+            return True
         try:
             return bool(self.odoo.ler("project.project", [["user_id", "=", self.odoo.meu_uid()]], ["id"], limit=1))
         except OdooErro:
@@ -783,19 +805,22 @@ class Mesa:
                 sem.append({"id": t["id"], "nome": t.get("name") or "", "estagio": est, "sugerido": sug, "motivo": motivo})
         ger = m2o(pr[0].get("user_id"))
         return {"projeto": {"id": pid, "nome": pr[0]["name"], "gerente": ger[1], "gerente_id": ger[0]},
-                "pode_editar": ger[0] == uid, "tem_interno": bool(self._campos_marco()[1]),
+                "pode_editar": ger[0] == uid or self.gestor(), "cargo": self.cargo(), "tem_interno": bool(self._campos_marco()[1]),
                 "tem_etapa": bool(self._cm_ext["etapa"]), "tem_palavras": bool(self._cm_ext["palavras"]),
                 "marcos": marcos, "sem_marco": sem}
 
     def _gerente_ou_erro(self, pid):
         pr = self.odoo.ler("project.project", [["id", "=", int(pid)]], ["user_id"])
-        if not pr or m2o(pr[0].get("user_id"))[0] != self.odoo.meu_uid():
-            raise OdooErro("Só o gerente do projeto pode alterar os marcos.")
+        dono = m2o(pr[0].get("user_id"))[0] if pr else None
+        if not pr or (dono != self.odoo.meu_uid() and not self.gestor()):
+            raise OdooErro("Só o gerente do projeto, a direção, a gerência e a coordenação de projetos alteram os marcos. "
+                           f"Seu cargo no Odoo: {self.cargo() or 'não informado'}.")
+        return dono == self.odoo.meu_uid()
 
     def salvar_marcos(self, pid, marcos, remover=()):
         with self.trava:
             pid = int(pid)
-            self._gerente_ou_erro(pid)
+            meu = self._gerente_ou_erro(pid)
             campos, ci = self._campos_marco()
             ex = self._cm_ext
             antes = {m["id"]: m for m in self._ler_marcos(pid)}
@@ -862,6 +887,12 @@ class Mesa:
                     pass
             if not n:
                 return {"ok": True, "msg": "Nada mudou nos marcos"}
+            if not meu:   # prazo mexido por quem não é o gerente responsável: fica registrado no projeto
+                try:
+                    self.odoo.nota("project.project", pid, f"Prazos (marcos) alterados por {self.nome_usuario or 'um gestor'} "
+                                                          f"({self.cargo()}) pelo PROJECT: {n} {'mudança' if n == 1 else 'mudanças'}.")
+                except OdooErro:
+                    pass
             self.empilhar("marcos", desfaz)
             self.registrar("marcos", {"projeto": pid, "mudancas": n})
             return {"ok": True, "msg": f"Marcos salvos no Odoo ({n} {'mudança' if n == 1 else 'mudanças'})"}
@@ -1498,7 +1529,7 @@ class Mesa:
             lista.append(r)
         lista.sort(key=lambda r: (-(int(r["codigo"]) if r["codigo"].isdigit() else 0), r["nome"]))
         return {"estagios": [{"id": e["id"], "nome": e["name"], "fold": bool(e.get("fold"))} for e in est],
-                "projetos": lista, "eu": uid, "campos": {"interno": bool(cp["interno"]), "oficial": bool(cp["oficial"])}}
+                "projetos": lista, "eu": uid, "gestor": self.gestor(), "campos": {"interno": bool(cp["interno"]), "oficial": bool(cp["oficial"])}}
 
     def editar_projeto(self, pid, d):
         with self.trava:

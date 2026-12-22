@@ -2447,7 +2447,7 @@ async function escolherProjetoPrazos(){
   let d; try { d = KB.dados = await api("/api/kanban"); } catch(e){ toast(e.message,{erro:true}); return; }
   const eu = d.eu, lista = d.projetos.slice().sort((a,b)=>((b.gerente_id===eu)-(a.gerente_id===eu)) || (+b.codigo||0)-(+a.codigo||0));
   abrirModal(`${cabModal("DEFINIR PRAZOS")}<div class="mc">
-    <p class="sub" style="margin:0">Escolha o projeto. Os seus aparecem primeiro; só o gerente do projeto pode editar os prazos.</p>
+    <p class="sub" style="margin:0">Escolha o projeto. Os seus aparecem primeiro; ${d.gestor?"pelo seu cargo, você pode editar os de todos.":"você edita os que gerencia e consulta os demais."}</p>
     <input id="ppBusca" class="in" type="search" placeholder="Número, nome ou cliente" aria-label="Buscar projeto">
     <div class="pp-lista" id="ppLista"></div></div><footer><button type="button" class="btn" data-fechar>Fechar</button></footer>`);
   const desenhar = ()=>{ const q = semAcento($("#ppBusca").value.trim().toLowerCase());
@@ -2460,7 +2460,7 @@ function kbMarco(p){
   if (m && m.data){ const dd = (deIso(m.data)-deIso(hoje))/864e5, cl = dd<0?"atr":(dd<=7||(m.interno&&m.interno<hoje))?"perto":"";
     return `<span class="kbmk" data-kbmarcos="${p.id}" title="Prazos (marcos) do projeto: clique para ver ou editar"><span class="mkchip ${cl}" style="margin:0"><i></i>${esc(m.sigla)} · ${ddmm(m.data)}</span><span class="sub">${p.n_marcos} marco${p.n_marcos>1?"s":""}</span></span>`; }
   if (p.n_marcos) return `<span class="kbmk" data-kbmarcos="${p.id}"><span class="mkchip ok" style="margin:0"><i></i>marcos entregues</span></span>`;
-  return (p.gerente_id===KB.dados.eu) ? `<span class="kbmk def" data-kbmarcos="${p.id}" title="Cadastrar os prazos do cliente">◇ Definir prazos</span>` : `<span class="sub">sem prazos definidos</span>`;
+  return (p.gerente_id===KB.dados.eu || KB.dados.gestor) ? `<span class="kbmk def" data-kbmarcos="${p.id}" title="Cadastrar os prazos do cliente">◇ Definir prazos</span>` : `<span class="sub">sem prazos definidos</span>`;
 }
 document.addEventListener("click", e=>{ const m = e.target.closest("[data-kbmarcos]"); if (!m) return; e.stopPropagation(); e.preventDefault(); modalMarcos(+m.dataset.kbmarcos); }, true);
 $("#kbBusca").oninput = ()=> desenharKanban();
@@ -2562,7 +2562,7 @@ async function modalMarcos(pid, pacote){
     if ($("#mkVinc")) $("#mkVinc").onclick = ()=>{ fecharModal(); modalVincular(pid, info); };
   };
   abrirModal(`${cabModal("MARCOS DO PROJETO")}<div class="mc">
-    <div class="sub" style="margin-top:-6px">${esc(info.projeto.nome)} · gerente: ${esc(info.projeto.gerente||"—")}${ed?"":" · só o gerente edita"}</div>
+    <div class="sub" style="margin-top:-6px">${esc(info.projeto.nome)} · gerente: ${esc(info.projeto.gerente||"—")}${ed?"":` · só consulta: editam o gerente do projeto, a direção, a gerência e a coordenação de projetos. Seu cargo no Odoo: ${esc(info.cargo||"não informado")}`}</div>
     <datalist id="mkTipos">${TIPOS_MARCO.map(t=>`<option value="${t}">`).join("")}</datalist>
     <div class="mk-cab"><span></span><span>Marco</span><span>Data do cliente</span><span>Prazo interno</span><span>Situação · tarefas</span><span></span></div>
     <div id="mkLista" class="mk-lista"></div>
@@ -3223,9 +3223,9 @@ async function desenharPmAplicar(){
   const box = $("#pkAplicar");
   if (!PM.r || !PM.r.id){ box.innerHTML = '<span style="font-size:11px;letter-spacing:.14em;color:#F2A27E;font-weight:600">USAR EM UM PROJETO</span><span style="font-size:13px;color:#DDE0EA;line-height:1.5">Salve o pacote para poder usar.</span>'; return; }
   let kb; try { kb = KB.dados = KB.dados || await api("/api/kanban"); } catch(e){ box.innerHTML = `<span class="sub">${esc(e.message)}</span>`; return; }
-  const meus = kb.projetos.filter(p=>p.gerente_id===kb.eu).sort((a,b)=>(+b.codigo||0)-(+a.codigo||0));
+  const meus = kb.projetos.filter(p=>p.gerente_id===kb.eu || kb.gestor).sort((a,b)=>((b.gerente_id===kb.eu)-(a.gerente_id===kb.eu)) || (+b.codigo||0)-(+a.codigo||0));
   box.innerHTML = `<span style="font-size:11px;letter-spacing:.14em;color:#F2A27E;font-weight:600">USAR EM UM PROJETO</span>
-    <div class="fld"><label for="pmProj" style="color:#C8CBD8">Projeto (só os que você gerencia)</label><select id="pmProj" class="in" style="color:var(--ink)"><option value="">Escolha…</option>${meus.map(p=>`<option value="${p.id}" ${PM.proj===p.id?"selected":""}>${esc(p.codigo||"")} · ${esc(projCurto(p.nome))}</option>`).join("")}</select></div>
+    <div class="fld"><label for="pmProj" style="color:#C8CBD8">${kb.gestor?"Projeto (os seus primeiro)":"Projeto (só os que você gerencia)"}</label><select id="pmProj" class="in" style="color:var(--ink)"><option value="">Escolha…</option>${meus.map(p=>`<option value="${p.id}" ${PM.proj===p.id?"selected":""}>${esc(p.codigo||"")} · ${esc(projCurto(p.nome))}</option>`).join("")}</select></div>
     <div id="pmPrev" style="background:rgba(255,255,255,.06);border-radius:12px;padding:12px;font-size:12.5px;color:#DDE0EA;line-height:1.55">${meus.length?"Escolha o projeto para ver o que entra.":"Você não é gerente de nenhum projeto em andamento."}</div>
     <button type="button" class="btn pri" id="pmUsar" disabled style="height:46px;justify-content:center">Abrir os marcos do projeto com este pacote</button>
     <span style="font-size:11.5px;color:#C8CBD8;line-height:1.5;margin-top:auto">Nada vai para o Odoo daqui. A janela de marcos abre com os novos marcos em rascunho, para você pôr as datas do cliente.</span>`;
