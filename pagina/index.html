@@ -3987,8 +3987,10 @@ async function abrirNovaJanela(){
 $("#novaJanelaBtn").onclick = abrirNovaJanela;
 document.addEventListener("keydown", e=>{ if ((e.ctrlKey||e.metaKey) && e.shiftKey && (e.key==="N"||e.key==="n")){ e.preventDefault(); abrirNovaJanela(); } });
 
-carregar().then(()=>{ S.ini = segunda(deIso(S.dados.hoje)); setTimeout(lembrarFecharDia, 2500);
-  { const h = decodeURIComponent(location.hash.slice(1)).split("/"); if (h[0] && VISTAS[h[0]] && h[0]!=="inicio") mudarVista(h[0], h[1]); else carregarInicio(); }
+/* avisa a tela de abertura até onde já carregou */
+const abertura = n => { api("/api/abertura", {etapa:n}).catch(()=>{}); };
+carregar().finally(()=>abertura(3)).then(()=>{ if (!S.dados) return abertura(4); S.ini = segunda(deIso(S.dados.hoje)); setTimeout(lembrarFecharDia, 2500);
+  { const h = decodeURIComponent(location.hash.slice(1)).split("/"); if (h[0] && VISTAS[h[0]] && h[0]!=="inicio"){ mudarVista(h[0], h[1]); abertura(4); } else carregarInicio().finally(()=>abertura(4)); }
   api("/api/planejar?ini="+iso(S.ini)).then(l=>{ const b = $("#nSobras"); b.textContent = l.length; b.classList.toggle("oculto", !l.length); }).catch(()=>{});
 });
 setInterval(()=>{ if (!$("#fundo") && !document.hidden && !arrastando) carregar(); }, 120000);

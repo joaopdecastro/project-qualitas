@@ -59,23 +59,190 @@ def aviso(titulo, texto):
         registrar(f"{titulo}: {texto}")
 
 
-def abrir_janela(url, nova=False):
-    """Janela própria (WebView2). Sem WebView2, usa o Edge em modo aplicativo."""
+def preparar_webview():
+    """Carrega a biblioteca da janela (WebView2). Devolve (webview, opções do start)."""
     try:
         import ctypes
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Qualitas.PROJECT")
     except Exception:  # noqa: BLE001
         pass
+    dll = os.path.join(os.path.dirname(sys.executable), f"python{sys.version_info[0]}{sys.version_info[1]}.dll")
+    if os.path.isfile(dll):
+        os.environ.setdefault("PYTHONNET_PYDLL", dll)
+    import webview
+    dados = os.path.join(os.environ.get("LOCALAPPDATA") or BASE, "PROJECT", "janela")
+    os.makedirs(dados, exist_ok=True)
+    return webview, dict(gui="edgechromium", icon=ICONE, private_mode=False, storage_path=dados)
+
+
+JANELA = dict(width=1300, height=860, min_size=(1100, 680), background_color="#F4F1EA", text_select=True)
+
+
+class Abertura:
+    """Tela de abertura: janela pequena com as etapas do carregamento, enquanto a principal carrega escondida.
+    Se algo aqui falhar, o PROJECT abre do jeito antigo (abrir_janela)."""
+    TENTAR_A_CADA = 15   # segundos, quando o Odoo não responde
+    ESPERA_PAGINA = 25   # a janela principal aparece mesmo que a página não avise que terminou
+
+    def __init__(self, versao):
+        self.versao = versao
+        self.ativa = False           # a tela está de pé e pode mostrar falhas
+        self.no_navegador = False
+        self._resolvida = threading.Event()   # a tela já subiu, ou já se sabe que não vai subir
+        self.acabou = False
+        self.decisao = None
+        self._acorda = threading.Event()
+
+    # botões da tela (chamados pela página)
+    def tentar(self):
+        self.decisao = True
+        self._acorda.set()
+
+    def configurar(self):
+        self.decisao = False
+        self._acorda.set()
+
+    def fechar(self):
+        os._exit(0)
+
+    def _js(self, codigo):
+        try:
+            self._win.evaluate_js(codigo)
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _html(self):
+        import base64
+        with open(os.path.join(BASE, "pagina", "abertura.html"), encoding="utf-8") as f:
+            html = f.read()
+        with open(os.path.join(BASE, "pagina", "logo.png"), "rb") as f:
+            logo = "data:image/png;base64," + base64.b64encode(f.read()).decode()
+        return html.replace("__LOGO__", logo).replace("__VERSAO__", self.versao)
+
+    def ao_falhar(self, msg):
+        """O Odoo não respondeu. Mostra a falha e espera: True = tentar de novo; False = abrir o assistente."""
+        self._resolvida.wait(15)   # sem internet a falha chega antes de a tela terminar de abrir
+        if not self.ativa:
+            return False
+        registrar(f"Odoo sem resposta ao abrir: {msg}")
+        self._acorda.clear()
+        self.decisao = True
+        try:
+            self._win.on_top = False
+        except Exception:  # noqa: BLE001
+            pass
+        self._js(f"falhou({json.dumps(msg)}, {self.TENTAR_A_CADA})")
+        self._acorda.wait(self.TENTAR_A_CADA)
+        if self.decisao:
+            self._js("etapa(1)")
+        return self.decisao
+
+    def _cantos(self):
+        """Cantos arredondados no Windows 11."""
+        try:
+            import ctypes
+            v = ctypes.c_int(2)
+            ctypes.windll.dwmapi.DwmSetWindowAttribute(self._win.native.Handle.ToInt32(), 33, ctypes.byref(v), 4)
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _conduzir(self, webview, estado, pronto, etapa_pagina):
+        principal = None
+        try:
+            self._cantos()
+            self._win.events.loaded.wait(10)
+            self._js("etapa(1)")
+            self.ativa = True
+            self._resolvida.set()
+            pronto.wait()
+            self.ativa = False
+            if estado.get("erro"):
+                self.acabou = True
+                self._win.destroy()
+                return
+            config = estado.get("modo") == "config"
+            if not config:
+                self._js("etapa(2)")
+            principal = webview.create_window("PROJECT", estado["url"], hidden=True, maximized=True, **JANELA)
+            if config:
+                principal.events.loaded.wait(10)
+            else:
+                limite, vista = time.time() + self.ESPERA_PAGINA, 2
+                while time.time() < limite:
+                    n = etapa_pagina()
+                    if n >= 3 and vista < 3:
+                        self._js("etapa(3)")
+                        vista = 3
+                    if n >= 4:
+                        self._js("etapa(4)")
+                        time.sleep(0.25)   # deixa o último andar aparecer
+                        break
+                    time.sleep(0.08)
+        except Exception:  # noqa: BLE001
+            registrar("Falha na tela de abertura:\n" + traceback.format_exc())
+            self.ativa = False
+            self._resolvida.set()
+        # daqui em diante, aconteça o que for, a janela principal precisa aparecer
+        self.acabou = True
+        try:
+            if principal is None:
+                pronto.wait()
+                principal = webview.create_window("PROJECT", estado["url"], maximized=True, **JANELA)
+            else:
+                principal.show()
+        except Exception:  # noqa: BLE001
+            registrar("Falha ao mostrar a janela:\n" + traceback.format_exc())
+            self.no_navegador = True
+            webbrowser.open(estado["url"])
+        try:
+            self._win.destroy()
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _fechou(self, *_):
+        if not self.acabou:   # fechada pela pessoa (Alt+F4) antes de o PROJECT abrir
+            os._exit(0)
+
+    def rodar(self, estado, pronto, etapa_pagina):
+        """Mostra a tela e segura até a janela principal fechar. False = não deu, usar o jeito antigo."""
+        try:
+            webview, opcoes = preparar_webview()
+            api = BotoesAbertura(self)
+            self._win = webview.create_window("PROJECT", html=self._html(), js_api=api, width=860, height=470, resizable=False,
+                                              frameless=True, easy_drag=False, on_top=True, background_color="#121A33")
+            self._win.events.closed += self._fechou
+            webview.start(self._conduzir, (webview, estado, pronto, etapa_pagina), **opcoes)
+            if self.no_navegador:
+                threading.Event().wait()   # mantém o servidor vivo para o navegador
+            return self.acabou
+        except Exception:  # noqa: BLE001
+            self.ativa = False
+            self._resolvida.set()
+            registrar("Tela de abertura indisponível:\n" + traceback.format_exc())
+            return False
+
+
+class BotoesAbertura:
+    """Só o que os botões da tela podem chamar."""
+    def __init__(self, abertura):
+        self._abertura = abertura
+
+    def tentar(self):
+        self._abertura.tentar()
+
+    def configurar(self):
+        self._abertura.configurar()
+
+    def fechar(self):
+        self._abertura.fechar()
+
+
+def abrir_janela(url, nova=False):
+    """Janela própria (WebView2). Sem WebView2, usa o Edge em modo aplicativo."""
     try:
-        dll = os.path.join(os.path.dirname(sys.executable), f"python{sys.version_info[0]}{sys.version_info[1]}.dll")
-        if os.path.isfile(dll):
-            os.environ.setdefault("PYTHONNET_PYDLL", dll)
-        import webview
-        dados = os.path.join(os.environ.get("LOCALAPPDATA") or BASE, "PROJECT", "janela")
-        os.makedirs(dados, exist_ok=True)
-        webview.create_window("PROJECT", url, width=1300, height=860, min_size=(1100, 680),
-                              background_color="#F4F1EA", text_select=True, maximized=not nova)
-        webview.start(gui="edgechromium", icon=ICONE, private_mode=False, storage_path=dados)
+        webview, opcoes = preparar_webview()
+        webview.create_window("PROJECT", url, maximized=not nova, **JANELA)
+        webview.start(**opcoes)
         return True
     except Exception:  # noqa: BLE001
         registrar("Janela própria indisponível, tentando o Edge:\n" + traceback.format_exc())
@@ -124,6 +291,7 @@ def main():
 
     pronto = threading.Event()
     estado = {}
+    abertura = Abertura(project.VERSAO)
 
     def ao_iniciar(url, modo):
         estado["url"], estado["modo"] = url, modo
@@ -131,13 +299,16 @@ def main():
 
     def rodar():
         try:
-            project.executar(demo=demo, porta=porta, ao_iniciar=ao_iniciar)
+            project.executar(demo=demo, porta=porta, ao_iniciar=ao_iniciar, ao_falhar=abertura.ao_falhar)
         except BaseException as e:  # noqa: BLE001
             estado["erro"] = f"{type(e).__name__}: {e}"
             registrar(traceback.format_exc())
             pronto.set()
 
     threading.Thread(target=rodar, daemon=True).start()
+    mostrou = abertura.rodar(estado, pronto, lambda: project.ABERTURA["etapa"])
+    if mostrou and not estado.get("erro"):
+        return
     if not pronto.wait(60) or estado.get("erro"):
         aviso("PROJECT", "O PROJECT não conseguiu iniciar.\n\n" + estado.get("erro", "Tempo esgotado.")
               + f"\n\nDetalhes em:\n{LOG}")

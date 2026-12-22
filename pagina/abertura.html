@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Abrindo o PROJECT</title>
+<style>
+/* sem nada da internet: esta tela aparece antes de qualquer conexão */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#121A33;overflow:hidden;user-select:none;cursor:default}
+body{font-family:Inter,"Segoe UI",Arial,sans-serif;color:#fff;display:flex;position:relative}
+.esq{flex:0 0 324px;padding-left:44px;display:flex;flex-direction:column;justify-content:center;gap:16px}
+.logo{width:220px;display:block}
+.marca{font-family:Jost,"Century Gothic","Segoe UI",Arial,sans-serif;font-size:22px;letter-spacing:.3em;color:#E08A63}
+.marca b{font-weight:700}
+.dir{flex:1;display:flex;align-items:center;justify-content:center;min-width:0;padding-right:14px}
+svg text{font-family:inherit}
+.rod{position:absolute;left:44px;bottom:22px;font-size:12px;color:rgba(255,255,255,.55)}
+#x{position:absolute;top:10px;right:10px;width:34px;height:34px;border:0;border-radius:8px;background:none;color:rgba(255,255,255,.55);font-size:18px;cursor:pointer}
+#x:hover{background:rgba(255,255,255,.1);color:#fff}
+#falha{display:none;flex-direction:column;gap:12px;padding-right:12px}
+.falhou #falha{display:flex}
+#falha h1{margin:4px 0 0;font-size:19px;font-weight:600;line-height:1.25;color:#F4F1EA}
+#falha p{margin:0;font-size:13px;line-height:1.5;color:rgba(255,255,255,.78)}
+#falha div{display:flex;gap:8px;flex-wrap:wrap}
+#falha button{border-radius:10px;padding:10px 14px;font:600 13px/1 inherit;font-family:inherit;cursor:pointer;border:1px solid rgba(255,255,255,.35);background:none;color:#fff}
+#falha #tentar{background:#C94F2A;border-color:#C94F2A}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.a rect,.a text,.a path,.a line{transition:opacity .25s}
+.a .feito,.a .vez{opacity:0}.a .espera{opacity:1}
+.a.ok .feito,.a.agora .vez{opacity:1}.a.ok .espera,.a.agora .espera{opacity:0}
+.sobe{stroke-dasharray:74;stroke-dashoffset:74}
+.agora .sobe{animation:sobe 1.8s ease-out infinite}
+.falhou .agora .sobe{animation:none;stroke-dasharray:5 6;stroke-dashoffset:0;opacity:.6}
+@keyframes sobe{0%{stroke-dashoffset:74}70%,100%{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.agora .sobe{animation:none;stroke-dashoffset:0}}
+</style></head>
+<body>
+<div class="esq pywebview-drag-region"><img class="logo" src="__LOGO__" alt="Qualitas Estrutural"><div class="marca" aria-label="PROJECT"><b>PRO</b>JECT</div>
+  <div id="falha" role="alert"><h1 id="fT">Não consegui falar com o Odoo</h1><p id="fP"></p><div><button type="button" id="tentar">Tentar agora</button><button type="button" id="conf">Conexão com o Odoo…</button></div></div></div>
+<div class="dir" id="predio"></div>
+<div class="rod" id="rod">Versão __VERSAO__</div>
+<div id="vivo" role="status" style="position:absolute;left:-9999px"></div>
+<button type="button" id="x" aria-label="Cancelar e fechar" title="Cancelar e fechar">✕</button>
+<script>
+const FAZ = ["Abrindo o PROJECT","Conectando ao Odoo","Buscando suas tarefas","Preparando seus números"], FEZ = ["PROJECT aberto","Odoo conectado","Tarefas carregadas","Tudo pronto"];
+(function(){
+  const x0=40, dx=110, nx=4, pe=84, base=410, L=x0+dx*3, X=[0,1,2,3].map(i=>x0+i*dx); let g="";
+  X.forEach((x,i)=>{ g += `<line x1="${x}" x2="${x}" y1="34" y2="${base+26}" stroke="#fff" stroke-opacity=".10" stroke-dasharray="10 5 2 5"/><circle cx="${x}" cy="18" r="13" fill="none" stroke="#fff" stroke-opacity=".32"/><text x="${x}" y="22.5" font-size="13" text-anchor="middle" fill="#fff" fill-opacity=".6">${"ABCD"[i]}</text>
+    <path d="M${x-20} ${base+18}h40v-10h-13v-8h-14v8h-13z" fill="#fff" fill-opacity=".22"/>`; });
+  g += `<line x1="0" x2="${L+40}" y1="${base}" y2="${base}" stroke="#fff" stroke-opacity=".45" stroke-width="1.5"/>`;
+  for (let k=0;k<4;k++){
+    const y1=base-k*pe, y=y1-pe, ly=y+6;
+    const cota = (c,op,t,p)=>`<line x1="${L+34}" x2="${L+84}" y1="${ly}" y2="${ly}" stroke="${c}" stroke-opacity="${op*.6}"/><path d="M${L+84} ${ly}l-6 -9h12z" fill="${c}" fill-opacity="${op}"/><text x="${L+104}" y="${ly+7}" font-size="21" font-weight="${p}" fill="${c}" fill-opacity="${op}"${p===600?` id="t${k}"`:""}>${t}</text>`;
+    g += `<g class="a" id="a${k}"><g class="espera">${X.map(x=>`<rect x="${x-6}" y="${y+12}" width="12" height="${pe-12}" fill="none" stroke="#fff" stroke-opacity=".16"/>`).join("")}<rect x="${x0-22}" y="${y}" width="${L-x0+44}" height="12" fill="none" stroke="#fff" stroke-opacity=".2"/>${cota("#fff",.5,FAZ[k],400)}</g>
+      <g class="vez">${X.map(x=>`<line class="sobe" x1="${x}" x2="${x}" y1="${y1}" y2="${y+10}" stroke="#E08A63" stroke-width="12"/>`).join("")}<rect x="${x0-22}" y="${y}" width="${L-x0+44}" height="12" fill="none" stroke="#E08A63" stroke-width="1.5" stroke-dasharray="5 4"/>${cota("#E08A63",1,FAZ[k]+"…",600)}</g>
+      <g class="feito">${X.map(x=>`<rect x="${x-6}" y="${y+10}" width="12" height="${pe-10}" fill="#F4F1EA"/>`).join("")}<rect x="${x0-22}" y="${y}" width="${L-x0+44}" height="12" fill="#F4F1EA"/>${cota("#F4F1EA",1,FEZ[k],400)}</g></g>`;
+  }
+  document.getElementById("predio").innerHTML = `<svg width="100%" viewBox="0 0 ${L+396} ${base+34}" aria-hidden="true">${g}</svg>`;
+})();
+const $ = id => document.getElementById(id);
+let atual = 0, timer = null;
+function etapa(n){   /* n = etapa em andamento (0 a 3); 4 = tudo pronto */
+  atual = n; clearInterval(timer); document.body.classList.remove("falhou");
+  for (let k=0;k<4;k++){ $("a"+k).classList.toggle("ok", k<n); $("a"+k).classList.toggle("agora", k===n); $("t"+k).textContent = FAZ[k]+"…"; }
+  $("vivo").textContent = n<4 ? FAZ[n] : "Tudo pronto";
+}
+function falhou(msg, segundos){
+  document.body.classList.add("falhou"); $("t"+atual).textContent = "Sem resposta do Odoo";
+  let s = segundos; const diz = ()=>{ $("fP").textContent = `Confira a internet deste computador. Tento de novo em ${s} s.`; };
+  $("falha").title = msg || ""; diz(); clearInterval(timer);
+  timer = setInterval(()=>{ s = Math.max(0, s-1); diz(); }, 1000);
+}
+const chama = f => { try { window.pywebview.api[f](); } catch(e){} };
+$("tentar").onclick = ()=>chama("tentar"); $("conf").onclick = ()=>chama("configurar"); $("x").onclick = ()=>chama("fechar");
+document.addEventListener("contextmenu", e=>e.preventDefault());
+etapa(0);
+</script>
+</body></html>

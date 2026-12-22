@@ -36,7 +36,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSAO = "1.12.1"
+VERSAO = "1.13.0"
 PRODUTIVIDADE = False  # relatório da equipe para gerentes: pronto, guardado para outra atualização
 URL_VERSOES = "https://raw.githubusercontent.com/joaopdecastro/project-qualitas-versoes/main/versao.json"
 # primeira execução a partir do repositório: cria o config.ini a partir do modelo
@@ -3542,6 +3542,7 @@ class Escritorio:
 # ================================================================ configuração do Odoo (assistente)
 ARQ_CONFIG = os.path.join(BASE, "config.ini")
 REINICIAR = threading.Event()
+ABERTURA = {"etapa": 0}  # até onde a página já carregou (3 = tarefas, 4 = tela pronta); a tela de abertura acompanha
 
 
 def configurado(cfg):
@@ -4007,6 +4008,9 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                     r = abrir_externo(d.get("url"))
                 elif a == "atualizar":
                     r = iniciar_atualizacao(cfg)
+                elif a == "abertura":
+                    ABERTURA["etapa"] = max(ABERTURA["etapa"], int(d.get("etapa") or 0))
+                    return self.enviar(200, {"ok": True})
                 elif a == "nova_janela":
                     r = nova_janela(str(d.get("vista") or ""), self.server.server_address[1], demo)
                 elif a == "aplicar_scrum":
@@ -4128,8 +4132,9 @@ def teste(cfg):
     print("Tudo certo.")
 
 
-def preparar_servidor(demo=False, porta=None):
+def preparar_servidor(demo=False, porta=None, ao_falhar=None):
     """Monta o servidor certo para o momento: o PROJECT normal ou o assistente de configuração.
+    ao_falhar(mensagem): chamado quando o Odoo não responde; True = tentar de novo, False = abrir o assistente.
     Devolve (servidor, url, modo, escritorio)."""
     cfg = Config(ARQ_CONFIG)
     porta = porta or cfg.porta
@@ -4151,10 +4156,15 @@ def preparar_servidor(demo=False, porta=None):
         erro = None
         if configurado(cfg):
             mesa = Mesa(cfg, Odoo(cfg))
-            try:
-                mesa.preparar()
-            except Exception as e:  # noqa: BLE001
-                erro = f"Não consegui conectar ao Odoo: {e}"
+            while True:
+                try:
+                    mesa.preparar()
+                    break
+                except Exception as e:  # noqa: BLE001
+                    if isinstance(e, OdooTemporario) and ao_falhar and ao_falhar(str(e)):
+                        continue
+                    erro = f"Não consegui conectar ao Odoo: {e}"
+                    break
         else:
             erro = ""
         if erro is not None:
@@ -4177,11 +4187,11 @@ def preparar_servidor(demo=False, porta=None):
     return srv, f"http://localhost:{porta}", "demo" if demo else "normal", escritorio
 
 
-def executar(demo=False, porta=None, ao_iniciar=None):
+def executar(demo=False, porta=None, ao_iniciar=None, ao_falhar=None):
     """Roda o servidor; quando a configuração do Odoo é salva, recomeça já conectado."""
     while True:
         REINICIAR.clear()
-        srv, url, modo, esc = preparar_servidor(demo, porta)
+        srv, url, modo, esc = preparar_servidor(demo, porta, ao_falhar)
         t = threading.Thread(target=srv.serve_forever, daemon=True)
         t.start()
         if ao_iniciar:
