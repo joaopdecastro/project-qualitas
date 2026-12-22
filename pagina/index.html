@@ -781,6 +781,9 @@ html.noite .zona.dia-meio{background:repeating-linear-gradient(135deg,rgba(255,2
 .fd-op{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);cursor:pointer}
 .fd-op.on{border-color:var(--coral)}.fd-op>span{flex:1;min-width:0}.fd-op input[type=radio]{accent-color:var(--coral);margin-top:2px}
 .fd-sel{display:flex;gap:8px;margin-top:8px}.fd-sel select{flex:1;min-width:0}.fd-sel .in{height:36px}.fd-sel #fdSH{width:84px}
+.cc-op{display:flex;gap:8px;flex-wrap:wrap}.cc-op .btn{height:44px;flex:1 1 200px;justify-content:center}
+.cc-l{display:grid;grid-template-columns:1fr 160px auto;gap:10px;align-items:end}.cc-l .btn{height:44px;white-space:nowrap}
+@media (max-width:560px){.cc-l{grid-template-columns:1fr}}
 .pr-corpo{display:flex;flex-direction:column;gap:14px}
 .pr-volta{background:none;border:0;padding:0;text-align:left;cursor:pointer}
 .pr-linha{display:flex;gap:14px;align-items:stretch}
@@ -1629,7 +1632,7 @@ document.addEventListener("click", async ev=>{
   const b = ev.target.closest("button"); if (!b) return;
   const ds = b.dataset;
   if (ds.vista) return mudarVista(ds.vista, ds.aba);
-  if (ds.concluir) return acao("concluir", {id:+ds.concluir});
+  if (ds.concluir) return modalConcluir(+ds.concluir);
   if (ds.pend) return modalPendencia(+ds.pend);
   if (ds.reabrir) return acao("reabrir", {id:+ds.reabrir});
   if (ds.dup) return acao("duplicar", {id:+ds.dup});
@@ -1815,6 +1818,32 @@ function escFecha(e){ if (e.key==="Escape") fecharModal(); }
 function fecharModal(){ if ($("#detalheProj")) PR.aberto = null; $("#modais").innerHTML = ""; document.removeEventListener("keydown", escFecha); }
 const cabModal = t => `<header><h2>${t}</h2><button type="button" class="ib" data-fechar aria-label="Fechar" style="width:36px;height:36px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>`;
 
+/* concluir: pergunta as horas antes (tarefa de outra pessoa conclui direto, porque as horas iriam no seu nome) */
+async function modalConcluir(id){
+  let t = null; try { t = achar(id); } catch(e){}
+  if (!t || t.gastas===undefined){ try { t = await api("/api/tarefa?id="+id); } catch(e){ toast(e.message, {erro:true}); return; } }
+  const us = await garantirUsuarios().catch(()=>null);
+  if (us && us.eu && t.pessoas_ids && t.pessoas_ids.length && !t.pessoas_ids.includes(us.eu)) return acao("concluir", {id}).catch(()=>{});
+  const hoje = S.dados.hoje, prev = +t.horas||0, ja = +t.gastas||0, falta = +(prev-ja).toFixed(2), cr = S.dados.crono && S.dados.crono.id===t.id ? S.dados.crono : null;
+  const hc = cr ? Math.max(0, +((Date.now() - S.offsetUTC - new Date(cr.inicio+"Z").getTime())/36e5).toFixed(2)) : 0;
+  const temC = hc >= 1/60, temP = falta > 0.01, diaT = t.dia_fim || t.dia, dia = !temC && diaT && diaT < hoje ? diaT : hoje;
+  const partes = [prev?`previstas <b>${fmtH(prev)}</b>`:"sem horas previstas", ja?`já lançadas <b>${fmtH(ja)}</b>`:"", temC?`cronômetro <b>${fmtH(hc)}</b>`:""].filter(Boolean).join(" · ");
+  abrirModal(`${cabModal("CONCLUIR TAREFA")}<div class="mc">
+    <div style="font-size:14px"><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span> <b>${esc(limpaNome(t.nome))}</b><div class="sub" style="margin-top:4px">${partes}</div></div>
+    <b style="font-size:14px">Quantas horas você quer lançar?</b>
+    ${temC||temP ? `<div class="cc-op">${temC?`<button type="button" class="btn pri" data-cch="${hc}">Usar o cronômetro: ${fmtH(hc)}</button>`:""}${temP?`<button type="button" class="btn${temC?"":" pri"}" data-cch="${falta}">${ja?`Lançar o que falta: ${fmtH(falta)}`:`Confirmar o previsto: ${fmtH(falta)}`}</button>`:""}</div>` : ""}
+    <div class="cc-l"><div class="fld"><label for="ccH">${temC||temP?"Ou outro valor":"Horas"}</label><input id="ccH" class="in" placeholder="ex.: 2h ou 1h30" autocomplete="off"></div>
+      <div class="fld"><label for="ccD">Dia das horas</label><input id="ccD" class="in" type="date" value="${dia}" max="${hoje}"></div>
+      <button type="button" class="btn${temC||temP?"":" pri"}" id="ccOk">Lançar e concluir</button></div></div>
+  <footer><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn" id="ccSem" title="${temC?"O tempo do cronômetro é descartado":""}">Concluir sem lançar${temC?" (descarta o cronômetro)":""}</button></footer>`);
+  const vai = h => { const d = $("#ccD").value; if (h>0 && (!d || d>hoje)){ toast("Escolha um dia até hoje", {erro:true}); $("#ccD").focus(); return; }
+    fecharModal(); acao("concluir", {id, horas:h, dia:d||hoje}).catch(()=>{}); };
+  document.querySelectorAll("[data-cch]").forEach(b=> b.onclick = ()=>vai(+b.dataset.cch));
+  $("#ccSem").onclick = ()=>vai(0);
+  $("#ccOk").onclick = ()=>{ const h = +lerH($("#ccH").value).toFixed(2); if (!(h>0 && h<=24)){ toast("Informe as horas (ex.: 2h ou 1h30)", {erro:true}); $("#ccH").focus(); return; } vai(h); };
+  $("#ccH").addEventListener("keydown", e=>{ if (e.key==="Enter"){ e.preventDefault(); $("#ccOk").click(); } });
+  const f = $("[data-cch]") || $("#ccH"); if (f) f.focus();
+}
 function modalPendencia(id){
   const t = achar(id);
   abrirModal(`${cabModal("COM PENDÊNCIAS")}<div class="mc"><p style="margin:0;font-size:14px"><b>${esc(limpaNome(t.nome))}</b> vai para <b>Alterações solicitadas</b> e Status <b>Com pendências</b>. Ela continua na lista "Com pendências" até você resolver.</p>

@@ -884,7 +884,7 @@ function abrirMenuTarefa(id, el, x, y) {
     if (b.dataset.m === "editar") MESA.editarTarefaId(id);
     else if (b.dataset.m === "duplicar") MESA.acao("duplicar", {id}).catch(() => {});
     else if (b.dataset.m === "dividir") MESA.modalDividir(id);
-    else if (b.dataset.m === "concluir") MESA.acao("concluir", {id}).catch(() => {});
+    else if (b.dataset.m === "concluir") MESA.modalConcluir(id);
     else MESA.excluirTarefa(id); });
   m.querySelector("button").focus();
 }

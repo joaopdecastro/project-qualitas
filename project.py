@@ -1714,20 +1714,53 @@ class Mesa:
             self.registrar("mover", {"motivo": motivo, "itens": textos, "movidas": estrut})
             return {"ok": True, "msg": textos[0] if len(textos) == 1 else f"{len(textos)} tarefas movidas"}
 
-    def concluir(self, tid, pendencia=False, nota=""):
+    def concluir(self, tid, pendencia=False, nota="", horas=None, dia=None):
+        """horas = None: como sempre (o cronômetro, se estiver ligado nela, é lançado).
+        horas = número (0 = nenhuma): a pessoa escolheu; vale no lugar do cronômetro, no dia informado."""
         with self.trava:
             c = self.preparar()
-            parado = self.parar_crono(se_for=tid)
             brutas = self.ler_brutas([tid])
+            linhas = []
+            if horas is None:
+                parado = self.parar_crono(se_for=tid)
+            else:
+                horas = round(float(horas), 2)
+                if not 0 <= horas <= 24:
+                    raise OdooErro("Informe as horas entre 0 e 24 (ex.: 2h ou 1h30).")
+                dia = dt.date.fromisoformat(dia) if dia else self.hoje()
+                if dia > self.hoje():
+                    raise OdooErro("O dia das horas não pode ser no futuro.")
+                parado = fmt_h(horas) if horas else None
+                if horas:
+                    pid, _ = m2o((brutas.get(tid) or {}).get("project_id"))
+                    linhas = self.odoo.criar("account.analytic.line", [{
+                        "task_id": tid, "project_id": pid, "unit_amount": horas,
+                        "name": "PROJECT · lançamento", "date": dia.isoformat()}])
             antes = self.guardar_antes(brutas, ["state"] + ([c["status"]] if c.get("status") else []))
             if pendencia:
                 v = {"state": PENDENTE, **self.vals_status("Com pendências")}
             else:
                 v = {"state": FEITO, **self.vals_status("Concluída")}
-            self.odoo.gravar("project.task", [tid], v)
+            try:
+                self.odoo.gravar("project.task", [tid], v)
+            except OdooErro:
+                if linhas:   # não concluiu: não deixa as horas lançadas sozinhas
+                    self.odoo.apagar("account.analytic.line", list(linhas))
+                raise
+            if horas is not None:
+                atual = self.crono()
+                if atual and atual.get("id") == tid:
+                    try:
+                        os.remove(ARQ_CRONO)
+                    except OSError:
+                        pass
+                if horas:
+                    self.registrar("horas", {"id": tid, "horas": horas, "dia": dia.isoformat()})
             if nota.strip():
                 self.odoo.nota("project.task", tid, ("Pendência: " if pendencia else "") + nota.strip())
             nome = (brutas.get(tid) or {}).get("name", "")
+            if linhas:
+                antes = antes + [{"tipo": "apagar", "modelo": "account.analytic.line", "ids": list(linhas)}]
             self.empilhar("concluir", antes)
             self.registrar("concluir_com_pendencias" if pendencia else "concluir", {"id": tid, "nome": nome, "nota": nota})
             extra = f" · {parado} lançadas" if parado else ""
@@ -3297,7 +3330,7 @@ class OdooFalso:
             if t["id"] == tid:
                 t["effective_hours"] = round(t.get("effective_hours", 0) + horas, 2)
                 pnome = t["project_id"]
-                self.horas.append({"id": len(self.horas) + 1, "user_id": [2, "Você"], "task_id": [tid, t["name"]],
+                self.horas.append({"id": max((h["id"] for h in self.horas), default=0) + 1, "user_id": [2, "Você"], "task_id": [tid, t["name"]],
                                    "project_id": pnome, "unit_amount": horas, "date": dia or self.hoje.isoformat(),
                                    "name": "Mesa", "active": True})
 
@@ -3360,6 +3393,13 @@ class OdooFalso:
                   "resource.calendar.leaves": self.folgas_tab, "hr.employee.public": self.funcionarios, "resource.resource": self.recursos,
                   "resource.calendar.attendance": self.expediente, "project.milestone": self.marcos}.get(modelo)
         if metodo == "unlink":
+            if modelo == "account.analytic.line":
+                for h in [h for h in self.horas if h["id"] in kw["ids"]]:
+                    for t in self.tarefas:
+                        if t["id"] == h["task_id"][0]:
+                            t["effective_hours"] = round(t.get("effective_hours", 0) - h["unit_amount"], 2)
+                    self.horas.remove(h)
+                return True
             tabela[:] = [x for x in tabela if x["id"] not in kw["ids"]]
             return True
         if metodo == "search_read":
@@ -3398,7 +3438,7 @@ class OdooFalso:
             for v in kw["vals_list"]:
                 if modelo == "account.analytic.line":
                     self.lancar(v["task_id"], v["unit_amount"], v.get("date"))
-                    ids.append(len(self.horas))
+                    ids.append(self.horas[-1]["id"])
                     continue
                 self.prox += 1
                 agora = utcnow().strftime("%Y-%m-%d %H:%M:%S")
@@ -4069,7 +4109,7 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                 elif a == "mover":
                     r = mesa.mover(d["movimentos"], d.get("motivo") or "PROJECT")
                 elif a == "concluir":
-                    r = mesa.concluir(int(d["id"]), bool(d.get("pendencia")), d.get("nota") or "")
+                    r = mesa.concluir(int(d["id"]), bool(d.get("pendencia")), d.get("nota") or "", d.get("horas"), d.get("dia") or None)
                 elif a == "reabrir":
                     r = mesa.reabrir(int(d["id"]))
                 elif a == "previa":
