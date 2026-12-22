@@ -115,15 +115,31 @@ select,input[type=search]{font-size:13px;min-height:36px;padding:0 10px;border-r
 /* equipe */
 .hm td.c{text-align:center;font-weight:600;font-size:12px;padding:0;height:36px;min-width:54px;cursor:pointer;border-left:2px solid var(--card)}
 .hm td.c:hover{outline:2px solid var(--navy);outline-offset:-2px}
-.hm.eq{table-layout:fixed}.hm.eq th[scope=col]{padding-left:3px;padding-right:3px;letter-spacing:.03em}.hm.eq th[scope=col]:first-child{padding-left:12px}
+/* carga da equipe: cartões arredondados com respiro, sem linhas; a cor mora nos dias */
+.hm.eq{table-layout:fixed;border-collapse:separate;border-spacing:5px 6px;--c:var(--ac);
+  --e1:color-mix(in srgb,var(--c) 14%,var(--card));--e2:color-mix(in srgb,var(--c) 30%,var(--card));--e3:color-mix(in srgb,var(--c) 52%,var(--card));--e4:var(--c);--e5:color-mix(in srgb,var(--c) 72%,#3A1206);--ef1:var(--ink);--ef3:var(--ink);--ef4:#fff}
+.noite .hm.eq{--e1:color-mix(in srgb,var(--c) 20%,var(--card));--e2:color-mix(in srgb,var(--c) 38%,var(--card));--e3:color-mix(in srgb,var(--c) 60%,var(--card));--e5:#F08A63;--ef3:#fff;--ef5:#2A0E05}
+.hm.eq th[scope=col]{background:var(--card);border:0;padding:6px 3px 4px;letter-spacing:.05em;text-align:center}
+.hm.eq th[scope=col]:first-child{text-align:left;padding-left:10px}
+.hm.eq th[scope=row]{border:0;font-weight:500;padding:0 4px;text-align:left}
 .hm.eq th:first-child{position:sticky;left:0;z-index:2;background:var(--card)}
-.hm.eq td.eq-sem{padding:4px;height:58px;vertical-align:middle}
-.eq-tot{display:block;font-size:12.5px;line-height:1.1;margin-bottom:4px}
-.eq-dias{display:flex;gap:2px}
-.eq-d{flex:1 1 0;min-width:0;border-radius:4px;display:flex;flex-direction:column;align-items:center;padding:2px 0 3px;line-height:1.15;box-shadow:0 0 0 1px rgba(24,32,58,.10)}
-.eq-d i{font-style:normal;font-size:9.5px;font-weight:500;opacity:.8}.eq-d b{font-size:11px;font-weight:700}
-.eq-d:hover{box-shadow:0 0 0 2px var(--navy)}.eq-d.hoje{box-shadow:0 0 0 2px var(--ac)}.eq-d.passou{opacity:.45}
-.eq-d.fer{background:repeating-linear-gradient(135deg,var(--lab) 0 4px,var(--card) 4px 8px);color:var(--mut)}.eq-d.meio{background:repeating-linear-gradient(135deg,var(--wab) 0 4px,var(--card) 4px 8px);color:var(--mut)}
+.hm.eq thead th{position:sticky;top:0;z-index:3}.hm.eq thead th:first-child{z-index:4}
+.hm.eq td.c{border:0;border-radius:12px;height:62px;background:none;color:var(--ink);transition:box-shadow .12s}
+.hm.eq td.c:hover{outline:0;box-shadow:0 0 0 2px var(--mut2)}
+.hm.eq td.c.eq-sem{padding:6px;background:var(--soft);vertical-align:middle}
+.hm.eq thead th.esta{color:var(--ac)}
+.hm.eq tr.semresp td.c,.hm.eq tr.semresp th{opacity:.72}
+.eq-tot{display:block;font-size:13px;font-weight:700;line-height:1.1;margin-bottom:5px}.eq-tot.zero{color:var(--mut2);font-weight:500}
+.eq-num{font-size:14px;font-weight:700}.eq-num.zero{color:var(--mut2);font-weight:500}
+.eq-venc{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:28px;padding:0 9px;border-radius:999px;background:var(--lab);color:var(--laf);font-size:13px;font-weight:700}
+.eq-venc.muito{background:var(--la);color:#fff}
+.eq-dias{display:flex;gap:3px}
+.eq-d{flex:1 1 0;min-width:0;border-radius:6px;display:flex;flex-direction:column;align-items:center;padding:3px 0 4px;line-height:1.15;background:var(--card);color:var(--mut2)}
+.eq-d i{font-style:normal;font-size:9.5px;font-weight:500;opacity:.85}.eq-d b{font-size:11px;font-weight:700}
+.eq-d.n1{background:var(--e1);color:var(--ef1)}.eq-d.n2{background:var(--e2);color:var(--ef1)}.eq-d.n3{background:var(--e3);color:var(--ef3)}.eq-d.n4{background:var(--e4);color:var(--ef4)}.eq-d.n5{background:var(--e5);color:var(--ef5,#fff)}
+.eq-d:hover{box-shadow:0 0 0 2px var(--mut2)}.eq-d.hoje{box-shadow:0 0 0 1.5px var(--ac)}.eq-d.passou{opacity:.45}
+.eq-d.fer,.eq-d.meio{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--mut2) 22%,var(--card)) 0 3px,var(--card) 3px 7px)}
+.eq-leg{display:flex;align-items:center;gap:4px;font-size:11px}.eq-leg i{width:20px;height:12px;border-radius:4px;display:inline-block}
 .ag-grid{display:grid;gap:8px;min-height:0}
 .ag-col{background:var(--card);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:0;min-width:0}
 .ag-col.hoje{border-color:var(--title);box-shadow:inset 0 3px 0 var(--navy)}
@@ -598,20 +614,16 @@ function telaProj(C) {
 }
 
 // ----------------------------------------------------------------------- equipe
-const RAMPA = [[0,"var(--soft)","var(--mut2)"],[1,"var(--h1)","var(--hf1)"],[3,"var(--h2)","var(--hf1)"],[6,"var(--h3)","var(--hf3)"],[10,"var(--h4)","var(--hf4)"],[15,"var(--h5)","var(--hf5)"]];
-const rampa = n => { let r = RAMPA[0]; for (const x of RAMPA) if (n >= x[0]) r = x; return r; };
 /* carga por dia: cada quadradinho é um dia da semana, com a letra e a carga (tarefas ou horas) */
 const cargaHoras = () => ui.eqUn === "horas";
 const fmtHr = h => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h${m % 60 ? pad(m % 60) : ""}`; };
-const RAMPA_H = [[0,RAMPA[0]],[0.01,RAMPA[1]],[4,RAMPA[2]],[6,RAMPA[3]],[7.9,RAMPA[4]],[8.51,RAMPA[5]]];
-const rampaH = h => { let r = RAMPA_H[0]; for (const x of RAMPA_H) if (h >= x[0]) r = x; return r[1]; };
-const RAMPA_D = [[0,RAMPA[0]],[1,RAMPA[1]],[2,RAMPA[2]],[3,RAMPA[3]],[4,RAMPA[4]],[6,RAMPA[5]]];
-const rampaD = n => { let r = RAMPA_D[0]; for (const x of RAMPA_D) if (n >= x[0]) r = x; return r[1]; };
+/* nível de cor de um dia, de 0 a 5 */
+const nivelDia = x => { const v = cargaHoras() ? x.h : x.n, cortes = cargaHoras() ? [0.01, 4, 6, 7.9, 8.51] : [1, 2, 3, 4, 6]; return cortes.filter(c => v >= c).length; };
 function diasCarga(C, u, w) {
   return `<span class="eq-dias">${Array.from({length: 7}, (_, k) => { const d = addD(w, k), id = iso(d), x = u.dia[id] || {n: 0, h: 0}; if (k > 4 && !x.n) return "";
     let f = folgaDia(id); if (f && /^Folga · /.test(f.nome)) f = null;   /* folga pessoal de quem está usando não vale para os outros */
-    const passou = d < C.hoje, [, bg, fg] = cargaHoras() ? rampaH(x.h) : rampaD(x.n);
-    return `<span class="eq-d${id === dados.hoje ? " hoje" : ""}${passou ? " passou" : ""}${f && !x.n ? " " + f.tipo : ""}"${f && !x.n ? "" : ` style="background:${bg};color:${fg}"`} data-act="pessoa" data-v="${esc(u.nome)}" data-ref="${id}" data-tip="${esc(u.nome)}\n${DIAS[k]} ${fmt(id)}${f ? " · " + esc(f.nome) : ""}\n${pl(x.n, "tarefa aberta", "tarefas abertas")}${x.h ? " · " + fmtHr(x.h) + " previstas" : ""}${passou ? "\nDia já passou: o que ficou aberto está em Vencidas" : ""}"><i>${"STQQSSD"[k]}</i><b>${cargaHoras() ? (x.h ? fmtHr(x.h).replace(/h$/, "") : x.n ? "?" : "·") : (x.n || "·")}</b></span>`; }).join("")}</span>`;
+    const passou = d < C.hoje, nv = nivelDia(x);
+    return `<span class="eq-d${id === dados.hoje ? " hoje" : ""}${passou ? " passou" : ""}${f && !x.n ? " " + f.tipo : nv ? " n" + nv : ""}" data-act="pessoa" data-v="${esc(u.nome)}" data-ref="${id}" data-tip="${esc(u.nome)}\n${DIAS[k]} ${fmt(id)}${f ? " · " + esc(f.nome) : ""}\n${pl(x.n, "tarefa aberta", "tarefas abertas")}${x.h ? " · " + fmtHr(x.h) + " previstas" : ""}${passou ? "\nDia já passou: o que ficou aberto está em Vencidas" : ""}"><i>${"STQQSSD"[k]}</i><b>${cargaHoras() ? (x.h ? fmtHr(x.h).replace(/h$/, "") : x.n ? "?" : "·") : (x.n || "·")}</b></span>`; }).join("")}</span>`;
 }
 function telaEquipe(C) {
   if (ui.pessoa) return telaAgenda(C);
@@ -625,22 +637,21 @@ function telaEquipe(C) {
   }
   const L = Object.values(P).sort((a, b) => (a.nome === "Sem atribuição") - (b.nome === "Sem atribuição") || b.venc - a.venc || b.total - a.total);
   const cab = Array.from({length: NW}, (_, k) => { const d = addD(w0, k * 7); return [k === 0 ? "Esta semana" : k === 1 ? "Próxima" : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`, d]; });
-  const cel = (u, n, rot, ref, venc) => { const [_, bg, fg] = venc ? (n ? [0, n >= 6 ? "var(--v3)" : n >= 3 ? "var(--v2)" : "var(--v1)", n >= 6 ? "var(--vf3)" : "var(--vf1)"] : RAMPA[0]) : rampa(n);
-    return `<td class="c" style="background:${bg};color:${fg}" data-act="pessoa" data-v="${esc(u.nome)}" data-ref="${ref || ""}" data-tip="${esc(u.nome)}\n${rot}: ${pl(n, "tarefa aberta", "tarefas abertas")}\nClique para abrir a agenda">${n || "·"}</td>`; };
-  const celSem = (u, k) => { const n = u.w[k], h = u.wh[k], [, bg, fg] = cargaHoras() ? rampaH(h / 5) : rampa(n);
-    return `<td class="c eq-sem" style="background:${bg};color:${fg}" data-act="pessoa" data-v="${esc(u.nome)}" data-ref="${iso(cab[k][1])}" data-tip="${esc(u.nome)}\n${cab[k][0]}: ${pl(n, "tarefa aberta", "tarefas abertas")}${h ? " · " + fmtHr(h) + " previstas" : ""}\nClique para abrir a agenda"><span class="eq-tot">${cargaHoras() ? (h ? fmtHr(h) : n ? "sem horas" : "·") : (n || "·")}</span>${diasCarga(C, u, cab[k][1])}</td>`; };
+  const cel = (u, n, rot, ref, venc) => `<td class="c" data-act="pessoa" data-v="${esc(u.nome)}" data-ref="${ref || ""}" data-tip="${esc(u.nome)}\n${rot}: ${pl(n, "tarefa aberta", "tarefas abertas")}\nClique para abrir a agenda">${venc && n ? `<span class="eq-venc${n >= 10 ? " muito" : ""}">${n}</span>` : `<span class="eq-num${n ? "" : " zero"}">${n || "·"}</span>`}</td>`;
+  const celSem = (u, k) => { const n = u.w[k], h = u.wh[k];
+    return `<td class="c eq-sem" data-act="pessoa" data-v="${esc(u.nome)}" data-ref="${iso(cab[k][1])}" data-tip="${esc(u.nome)}\n${cab[k][0]}: ${pl(n, "tarefa aberta", "tarefas abertas")}${h ? " · " + fmtHr(h) + " previstas" : ""}\nClique para abrir a agenda"><span class="eq-tot${n ? "" : " zero"}">${cargaHoras() ? (h ? fmtHr(h) : n ? "sem horas" : "·") : (n || "·")}</span>${diasCarga(C, u, cab[k][1])}</td>`; };
   return `<section class="card col fill">
     <div class="hdr pad"><div><h2>Carga da equipe</h2><div class="mut" style="font-size:12px">${cargaHoras() ? "horas previstas das tarefas abertas, por semana e por dia (Vencidas, Depois, Sem prazo e Total contam tarefas)" : "tarefas abertas, por semana e por dia"} · ${pl(L.length, "pessoa")} · clique numa pessoa, semana ou dia para abrir a agenda</div></div>
       <div class="seg" role="group" aria-label="Mostrar carga em" style="margin-left:auto;margin-right:14px">${[["tarefas","Tarefas"],["horas","Horas"]].map(([k, l]) => `<button type="button" data-act="equn" data-v="${k}" aria-pressed="${cargaHoras() === (k === "horas")}">${l}</button>`).join("")}</div>
-      <div style="display:flex;align-items:center;gap:6px;font-size:11px" class="mut" aria-label="Escala">Menos ${RAMPA.map(r => `<span style="width:22px;height:14px;border-radius:3px;background:${r[1]};border:1px solid var(--line)" title="${r[0]}+"></span>`).join("")} Mais</div></div>
-    <div class="scroll" data-keep="heat" style="flex:1;border-top:1px solid var(--line)">
-      <table class="t hm eq" style="min-width:${210 + 4 * 66 + NW * 118}px"><thead><tr>
-        <th scope="col" style="width:210px">Pessoa</th><th scope="col" style="width:66px;text-align:center;color:var(--laf)">Vencidas</th>
-        ${cab.map(([l]) => `<th scope="col" style="text-align:center">${l}</th>`).join("")}<th scope="col" style="width:66px;text-align:center">Depois</th><th scope="col" style="width:66px;text-align:center">Sem prazo</th><th scope="col" style="width:66px;text-align:center">Total</th></tr></thead><tbody>
-      ${L.map(u => `<tr><th scope="row" style="font-weight:500;padding:4px 12px"><button type="button" class="prow" data-act="pessoa" data-v="${esc(u.nome)}" style="padding:4px 2px">${av(u.nome, 28)}<span style="display:flex;flex-direction:column;min-width:0"><b class="ell" style="font-size:13px">${esc(u.nome)}</b><span class="mut" style="font-size:11px">${pl(u.projs.size, "projeto")}</span></span></button></th>
+      <div class="mut eq-leg hm eq" style="border-spacing:0" aria-label="Escala dos dias">Menos ${[1,2,3,4,5].map(n => `<i style="background:var(--e${n})"></i>`).join("")} Mais</div></div>
+    <div class="scroll" data-keep="heat" style="flex:1;padding:0 8px 8px">
+      <table class="t hm eq" style="min-width:${185 + 4 * 64 + NW * 108 + 70}px"><thead><tr>
+        <th scope="col" style="width:185px">Pessoa</th><th scope="col" style="width:64px;text-align:center;color:var(--laf)">Vencidas</th>
+        ${cab.map(([l], k) => `<th scope="col"${k ? "" : ' class="esta"'}>${l}</th>`).join("")}<th scope="col" style="width:64px;text-align:center">Depois</th><th scope="col" style="width:64px;text-align:center">Sem prazo</th><th scope="col" style="width:64px;text-align:center">Total</th></tr></thead><tbody>
+      ${L.map(u => `<tr${u.nome === "Sem atribuição" ? ' class="semresp"' : ""}><th scope="row"><button type="button" class="prow" data-act="pessoa" data-v="${esc(u.nome)}" style="padding:4px 2px">${av(u.nome, 28)}<span style="display:flex;flex-direction:column;min-width:0"><b class="ell" style="font-size:13px">${esc(u.nome)}</b><span class="mut" style="font-size:11px">${pl(u.projs.size, "projeto")}</span></span></button></th>
         ${cel(u, u.venc, "Vencidas", "", true)}${u.w.map((_, k) => celSem(u, k)).join("")}${cel(u, u.depois, "Depois de 8 semanas", "")}
-        <td class="c" style="background:var(--card);color:var(--mut)" data-act="pessoa" data-v="${esc(u.nome)}">${u.sem || "·"}</td>
-        <td class="c" style="background:var(--card);font-size:13px" data-act="pessoa" data-v="${esc(u.nome)}">${u.total}</td></tr>`).join("") || `<tr><td colspan="${NW + 5}"><div class="vazio">Nenhuma tarefa aberta.</div></td></tr>`}
+        ${cel(u, u.sem, "Sem prazo", "")}
+        ${cel(u, u.total, "Total", "")}</tr>`).join("") || `<tr><td colspan="${NW + 5}"><div class="vazio">Nenhuma tarefa aberta.</div></td></tr>`}
       </tbody></table></div></section>`;
 }
 // visão de tarefas por semana / mês (usada na agenda da pessoa e no calendário)
