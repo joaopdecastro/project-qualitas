@@ -127,6 +127,7 @@ select,input[type=search]{font-size:13px;min-height:36px;padding:0 10px;border-r
 .hm.eq td.c{border:0;border-radius:12px;height:62px;background:none;color:var(--ink);transition:box-shadow .12s}
 .hm.eq td.c:hover{outline:0;box-shadow:0 0 0 2px var(--mut2)}
 .hm.eq td.c.eq-sem{padding:6px;background:var(--soft);vertical-align:middle}
+.hm.eq td.c.s1{background:var(--e1)}.hm.eq td.c.s2{background:var(--e2)}.hm.eq td.c.s3{background:var(--e3);color:var(--ef3)}.hm.eq td.c.s4{background:var(--e4);color:var(--ef4)}.hm.eq td.c.s5{background:var(--e5);color:var(--ef5,#fff)}
 .hm.eq thead th.esta{color:var(--ac)}
 .hm.eq tr.semresp td.c,.hm.eq tr.semresp th{opacity:.72}
 .eq-tot{display:block;font-size:13px;font-weight:700;line-height:1.1;margin-bottom:5px}.eq-tot.zero{color:var(--mut2);font-weight:500}
@@ -138,6 +139,7 @@ select,input[type=search]{font-size:13px;min-height:36px;padding:0 10px;border-r
 .eq-d i{font-style:normal;font-size:9.5px;font-weight:500;opacity:.85}.eq-d b{font-size:11px;font-weight:700}
 .eq-d.n1{background:var(--e1);color:var(--ef1)}.eq-d.n2{background:var(--e2);color:var(--ef1)}.eq-d.n3{background:var(--e3);color:var(--ef3)}.eq-d.n4{background:var(--e4);color:var(--ef4)}.eq-d.n5{background:var(--e5);color:var(--ef5,#fff)}
 .eq-d:hover{box-shadow:0 0 0 2px var(--mut2)}.eq-d.hoje{box-shadow:0 0 0 1.5px var(--ac)}.eq-d.passou{opacity:.45}
+.eq-d:is(.n1,.n2,.n3,.n4,.n5):not(.hoje):not(:hover){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--card) 55%,transparent)}
 .eq-d.fer,.eq-d.meio{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--mut2) 22%,var(--card)) 0 3px,var(--card) 3px 7px)}
 .eq-leg{display:flex;align-items:center;gap:4px;font-size:11px}.eq-leg i{width:20px;height:12px;border-radius:4px;display:inline-block}
 .ag-grid{display:grid;gap:8px;min-height:0}
@@ -149,6 +151,7 @@ select,input[type=search]{font-size:13px;min-height:36px;padding:0 10px;border-r
 .mcell{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 6px;display:flex;flex-direction:column;gap:3px;min-height:0;overflow:hidden;min-width:0}
 .mcell.fora{background:var(--soft);color:var(--mut2)}
 .mcell.hoje{border-color:var(--title);box-shadow:inset 0 3px 0 var(--navy)}
+.mcell.fora .mchip{color:var(--mut)}
 .mchip{font-size:11px;padding:2px 6px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;text-align:left;cursor:pointer;min-height:20px}
 /* gaveta e dica */
 .veu{position:fixed;inset:0;background:rgba(10,19,56,.35);z-index:40;animation:fade .2s ease-out}
@@ -214,10 +217,10 @@ html.noite .nav button[aria-current=page]{background:var(--card);color:var(--ink
 "use strict";
 // ======================================================================= base
 const S = {
-  ok:  {label:"No prazo",          bar:"var(--ok)", bg:"var(--okb)", fg:"var(--okf)", light:"var(--okl)", row:"#fff"},
-  warn:{label:"Passou do interno", bar:"var(--wa)", bg:"var(--wab)", fg:"var(--waf)", light:"var(--wal)", row:"#FFFDF7"},
-  late:{label:"Atrasado",          bar:"var(--la)", bg:"var(--lab)", fg:"var(--laf)", light:"var(--lal)", row:"#FFF8F7"},
-  none:{label:"Sem marcos",        bar:"var(--no)", bg:"var(--nob)", fg:"var(--nof)", light:"var(--nol)", row:"#fff"},
+  ok:  {label:"No prazo",          bar:"var(--ok)", bg:"var(--okb)", fg:"var(--okf)", light:"var(--okl)", row:"var(--card)"},
+  warn:{label:"Passou do interno", bar:"var(--wa)", bg:"var(--wab)", fg:"var(--waf)", light:"var(--wal)", row:"color-mix(in srgb,var(--wab) 22%,var(--card))"},
+  late:{label:"Atrasado",          bar:"var(--la)", bg:"var(--lab)", fg:"var(--laf)", light:"var(--lal)", row:"color-mix(in srgb,var(--lab) 30%,var(--card))"},
+  none:{label:"Sem marcos",        bar:"var(--no)", bg:"var(--nob)", fg:"var(--nof)", light:"var(--nol)", row:"var(--card)"},
   done:{label:"Entregue",          bar:"var(--ac)", bg:"var(--acl)", fg:"var(--title)", light:"#CBD5EE", row:"var(--card)"}
 };
 const CORES = ["var(--ac)","#7A4A9E","#1F7A8C","#A34A1C","#2F6B3A","#8C3B5B","#4A5A8C","#6B5A1F"];
@@ -320,7 +323,7 @@ function render() {
     <div class="top">
       <h1>${ui.tv ? `<span style="font-size:15px;font-weight:500;color:var(--mut);margin-right:10px">Qualitas Estrutural</span>` : ""}${nomeAba}</h1>
       ${ui.tv ? `<span class="mut" style="font-size:12px">próxima tela</span><div class="tvbar"><div></div></div><button type="button" class="btn" data-act="tv">Sair do modo TV</button>` : ""}
-      ${["cron", "proj", "cal"].includes(ui.aba) ? `<div class="seg" role="group" aria-label="Filtrar por situação">
+      ${["cron", "proj"].includes(ui.aba) ? `<div class="seg" role="group" aria-label="Filtrar por situação">
         ${[["todos","Todos",C.todos.length,"var(--no)"],["late","Atrasados",C.cont("late"),"var(--la)"],["warn","Passou do interno",C.cont("warn"),"var(--wa)"],["ok","No prazo",C.cont("ok"),"var(--ok)"]]
           .map(([k, l, n, c]) => `<button type="button" data-act="filtro" data-v="${k}" aria-pressed="${ui.filtro === k}"><span class="dot" style="background:${c}"></span>${l} <span class="c">${n}</span></button>`).join("")}</div>` : ""}
       ${ui.gers.length && ui.aba !== "cal" && ui.aba !== "equipe" ? `<button type="button" class="btn" data-act="limpager" style="border-color:var(--title);color:var(--title);font-weight:600" title="Gerentes escolhidos: ${esc(ui.gers.join(", "))}">${ui.gers.length === 1 ? esc(ui.gers[0]) : ui.gers.length + " gerentes"} ✕</button>` : ""}
@@ -623,6 +626,10 @@ const cargaHoras = () => ui.eqUn === "horas";
 const fmtHr = h => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h${m % 60 ? pad(m % 60) : ""}`; };
 /* nível de cor de um dia, de 0 a 5 */
 const nivelDia = x => { const v = cargaHoras() ? x.h : x.n, cortes = cargaHoras() ? [0.01, 4, 6, 7.9, 8.51] : [1, 2, 3, 4, 6]; return cortes.filter(c => v >= c).length; };
+/* cor do quadro da semana: mesma escala dos dias, para a semana inteira. Em horas, a semana cheia desconta os feriados do escritório */
+const nivelSemana = (n, h, w) => { if (!cargaHoras()) return [1, 3, 5, 8, 11].filter(c => n >= c).length;
+  const uteis = [0, 1, 2, 3, 4].reduce((a, k) => { const f = folgaDia(iso(addD(w, k))); return a + (!f || /^Folga · /.test(f.nome) ? 1 : f.tipo === "meio" ? .5 : 0); }, 0) || 1;
+  return h ? [0, .4, .7, .97, 1.065].filter(c => h / (uteis * 8) >= c).length : 0; };
 function diasCarga(C, u, w) {
   return `<span class="eq-dias">${Array.from({length: 7}, (_, k) => { const d = addD(w, k), id = iso(d), x = u.dia[id] || {n: 0, h: 0}; if (k > 4 && !x.n) return "";
     let f = folgaDia(id); if (f && /^Folga · /.test(f.nome)) f = null;   /* folga pessoal de quem está usando não vale para os outros */
@@ -642,12 +649,12 @@ function telaEquipe(C) {
   const L = Object.values(P).sort((a, b) => (a.nome === "Sem atribuição") - (b.nome === "Sem atribuição") || b.venc - a.venc || b.total - a.total);
   const cab = Array.from({length: NW}, (_, k) => { const d = addD(w0, k * 7); return [k === 0 ? "Esta semana" : k === 1 ? "Próxima" : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`, d]; });
   const cel = (u, n, rot, ref, venc) => `<td class="c" data-act="pessoa" data-v="${esc(u.nome)}" data-ref="${ref || ""}" data-tip="${esc(u.nome)}\n${rot}: ${pl(n, "tarefa aberta", "tarefas abertas")}\nClique para abrir a agenda">${venc && n ? `<span class="eq-venc${n >= 10 ? " muito" : ""}">${n}</span>` : `<span class="eq-num${n ? "" : " zero"}">${n || "·"}</span>`}</td>`;
-  const celSem = (u, k) => { const n = u.w[k], h = u.wh[k];
-    return `<td class="c eq-sem" data-act="pessoa" data-v="${esc(u.nome)}" data-ref="${iso(cab[k][1])}" data-tip="${esc(u.nome)}\n${cab[k][0]}: ${pl(n, "tarefa aberta", "tarefas abertas")}${h ? " · " + fmtHr(h) + " previstas" : ""}\nClique para abrir a agenda"><span class="eq-tot${n ? "" : " zero"}">${cargaHoras() ? (h ? fmtHr(h) : n ? "sem horas" : "·") : (n || "·")}</span>${diasCarga(C, u, cab[k][1])}</td>`; };
+  const celSem = (u, k) => { const n = u.w[k], h = u.wh[k], nv = nivelSemana(n, h, cab[k][1]);
+    return `<td class="c eq-sem${nv ? " s" + nv : ""}" data-act="pessoa" data-v="${esc(u.nome)}" data-ref="${iso(cab[k][1])}" data-tip="${esc(u.nome)}\n${cab[k][0]}: ${pl(n, "tarefa aberta", "tarefas abertas")}${h ? " · " + fmtHr(h) + " previstas" : ""}\nClique para abrir a agenda"><span class="eq-tot${n ? "" : " zero"}">${cargaHoras() ? (h ? fmtHr(h) : n ? "sem horas" : "·") : (n || "·")}</span>${diasCarga(C, u, cab[k][1])}</td>`; };
   return `<section class="card col fill">
     <div class="hdr pad"><div><h2>Carga da equipe</h2><div class="mut" style="font-size:12px">${cargaHoras() ? "horas previstas das tarefas abertas, por semana e por dia (Vencidas, Depois, Sem prazo e Total contam tarefas)" : "tarefas abertas, por semana e por dia"} · ${pl(L.length, "pessoa")} · clique numa pessoa, semana ou dia para abrir a agenda</div></div>
       <div class="seg" role="group" aria-label="Mostrar carga em" style="margin-left:auto;margin-right:14px">${[["tarefas","Tarefas"],["horas","Horas"]].map(([k, l]) => `<button type="button" data-act="equn" data-v="${k}" aria-pressed="${cargaHoras() === (k === "horas")}">${l}</button>`).join("")}</div>
-      <div class="mut eq-leg hm eq" style="border-spacing:0" aria-label="Escala dos dias">Menos ${[1,2,3,4,5].map(n => `<i style="background:var(--e${n})"></i>`).join("")} Mais</div></div>
+      <div class="mut eq-leg hm eq" style="border-spacing:0" aria-label="Escala de cor das semanas e dos dias">Menos ${[1,2,3,4,5].map(n => `<i style="background:var(--e${n})"></i>`).join("")} Mais</div></div>
     <div class="scroll" data-keep="heat" style="flex:1;padding:0 8px 8px">
       <table class="t hm eq" style="min-width:${185 + 4 * 64 + NW * 108 + 70}px"><thead><tr>
         <th scope="col" style="width:185px">Pessoa</th><th scope="col" style="width:64px;text-align:center;color:var(--laf)">Vencidas</th>
@@ -683,7 +690,7 @@ function vistaTarefas(C, T, modo, ref, diaAct, comResp) {
       <div style="flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:6px;min-height:0">${Array.from({length: 42}, (_, k) => { const d = addD(g0, k), ts = porDia[iso(d)] || [], fora = d.getMonth() !== m0.getMonth(), hj = iso(d) === dados.hoje;
         const nv = ts.filter(vencida).length, fo = folgaDia(iso(d));
         return `<div class="mcell ${fora ? "fora" : ""} ${hj ? "hoje" : ""} ${fo ? fo.tipo : ""}"${fo ? ` title="${esc(fo.nome)}"` : ""}${MESA ? ` data-soltar="${iso(d)}"` : ""}><div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:11px"><b style="display:flex;align-items:center;gap:4px">${d.getDate()}${MESA ? `<button type="button" class="maisdia" data-act="novadia" data-v="${iso(d)}" title="Nova tarefa em ${fmt(iso(d))}" aria-label="Nova tarefa em ${fmt(iso(d))}">+</button>` : ""}</b>${ts.length ? `<button type="button" data-act="${diaAct}" data-v="${iso(d)}" style="border:0;background:none;padding:0;cursor:pointer;font-size:11px;color:${nv ? "var(--laf)" : "var(--mut)"};font-weight:600" data-tip="${pl(ts.length, "tarefa")}${nv ? ` · ${nv} vencida(s)` : ""}\nClique para ver a semana">${ts.length}</button>` : ""}</div>
-          ${fo ? `<span class="ferx">${esc(fo.nome)}</span>` : ""}${ts.slice(0, 3).map(t => `<button type="button" class="mchip" data-act="${MESA ? 'tarefa' : 'sel'}" data-v="${MESA ? t.id : t.proj.id}"${MESA && !t.feita ? ` draggable="true" data-arrasta="${t.id}"` : ""} style="background:${vencida(t) ? "#FBE7E4" : t.feita ? "var(--okb)" : "var(--soft)"};border-left:3px solid ${cor(t.proj.codigo)};${t.feita ? "text-decoration:line-through;opacity:.7" : ""}" data-tip="${esc(dica(t))}">${comResp ? `<b>${esc(ini(t.resp[0]))}</b> ` : ""}${esc(t.proj.codigo)} ${esc(t.nome)}</button>`).join("")}
+          ${fo ? `<span class="ferx">${esc(fo.nome)}</span>` : ""}${ts.slice(0, 3).map(t => `<button type="button" class="mchip" data-act="${MESA ? 'tarefa' : 'sel'}" data-v="${MESA ? t.id : t.proj.id}"${MESA && !t.feita ? ` draggable="true" data-arrasta="${t.id}"` : ""} style="background:${vencida(t) ? "var(--lab)" : t.feita ? "var(--okb)" : "var(--soft)"};border-left:3px solid ${cor(t.proj.codigo)};${t.feita ? "text-decoration:line-through;opacity:.7" : ""}" data-tip="${esc(dica(t))}">${comResp ? `<b>${esc(ini(t.resp[0]))}</b> ` : ""}${esc(t.proj.codigo)} ${esc(t.nome)}</button>`).join("")}
           ${ts.length > 3 ? `<button type="button" class="mchip" data-act="${diaAct}" data-v="${iso(d)}" style="background:none;color:var(--ac);font-weight:600">+${ts.length - 3} mais</button>` : ""}</div>`; }).join("")}</div></div>`;
   }
   const venc = T.filter(vencida).sort((a, b) => a.prazo.localeCompare(b.prazo)), sem = T.filter(t => !t.prazo && !t.feita);

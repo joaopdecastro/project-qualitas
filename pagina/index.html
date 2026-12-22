@@ -1838,18 +1838,19 @@ function fecharModal(){ if ($("#detalheProj")) PR.aberto = null; $("#modais").in
 const cabModal = t => `<header><h2>${t}</h2><button type="button" class="ib" data-fechar aria-label="Fechar" style="width:36px;height:36px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>`;
 
 /* concluir: pergunta as horas antes (tarefa de outra pessoa conclui direto, porque as horas iriam no seu nome) */
-async function modalConcluir(id){
+async function modalConcluir(id, pend=false){   /* pend = concluir com pendências: mesma pergunta de horas, com a nota do que ficou pendente */
   let t = null; try { t = achar(id); } catch(e){}
   if (!t || t.gastas===undefined){ try { t = await api("/api/tarefa?id="+id); } catch(e){ toast(e.message, {erro:true}); return; } }
   const us = await garantirUsuarios().catch(()=>null);
-  if (us && us.eu && t.pessoas_ids && t.pessoas_ids.length && !t.pessoas_ids.includes(us.eu)) return acao("concluir", {id}).catch(()=>{});
+  if (us && us.eu && t.pessoas_ids && t.pessoas_ids.length && !t.pessoas_ids.includes(us.eu)) return pend ? modalPendNota(t) : acao("concluir", {id}).catch(()=>{});
   const hoje = S.dados.hoje, prev = +t.horas||0, ja = +t.gastas||0, falta = +(prev-ja).toFixed(2), cr = S.dados.crono && S.dados.crono.id===t.id ? S.dados.crono : null;
   const hc = cr ? Math.max(0, +((Date.now() - S.offsetUTC - new Date(cr.inicio+"Z").getTime())/36e5).toFixed(2)) : 0;
   const temC = hc >= 1/60, temP = falta > 0.01, diaT = t.dia_fim || t.dia, dia = !temC && diaT && diaT < hoje ? diaT : hoje;
   const jaOk = ja>0 && !temC && !temP;
   const partes = [prev?`previstas <b>${fmtH(prev)}</b>`:"sem horas previstas", ja?`já lançadas <b>${fmtH(ja)}</b>`:"", temC?`cronômetro <b>${fmtH(hc)}</b>`:""].filter(Boolean).join(" · ");
-  abrirModal(`${cabModal("CONCLUIR TAREFA")}<div class="mc">
+  abrirModal(`${cabModal(pend?"CONCLUIR COM PENDÊNCIAS":"CONCLUIR TAREFA")}<div class="mc">
     <div style="font-size:14px"><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span> <b>${esc(limpaNome(t.nome))}</b><div class="sub" style="margin-top:4px">${partes}</div></div>
+    ${pend?campoPend():""}
     <b style="font-size:14px">${jaOk?"Esta tarefa já tem horas lançadas. Quer lançar mais?":"Quantas horas você quer lançar?"}</b>
     ${temC||temP||jaOk ? `<div class="cc-op">${temC?`<button type="button" class="btn pri" data-cch="${hc}">Usar o cronômetro: ${fmtH(hc)}</button>`:""}${temP?`<button type="button" class="btn${temC?"":" pri"}" data-cch="${falta}">${ja?`Lançar o que falta: ${fmtH(falta)}`:`Confirmar o previsto: ${fmtH(falta)}`}</button>`:""}${jaOk?`<button type="button" class="btn pri" data-cch="0">Não, só concluir (${fmtH(ja)} já lançadas)</button>`:""}</div>` : ""}
     <div class="cc-l"><div class="fld"><label for="ccH">${jaOk?"Horas a mais":temC||temP?"Ou outro valor":"Horas"}</label><input id="ccH" class="in" placeholder="ex.: 2h ou 1h30" autocomplete="off"></div>
@@ -1857,19 +1858,21 @@ async function modalConcluir(id){
       <button type="button" class="btn${temC||temP||jaOk?"":" pri"}" id="ccOk">Lançar e concluir</button></div></div>
   <footer><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn${jaOk?" oculto":""}" id="ccSem" title="${temC?"O tempo do cronômetro é descartado":""}">Concluir sem lançar${temC?" (descarta o cronômetro)":""}</button></footer>`);
   const vai = h => { const d = $("#ccD").value; if (h>0 && (!d || d>hoje)){ toast("Escolha um dia até hoje", {erro:true}); $("#ccD").focus(); return; }
-    fecharModal(); acao("concluir", {id, horas:h, dia:d||hoje}).catch(()=>{}); };
+    const nota = pend ? $("#pNota").value : ""; fecharModal(); acao("concluir", {id, horas:h, dia:d||hoje, ...(pend?{pendencia:true, nota}:{})}).catch(()=>{}); };
   document.querySelectorAll("[data-cch]").forEach(b=> b.onclick = ()=>vai(+b.dataset.cch));
   $("#ccSem").onclick = ()=>vai(0);
   $("#ccOk").onclick = ()=>{ const h = +lerH($("#ccH").value).toFixed(2); if (!(h>0 && h<=24)){ toast("Informe as horas (ex.: 2h ou 1h30)", {erro:true}); $("#ccH").focus(); return; } vai(h); };
   $("#ccH").addEventListener("keydown", e=>{ if (e.key==="Enter"){ e.preventDefault(); $("#ccOk").click(); } });
-  const f = $("[data-cch]") || $("#ccH"); if (f) f.focus();
+  const f = (pend && $("#pNota")) || $("[data-cch]") || $("#ccH"); if (f) f.focus();
 }
-function modalPendencia(id){
-  const t = achar(id);
-  abrirModal(`${cabModal("COM PENDÊNCIAS")}<div class="mc"><p style="margin:0;font-size:14px"><b>${esc(limpaNome(t.nome))}</b> vai para <b>Alterações solicitadas</b> e Status <b>Com pendências</b>. Ela continua na lista "Com pendências" até você resolver.</p>
-  <div class="fld"><label for="pNota">O que ficou pendente? (vai para o histórico da tarefa)</label><textarea id="pNota" class="in" placeholder="ex.: falta confirmar cota do patamar com a arquitetura"></textarea></div></div>
+const campoPend = () => `<div class="fld"><label for="pNota">O que ficou pendente? (vai para o histórico da tarefa)</label><textarea id="pNota" class="in" placeholder="ex.: falta confirmar cota do patamar com a arquitetura"></textarea><span class="sub">A tarefa vai para <b>Alterações solicitadas</b> e continua na lista "Com pendências" até você resolver.</span></div>`;
+const modalPendencia = id => modalConcluir(id, true);
+/* tarefa de outra pessoa: só a nota, sem lançar horas no nome de quem clicou */
+function modalPendNota(t){
+  abrirModal(`${cabModal("CONCLUIR COM PENDÊNCIAS")}<div class="mc"><div style="font-size:14px"><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span> <b>${esc(limpaNome(t.nome))}</b></div>${campoPend()}</div>
   <footer><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="pOk">Concluir com pendências</button></footer>`);
-  $("#pOk").onclick = ()=>{ const nota = $("#pNota").value; fecharModal(); acao("concluir", {id, pendencia:true, nota}); };
+  $("#pOk").onclick = ()=>{ const nota = $("#pNota").value; fecharModal(); acao("concluir", {id:t.id, pendencia:true, nota}).catch(()=>{}); };
+  $("#pNota").focus();
 }
 
 function modalEditar(id){

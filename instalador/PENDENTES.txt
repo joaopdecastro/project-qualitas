@@ -1,0 +1,4 @@
+- Concluir com pendências: também pergunta as horas, na mesma janela da nota do que ficou pendente. O Desfazer apaga as horas lançadas.
+- Calendário: no modo noturno, os títulos das tarefas vencidas voltaram a ser legíveis. Os dos dias de outro mês ganharam contraste.
+- Calendário: saiu o filtro Todos/Atrasados/Passou do interno/No prazo, que não tinha mais efeito nessa tela.
+- Equipe: o quadro da semana também tem cor conforme a carga, além dos dias.
