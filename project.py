@@ -1024,14 +1024,14 @@ class Mesa:
                 "parciais": self.parciais(pessoal=False)}
 
     def aplicar_scrum(self, ops, avisar=False):
-        """ops = [{id, dia: 'AAAA-MM-DD' | None, pessoa: uid | None, de_pessoa: uid | None}]"""
+        """ops = [{id, dia: 'AAAA-MM-DD' | None, pessoa: uid | None, de_pessoa: uid | None, horas: previstas novas | None}]"""
         with self.trava:
             c = self.preparar()
             ids = [int(o["id"]) for o in ops]
             if not ids:
                 return {"ok": False, "msg": "Nenhuma mudança para aplicar"}
             brutas = self.ler_brutas(ids)
-            chaves = [k for k in (c.get("ini"), c["fim"], c.get("status"), "user_ids") if k]
+            chaves = [k for k in (c.get("ini"), c["fim"], c.get("status"), c.get("horas"), "user_ids") if k]
             antes = self.guardar_antes(brutas, chaves)
             eu = self.odoo.meu_uid()
             nomes = {u["id"]: u["nome"] for u in self.usuarios()}
@@ -1043,6 +1043,11 @@ class Mesa:
                 s = self.simplificar(t)
                 donos = list(t.get("user_ids") or [])
                 vals = {}
+                horas = round(float(o.get("horas") or 0), 2)
+                if horas and not 0 < horas <= 999:
+                    raise OdooErro("Horas previstas inválidas.")
+                if horas and c.get("horas"):
+                    vals[c["horas"]] = horas
                 pessoa = int(o["pessoa"]) if o.get("pessoa") else (donos[0] if donos else eu)
                 if o.get("pessoa") and pessoa not in donos:
                     de = int(o["de_pessoa"]) if o.get("de_pessoa") else None
@@ -1051,7 +1056,7 @@ class Mesa:
                     dia = dt.date.fromisoformat(o["dia"])
                     ocup = [self.cfg.hm(x["fim"]) for x in self.tarefas_do_dia(dia, exceto=ids, pessoa=pessoa) if x["fim"]]
                     ocup += planejado.get((pessoa, dia), [])
-                    h0, h1 = self.encaixe(dia, s["horas"] or self.cfg.capacidade, ocup)
+                    h0, h1 = self.encaixe(dia, horas or s["horas"] or self.cfg.capacidade, ocup)
                     planejado.setdefault((pessoa, dia), []).append(h1)
                     vals.update(self.vals_horario(dia, h0, h1))
                     vals.update(self.vals_status("Alocada"))

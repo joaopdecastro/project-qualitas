@@ -798,6 +798,7 @@ html.noite .zona.dia-meio{background:repeating-linear-gradient(135deg,rgba(255,2
 .fd-op{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);cursor:pointer}
 .fd-op.on{border-color:var(--coral)}.fd-op>span{flex:1;min-width:0}.fd-op input[type=radio]{accent-color:var(--coral);margin-top:2px}
 .fd-sel{display:flex;gap:8px;margin-top:8px}.fd-sel select{flex:1;min-width:0}.fd-sel .in{height:36px}.fd-sel #fdSH{width:84px}
+.sc-hr{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px}.sc-hr .btn{height:40px;justify-content:center}
 .cc-op{display:flex;gap:8px;flex-wrap:wrap}.cc-op .btn{height:44px;flex:1 1 200px;justify-content:center}
 .cc-l{display:grid;grid-template-columns:1fr 160px auto;gap:10px;align-items:end}.cc-l .btn{height:44px;white-space:nowrap}
 @media (max-width:560px){.cc-l{grid-template-columns:1fr}}
@@ -2748,12 +2749,19 @@ function scCap(uid, k){
   else if (j && j.folgas[k]) cap = 0;
   return cap;
 }
+/* horas previstas da tarefa: as do rascunho, quando definidas ao soltar no quadro, ou as do Odoo */
+const scH = t => { const r = SC.rasc[t.id]; return r && r.horas != null ? +r.horas : +t.horas||0; };
+/* horas por dia da pessoa, de hoje em diante, com o rascunho por cima do Odoo */
+function scCarga(uid){
+  const c = {...((SC.dados.carga||{})[String(uid)]||{})};
+  for (const r of Object.values(SC.rasc)){ const t = r.t || scTarefa(r.id); if (!t) continue;
+    if (r.orig_dia && (r.orig_pessoas||[]).includes(uid)) c[r.orig_dia] = (c[r.orig_dia]||0) - (+t.horas||0);
+    if (r.dia && scLugar(t).pessoas.includes(uid)) c[r.dia] = (c[r.dia]||0) + scH(t); }
+  return c;
+}
 /* próximo dia livre da pessoa, já contando o rascunho: {parcial:{dia,h}, inteiro:{dia,h}} */
 function scLivre(uid){
-  const d = SC.dados, c = {...((d.carga||{})[String(uid)]||{})};
-  for (const r of Object.values(SC.rasc)){ const t = r.t || scTarefa(r.id); if (!t) continue; const h = +t.horas||0;
-    if (r.orig_dia && (r.orig_pessoas||[]).includes(uid)) c[r.orig_dia] = (c[r.orig_dia]||0) - h;
-    if (r.dia && scLugar(t).pessoas.includes(uid)) c[r.dia] = (c[r.dia]||0) + h; }
+  const d = SC.dados, c = scCarga(uid);
   const out = {parcial:null, inteiro:null}, h0 = deIso(d.hoje);
   for (let i=0; i<91 && !out.inteiro; i++){ const k = iso(soma(h0,i)); if (ehFds(k)) continue; const cap = scCap(uid,k); if (cap<=0) continue;
     const usado = c[k]||0, sobra = cap - usado;
@@ -2787,8 +2795,8 @@ function scChip(t, uid){
   const r = SC.rasc[t.id], feita = t.estado==="1_done";
   let tag = "";
   if (r){ if (!r.orig_dia) tag = "novo"; else if (r.de_pessoa && r.pessoa && r.de_pessoa!==r.pessoa) tag = "de " + nomeUsuario(r.de_pessoa).split(" ")[0]; else tag = "movido de " + DIAS[deIso(r.orig_dia).getDay()] + " " + ddmm(r.orig_dia); }
-  return `<button type="button" class="sc-t${r?" rasc":""}${feita?" feita":""}" ${feita?"":`draggable="true" data-scarr="${t.id}" data-de="${uid||""}"`} data-scabrir="${t.id}" style="border-left-color:${cor(t.projeto_id)}" title="${esc(t.nome)}\n${esc(t.projeto||"")}\n${fmtH(t.horas)}${feita?" · concluída":""}">
-    ${tag?`<span class="tag">${esc(tag)}</span>`:""}<span class="n">${esc(limpaNome(t.nome))}</span><span class="p" data-tip="${esc(t.projeto||"")}">${esc(t.codigo||"")} · ${fmtH(t.horas)}</span></button>`;
+  return `<button type="button" class="sc-t${r?" rasc":""}${feita?" feita":""}" ${feita?"":`draggable="true" data-scarr="${t.id}" data-de="${uid||""}"`} data-scabrir="${t.id}" style="border-left-color:${cor(t.projeto_id)}" title="${esc(t.nome)}\n${esc(t.projeto||"")}\n${fmtH(scH(t))}${feita?" · concluída":""}">
+    ${tag?`<span class="tag">${esc(tag)}</span>`:""}<span class="n">${esc(limpaNome(t.nome))}</span><span class="p" data-tip="${esc(t.projeto||"")}">${esc(t.codigo||"")} · ${fmtH(scH(t))}</span></button>`;
 }
 function desenharScrum(){
   const d = SC.dados, hoje = d.hoje, dias = scDias(), w = deIso(SC.ini), f = soma(w,6);
@@ -2832,7 +2840,7 @@ function desenharScGrade(){
     const j = d.jornadas[String(uid)] || {cap:[8,8,8,8,8,0,0], fonte:"padrao", folgas:{}};
     let tot = 0, capSem = 0;
     const cels = dias.map(k=>{
-      const lst = (porCel[uid+"|"+k]||[]).sort((a,b)=>(a.ini||"").localeCompare(b.ini||"")), h = lst.reduce((a,t)=>a+(+t.horas||0),0), cap = scCap(uid,k);
+      const lst = (porCel[uid+"|"+k]||[]).sort((a,b)=>(a.ini||"").localeCompare(b.ini||"")), h = lst.reduce((a,t)=>a+scH(t),0), cap = scCap(uid,k);
       tot += h; capSem += cap;
       const mostra = filtra ? lst.filter(scPassa) : lst;
       const folga = j.folgas[k], fe = d.feriados.includes(k);
@@ -2893,12 +2901,37 @@ function desenharScBacklog(){
       ${r?'<span class="tag">volta ao backlog</span>':""}<span class="n">${esc(limpaNome(t.nome))}</span><span class="p">${fmtH(t.horas)}${t.dia?` · ${t.dia<hojeS?"era ":""}${ddmm(t.dia)}${t.dia.slice(0,4)!==hojeS.slice(0,4)?"/"+t.dia.slice(2,4):""}`:""}${(t.pessoas_ids||[]).length?` · ${esc(nomeUsuario(t.pessoas_ids[0]).split(" ")[0])}`:""}</span></button>`; }).join("")
     || `<div class="sub" style="padding:10px;font-size:13px">${!at ? "Carregando atividades…" : at.erro ? "Não consegui ler as atividades: "+esc(at.erro) : q ? "Nenhuma atividade com esse texto." : "Nenhuma atividade para planejar neste projeto."}</div>`;
 }
-function scSoltar(id, alvo, de){
+/* atividade sem horas previstas solta no quadro: pergunta quanto tempo ela terá */
+function scPerguntarHoras(t, uid, dia, aoEscolher){
+  const nome = nomeUsuario(uid).split(" ")[0], r = SC.rasc[t.id], cap = scCap(uid, dia);
+  const usado = scItens().filter(x=>x.id!==t.id && (l=>l.dia===dia && l.pessoas.includes(uid))(scLugar(x))).reduce((a,x)=>a+scH(x),0);
+  const noDia = scDias().includes(dia) ? usado : (scCarga(uid)[dia]||0) - (r && r.dia===dia && scLugar(t).pessoas.includes(uid) ? scH(t) : 0);
+  const sobra = Math.max(0, +(cap - noDia).toFixed(2)), rap = [1,2,4,8].filter(h=>Math.abs(h-sobra)>0.01);
+  abrirModal(`${cabModal("HORAS PREVISTAS")}<div class="mc">
+    <div style="font-size:14px"><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span> <b>${esc(limpaNome(t.nome))}</b><div class="sub" style="margin-top:4px">${esc(nome)} · ${DIAS[deIso(dia).getDay()].toLowerCase()} ${ddmm(dia)} · ${sobra>=0.01?`<b>${fmtH(sobra)}</b> livres nesse dia`:"sem horas livres nesse dia"}</div></div>
+    <b style="font-size:14px">Quantas horas esta atividade terá?</b>
+    ${sobra>=0.01?`<div class="cc-op"><button type="button" class="btn pri" data-sch="${sobra}">Ocupar o que sobra do dia: ${fmtH(sobra)}</button></div>`:""}
+    <div class="sc-hr">${rap.map(h=>`<button type="button" class="btn" data-sch="${h}">${fmtH(h)}</button>`).join("")}</div>
+    <div class="cc-l" style="grid-template-columns:1fr auto"><div class="fld"><label for="schV">Ou outro valor</label><input id="schV" class="in" placeholder="ex.: 6h ou 1h30" autocomplete="off" value="${r && r.horas ? fmtH(r.horas) : ""}"></div><button type="button" class="btn" id="schOk">Usar</button></div></div>
+  <footer><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn" data-sch="0" title="A atividade entra no quadro sem ocupar a jornada">Deixar sem horas</button></footer>`);
+  const vai = h => { fecharModal(); aoEscolher(h); };
+  document.querySelectorAll("#fundo [data-sch]").forEach(b=> b.onclick = ()=>vai(+b.dataset.sch));
+  $("#schOk").onclick = ()=>{ const h = +lerH($("#schV").value).toFixed(2); if (!(h>0 && h<=200)){ toast("Informe as horas (ex.: 6h ou 1h30)", {erro:true}); $("#schV").focus(); return; } vai(h); };
+  $("#schV").addEventListener("keydown", e=>{ if (e.key==="Enter"){ e.preventDefault(); $("#schOk").click(); } });
+  ($("#fundo .cc-op [data-sch]") || $("#schV")).focus();
+}
+/* mudar as horas de uma atividade que já está em rascunho no quadro */
+function scMudarHoras(id){
+  const t = scTarefa(id), r = SC.rasc[id]; if (!t || !r || !r.dia) return;
+  scPerguntarHoras(t, r.pessoa || (r.orig_pessoas||[])[0], r.dia, h=>{ SC.hist.push({id, antes:JSON.parse(JSON.stringify(r))}); r.horas = h; scGuardar(); desenharScrum(); });
+}
+function scSoltar(id, alvo, de, horas){
   const t = scTarefa(id); if (!t) return;
   const antes = SC.rasc[id] ? JSON.parse(JSON.stringify(SC.rasc[id])) : null;
   SC.hist.push({id, antes});
   const base = SC.rasc[id] || {id, orig_dia: t.dia || null, orig_pessoas: t.pessoas_ids || [], t};
-  if (alvo==="backlog"){ base.dia = null; base.pessoa = null; base.de_pessoa = null; }
+  if (horas != null) base.horas = horas;
+  if (alvo==="backlog"){ delete base.horas; base.dia = null; base.pessoa = null; base.de_pessoa = null; }
   else {
     const [uid, dia] = alvo.split("|"); const u = +uid;
     base.dia = dia;
@@ -2907,7 +2940,7 @@ function scSoltar(id, alvo, de){
     else { base.pessoa = null; base.de_pessoa = null; }
   }
   /* voltou ao lugar original: some do rascunho */
-  if ((base.dia||null)===(base.orig_dia||null) && !base.pessoa) delete SC.rasc[id]; else SC.rasc[id] = base;
+  if ((base.dia||null)===(base.orig_dia||null) && !base.pessoa && !base.horas) delete SC.rasc[id]; else SC.rasc[id] = base;
   scGuardar(); desenharScrum();
 }
 function scDesfazerUltima(){
@@ -2921,13 +2954,13 @@ function scRevisar(){
   /* sobrecarga depois das mudanças (só nas pessoas e semana à vista) */
   const avisos = [];
   const itensG = scItens(), carga = {};
-  for (const t of itensG){ const l = scLugar(t); if (!l.dia) continue; for (const p of l.pessoas) if (SC.sel.includes(p)) carga[p+"|"+l.dia] = (carga[p+"|"+l.dia]||0) + (+t.horas||0); }
+  for (const t of itensG){ const l = scLugar(t); if (!l.dia) continue; for (const p of l.pessoas) if (SC.sel.includes(p)) carga[p+"|"+l.dia] = (carga[p+"|"+l.dia]||0) + scH(t); }
   for (const [k,h] of Object.entries(carga)){ const [p,dia] = k.split("|"); const cap = scCap(+p, dia);
     if (h > cap + 0.01 && itens.some(r=>r.dia===dia && (r.pessoa||(r.orig_pessoas||[])[0])===+p)) avisos.push(`${nomeUsuario(+p).split(" ")[0]} fica com ${fmtH(h)} em ${DIAS[deIso(dia).getDay()]} ${ddmm(dia)} (jornada ${fmtH(cap)})`); }
   const desc = ({r,t})=>{ const nova = !r.orig_dia;
     const para = r.dia ? `${DIAS[deIso(r.dia).getDay()]} ${ddmm(r.dia)}` : "backlog (sem data)";
     const de = r.pessoa && r.de_pessoa ? ` · sai de ${esc(nomeUsuario(r.de_pessoa).split(" ")[0])}` : "";
-    return `<div class="it"><span class="k${nova?"":" mov"}">${nova?"Nova":"Movida"}</span><span style="flex:1;min-width:0" class="ell" title="${esc(t.nome)}">${esc(limpaNome(t.nome))}</span><span class="sub" style="white-space:nowrap">${nova?"":ddmm(r.orig_dia)+" → "}${para}${de}</span><button type="button" class="ib" data-sctirar="${r.id}" aria-label="Tirar do rascunho" title="Tirar do rascunho" style="width:28px;height:28px">×</button></div>`; };
+    return `<div class="it"><span class="k${nova?"":" mov"}">${nova?"Nova":"Movida"}</span><span style="flex:1;min-width:0" class="ell" title="${esc(t.nome)}">${esc(limpaNome(t.nome))}</span><span class="sub" style="white-space:nowrap">${nova?"":ddmm(r.orig_dia)+" → "}${para}${r.horas?` · ${fmtH(r.horas)} previstas`:""}${de}</span><button type="button" class="ib" data-sctirar="${r.id}" aria-label="Tirar do rascunho" title="Tirar do rascunho" style="width:28px;height:28px">×</button></div>`; };
   abrirModal(`${cabModal("REVISAR E APLICAR NO ODOO")}<div class="mc">
     <p style="margin:0;font-size:14px">${itens.length} ${itens.length>1?"mudanças":"mudança"} em ${Object.keys(grupos).length} ${Object.keys(grupos).length>1?"pessoas":"pessoa"}. Cada tarefa ganha o dia e o horário no Odoo; quem sai da tarefa deixa de ser responsável.</p>
     ${avisos.length?`<div class="av-aviso"><b>Atenção:</b> ${avisos.map(esc).join("; ")}.</div>`:""}
@@ -2938,7 +2971,7 @@ function scRevisar(){
     $("#modais").addEventListener("click", e=>{ const b = e.target.closest("[data-sctirar]"); if (!b) return; delete SC.rasc[+b.dataset.sctirar]; scGuardar(); desenharScrum(); if (scN()) scRevisar(); else fecharModal(); });
   });
   $("#scAplicar").onclick = async ()=>{
-    const ops = Object.values(SC.rasc).map(r=>({id:r.id, dia:r.dia||null, pessoa:r.pessoa||null, de_pessoa:r.de_pessoa||null}));
+    const ops = Object.values(SC.rasc).map(r=>({id:r.id, dia:r.dia||null, pessoa:r.pessoa||null, de_pessoa:r.de_pessoa||null, horas:r.horas||null}));
     const avisar = $("#scAvisar").checked; fecharModal();
     const guardado = SC.rasc; SC.rasc = {}; SC.hist = []; scGuardar();
     try { const r = await acao("aplicar_scrum", {ops, avisar}); if (r && r.ok === false){ SC.rasc = guardado; scGuardar(); desenharScrum(); } }
@@ -2980,15 +3013,18 @@ function scRevisar(){
     if (e.target.closest("#scRevisar")){ scRevisar(); return; }
     const t = e.target.closest("[data-scabrir]");
     if (t && !SC.rasc[+t.dataset.scabrir]) editarTarefaId(+t.dataset.scabrir);
-    else if (t) toast("Essa tarefa está no rascunho. Aplique ou desfaça antes de editar.");
+    else if (t){ const id = +t.dataset.scabrir, r = SC.rasc[id], x = scTarefa(id);
+      if (r.dia && x && !(+x.horas)) scMudarHoras(id); else toast("Essa tarefa está no rascunho. Aplique ou desfaça antes de editar."); }
   });
   v.addEventListener("dragstart", e=>{ const el = e.target.closest("[data-scarr]"); if (!el) return; SC.arr = {id:+el.dataset.scarr, de:el.dataset.de}; el.classList.add("arrastando"); e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", el.dataset.scarr); } catch(_){} });
   v.addEventListener("dragend", ()=>{ SC.arr = null; v.querySelectorAll(".arrastando,.sobre").forEach(x=>x.classList.remove("arrastando","sobre")); });
   v.addEventListener("dragover", e=>{ if (!SC.arr) return; const z = e.target.closest("[data-scsoltar]"); if (!z) return; e.preventDefault(); v.querySelectorAll(".sobre").forEach(x=>x!==z && x.classList.remove("sobre")); z.classList.add("sobre"); });
-  v.addEventListener("drop", e=>{ if (!SC.arr) return; const z = e.target.closest("[data-scsoltar]"); if (!z) return; e.preventDefault(); const a = SC.arr; SC.arr = null; v.querySelectorAll(".sobre").forEach(x=>x.classList.remove("sobre")); const alvo = z.dataset.scsoltar; scSoltar(a.id, alvo, a.de);
-    const [u, dia] = alvo.split("|");
-    if (alvo==="backlog" && SC.rasc[a.id] && String(scTarefa(a.id).projeto_id)!==SC.proj) toast(`Em rascunho: ${limpaNome(scTarefa(a.id).nome)} volta ao backlog do projeto`);
-    if (dia && SC.rasc[a.id] && !scDias().includes(dia)) toast(`Em rascunho: ${limpaNome(scTarefa(a.id).nome)} para ${nomeUsuario(+u).split(" ")[0]} em ${DIAS[deIso(dia).getDay()].toLowerCase()} ${ddmm(dia)}`); });
+  v.addEventListener("drop", e=>{ if (!SC.arr) return; const z = e.target.closest("[data-scsoltar]"); if (!z) return; e.preventDefault(); const a = SC.arr; SC.arr = null; v.querySelectorAll(".sobre").forEach(x=>x.classList.remove("sobre")); const alvo = z.dataset.scsoltar, [u, dia] = alvo.split("|"), t = scTarefa(a.id); if (!t) return;
+    const soltar = h=>{ scSoltar(a.id, alvo, a.de, h);
+      if (alvo==="backlog" && SC.rasc[a.id] && String(t.projeto_id)!==SC.proj) toast(`Em rascunho: ${limpaNome(t.nome)} volta ao backlog do projeto`);
+      if (dia && SC.rasc[a.id] && !scDias().includes(dia)) toast(`Em rascunho: ${limpaNome(t.nome)} para ${nomeUsuario(+u).split(" ")[0]} em ${DIAS[deIso(dia).getDay()].toLowerCase()} ${ddmm(dia)}`); };
+    const l = scLugar(t), r = SC.rasc[t.id];
+    if (dia && !(+t.horas) && !(r && r.horas != null) && !(l.dia===dia && l.pessoas.includes(+u))) scPerguntarHoras(t, +u, dia, soltar); else soltar(); });
   scBadge();
 })();
 

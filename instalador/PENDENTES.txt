@@ -6,3 +6,4 @@
 - Montar scrum: a lista inclui os projetos em revisão pós-executivo (fase Revisão). O filtro de gerente ganhou Meus projetos e Todos, no lugar da caixa "Ver todos os projetos do escritório".
 - Montar scrum: os filtros da coluna de projetos não recarregam mais o quadro da equipe.
 - Montar scrum: corrigidas as contagens e listas de atividades, que paravam nas primeiras 500 do escritório, e o contorno tracejado que ficava preso depois de arrastar.
+- Montar scrum: ao soltar no quadro uma atividade sem horas previstas, o PROJECT pergunta quantas horas ela terá. As horas ficam no rascunho e vão para o Odoo ao aplicar.
