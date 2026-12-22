@@ -36,7 +36,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSAO = "1.15.0"
+VERSAO = "1.16.0"
 PRODUTIVIDADE = False  # relatório da equipe para gerentes: pronto, guardado para outra atualização
 URL_VERSOES = "https://raw.githubusercontent.com/joaopdecastro/project-qualitas-versoes/main/versao.json"
 # primeira execução a partir do repositório: cria o config.ini a partir do modelo
