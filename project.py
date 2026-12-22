@@ -50,6 +50,7 @@ ARQ_PACOTES_MARCOS = os.path.join(BASE, "mesa-pacotes-marcos.json")
 ARQ_ANOTACOES = os.path.join(BASE, "mesa-anotacoes.json")
 ARQ_AJUSTES = os.path.join(BASE, "mesa-ajustes.json")
 ARQ_CAPA = os.path.join(BASE, "mesa-capa.img")
+ARQ_HORAS_PEND = os.path.join(BASE, "mesa-horas-pendentes.json")
 
 FEITO, CANCELADO, ANDAMENTO, PENDENTE = "1_done", "1_canceled", "01_in_progress", "02_changes_requested"
 
@@ -571,7 +572,7 @@ class Mesa:
             return {"ok": True, "msg": f"Removido do calendário: {x['name']}"}
 
     # ---------- horário de trabalho e folgas de cada pessoa (Odoo: cadastro de funcionários)
-    def jornadas(self, uids):
+    def jornadas(self, uids, desde=None):
         padrao = [self.cfg.capacidade] * 5 + [0.0, 0.0]
         r = {u: {"cap": list(padrao), "fonte": "padrao", "folgas": {}, "parciais": {}} for u in uids}
         if not uids:
@@ -602,7 +603,7 @@ class Mesa:
             nome_uid = {norm(e.get("name") or ""): m2o(e.get("user_id"))[0] for e in emps}
             hoje = self.hoje()
             lv = self.odoo.ler("resource.calendar.leaves", [["resource_id", "!=", False],
-                                                             ["date_to", ">=", self.para_utc(hoje - dt.timedelta(days=60), 0)],
+                                                             ["date_to", ">=", self.para_utc(min(hoje - dt.timedelta(days=60), desde or hoje), 0)],
                                                              ["date_from", "<=", self.para_utc(hoje + dt.timedelta(days=240), 0)]],
                                ["resource_id", "name", "date_from", "date_to"])
             for x in lv:
@@ -1136,7 +1137,8 @@ class Mesa:
         if pessoa == "todos":
             eu = [["project_id", "!=", False]]
         else:
-            eu = [["user_ids", "in", [int(pessoa) if pessoa else uid]], ["project_id", "!=", False]]
+            quem = list(pessoa) if isinstance(pessoa, (list, tuple)) else [int(pessoa) if pessoa else uid]
+            eu = [["user_ids", "in", quem], ["project_id", "!=", False]]
         if projeto:
             eu = eu + [["project_id", "=", int(projeto)]]
         vistos, semana = set(), []
@@ -1199,8 +1201,8 @@ class Mesa:
         try:
             for l in self.odoo.ler("account.analytic.line", [["user_id", "=", uid], ["date", "=", hoje]], ["task_id", "unit_amount"]):
                 tid = m2o(l.get("task_id"))[0] if l.get("task_id") else None
-                if tid:
-                    r[tid] = round(r.get(tid, 0) + float(l.get("unit_amount") or 0), 2)
+                # horas sem tarefa entram na chave 0: contam no total do dia
+                r[tid or 0] = round(r.get(tid or 0, 0) + float(l.get("unit_amount") or 0), 2)
         except OdooErro:
             pass
         return r
@@ -1223,10 +1225,11 @@ class Mesa:
                           "planejadas": t["horas"], "lancadas": lanc.get(t["id"], 0.0), "cronometro": cron,
                           "feita": t["estado"] == FEITO})
         return {"dia": hoje.isoformat(), "itens": itens, "total_lancado": round(sum(lanc.values()), 2),
-                "capacidade": self.cfg.cap(hoje)}
+                "capacidade": self._capacidades([self.odoo.meu_uid()], hoje)[self.odoo.meu_uid()](hoje)}
 
-    def fechar_dia(self, itens, dia=None):
-        """itens = [{id, horas (total do dia), concluir: bool}] — lança só o que falta e conclui; o resto vai para o próximo dia útil."""
+    def fechar_dia(self, itens, dia=None, sobra=None, extra=None):
+        """itens = [{id, horas (total do dia), concluir: bool}] — lança só o que falta e conclui; o resto vai para o próximo dia útil.
+        sobra = "pendente" guarda o dia para lançar depois; extra = {id, horas} lança a sobra em tarefa que não era do dia."""
         feitos, horas_tot, adiadas = 0, 0.0, []
         hoje = dt.date.fromisoformat(dia) if dia else self.hoje()
         for it in itens:
@@ -1255,6 +1258,12 @@ class Mesa:
             while prox.weekday() >= 5 or prox in self.fer():
                 prox += dt.timedelta(days=1)
             self.mover([{"id": t, "dia": prox.isoformat()} for t in adiadas], "PROJECT (fechar o dia)")
+        if extra and extra.get("id"):
+            h = float(extra.get("horas") or 0)
+            if h > 0.01:
+                self.lancar_horas(int(extra["id"]), h, hoje.isoformat())
+                horas_tot += h
+        self.marcar_horas_pend(hoje.isoformat(), sobra == "pendente")
         partes = []
         if horas_tot:
             partes.append(f"{fmt_h(horas_tot)} lançadas")
@@ -1262,6 +1271,8 @@ class Mesa:
             partes.append(f"{feitos} concluída{'s' if feitos > 1 else ''}")
         if adiadas:
             partes.append(f"{len(adiadas)} para o próximo dia útil")
+        if sobra == "pendente":
+            partes.append("horas que faltaram ficaram pendentes")
         return {"ok": True, "msg": "Dia fechado: " + (", ".join(partes) if partes else "nada a lançar")}
 
     def projetos(self):
@@ -2254,12 +2265,114 @@ class Mesa:
                                    ["project_id", "task_id", "unit_amount", "date"])
         except OdooErro:
             linhas = []
-        por_proj = {}
+        por_proj, por_dia, por_tar = {}, {}, {}
         for l_ in linhas:
             pid, nome = m2o(l_.get("project_id"))
+            h = float(l_.get("unit_amount") or 0)
             p = por_proj.setdefault(pid, {"projeto_id": pid, "projeto": nome, "horas": 0.0})
-            p["horas"] += float(l_.get("unit_amount") or 0)
-        moveu = []
+            p["horas"] += h
+            k = str(l_.get("date"))[:10]
+            por_dia[k] = round(por_dia.get(k, 0) + h, 2)
+            tid, tnome = m2o(l_.get("task_id")) if l_.get("task_id") else (None, "Sem tarefa")
+            x = por_tar.setdefault((tid, pid), {"id": tid, "nome": tnome, "projeto_id": pid, "projeto": nome,
+                                                "codigo": (re.match(r"^\s*(\d{3,5})", nome or "") or [None, ""])[1], "horas": 0.0})
+            x["horas"] = round(x["horas"] + h, 2)
+        feitas = [t for t in semana if t["estado"] == FEITO]
+        prec = self._precisao(feitas)
+        cap = self._capacidades([uid], ini)[uid]
+        dias = [ini + dt.timedelta(days=i) for i in range(7)]
+        return {"ini": ini.isoformat(),
+                "planejadas": round(sum(t["horas"] or 0 for t in semana), 2),
+                "lancadas": round(sum(l_.get("unit_amount") or 0 for l_ in linhas), 2),
+                "concluidas": len(feitas),
+                "pendencias": len([t for t in semana if t["estado"] == PENDENTE]),
+                "por_projeto": sorted(por_proj.values(), key=lambda x: -x["horas"]),
+                "por_dia": [{"dia": d.isoformat(), "horas": por_dia.get(d.isoformat(), 0), "cap": cap(d)} for d in dias
+                            if d.weekday() < 5 or por_dia.get(d.isoformat())],
+                "por_tarefa": sorted(por_tar.values(), key=lambda x: -x["horas"]),
+                "lista_feitas": [self._det(t) for t in sorted(feitas, key=lambda t: t["dia_fim"] or "")],
+                "escorregaram": self._escorregaram(ini, fim, semana),
+                "precisao": prec["valor"], "certeiras": prec["certeiras"], "n_com_horas": prec["total"],
+                "historico": self.historico()}
+
+    # ---------- meus números: horas, tarefas, precisão e o que escorregou em qualquer período
+    @staticmethod
+    def _soma_meses(d, n):
+        k = d.year * 12 + d.month - 1 + n
+        return dt.date(k // 12, k % 12 + 1, 1)
+
+    def periodo(self, tipo="mes", ref=None, ini=None, fim=None):
+        """(a, b, a_anterior): período [a, b) e o começo do período anterior do mesmo tamanho."""
+        if tipo == "livre":
+            try:
+                a, b = dt.date.fromisoformat(ini), dt.date.fromisoformat(fim) + dt.timedelta(days=1)
+            except (TypeError, ValueError):
+                raise OdooErro("Informe as duas datas do período.") from None
+            if b <= a:
+                raise OdooErro("A data final precisa ser depois da inicial.")
+            if (b - a).days > 1100:
+                raise OdooErro("Escolha um período de até 3 anos.")
+            return a, b, a - (b - a)
+        n = {"mes": 1, "trimestre": 3, "semestre": 6, "ano": 12}.get(tipo)
+        if not n:
+            raise OdooErro("Período desconhecido.")
+        r = dt.date.fromisoformat(ref) if ref else self.hoje()
+        a = dt.date(r.year, (r.month - 1) // n * n + 1, 1)
+        return a, self._soma_meses(a, n), self._soma_meses(a, -n)
+
+    def _capacidades(self, uids, desde):
+        """{uid: função(dia) -> horas de trabalho}, já sem feriados e folgas de cada pessoa."""
+        eu = self.odoo.meu_uid()
+        fer, parc = self.fer(pessoal=False), self.parciais(pessoal=False)
+        try:
+            js = self.jornadas(list(uids), desde)
+        except Exception:  # noqa: BLE001
+            js = {}
+
+        def faz(uid):
+            j = js.get(uid, {})
+            folgas, meias, semana = j.get("folgas", {}), j.get("parciais", {}), j.get("cap") or [self.cfg.capacidade] * 5 + [0.0, 0.0]
+
+            def cap(d):
+                k, w = d.isoformat(), d.weekday()
+                if d in fer:
+                    return 0.0
+                if uid == eu:
+                    base = self.cfg.cap(d) if w < 5 or self.cfg.horas_dia_semana[w] is not None else 0.0
+                else:
+                    base = semana[w]
+                if base <= 0:
+                    return 0.0
+                base = min(base, parc.get(k, base))
+                if k in meias:
+                    return float(min(base, meias[k]))
+                return 0.0 if k in folgas else float(base)
+            cap.folgas, cap.meias = folgas, meias
+            return cap
+        return {u: faz(u) for u in uids}
+
+    @staticmethod
+    def _certeira(t):
+        return bool(t["horas"]) and abs((t["gastas"] or 0) / t["horas"] - 1) <= 0.10
+
+    def _precisao(self, tarefas):
+        com = [t for t in tarefas if t["estado"] == FEITO and t["gastas"]]
+        ok = [t for t in com if self._certeira(t)]
+        return {"valor": round(len(ok) / len(com), 2) if com else None, "certeiras": len(ok), "total": len(com)}
+
+    @staticmethod
+    def _no_periodo(tarefas, a, b):
+        return [t for t in tarefas if t["dia_fim"] and a.isoformat() <= t["dia_fim"] < b.isoformat() and t["estado"] != CANCELADO]
+
+    def _det(self, t):
+        d = {k: t[k] for k in ("id", "nome", "codigo", "projeto", "projeto_id", "horas", "gastas", "dia_fim")}
+        d["desvio"] = round(t["gastas"] / t["horas"] - 1, 3) if t["gastas"] and t["horas"] else None
+        d["certeira"] = self._certeira(t) if t["gastas"] else None
+        return d
+
+    def _movidas(self, a, b):
+        """O que este computador registrou como movido para frente, com data original em [a, b). Mover e desfazer não conta."""
+        acoes = []
         try:
             with open(ARQ_HIST, encoding="utf-8") as f:
                 for linha in f:
@@ -2267,28 +2380,290 @@ class Mesa:
                         e = json.loads(linha)
                     except ValueError:
                         continue
-                    for m in e.get("movidas") or []:
-                        if m.get("de") and ini.isoformat() <= m["de"] < fim.isoformat() and \
-                                (not m.get("para") or m["para"] >= fim.isoformat() or m["para"] > m["de"]):
-                            moveu.append({"nome": m["nome"], "de": m["de"], "para": m.get("para")})
+                    if not isinstance(e, dict):
+                        continue
+                    if e.get("movidas"):
+                        acoes.append(e["movidas"])
+                    elif e.get("acao") == "mover" and "itens" not in e and acoes:
+                        acoes.pop()  # o Desfazer da última movida
         except OSError:
             pass
+        r = {}
+        for movs in acoes:
+            for m in movs:
+                de, para = m.get("de"), m.get("para")
+                if not de or not a.isoformat() <= de < b.isoformat() or (para and para <= de):
+                    continue
+                k = m.get("id") or m.get("nome")
+                x = r.setdefault(k, {"id": m.get("id"), "nome": m.get("nome") or "", "de": de, "para": para, "vezes": 0})
+                x["para"] = para
+                x["vezes"] += 1
+        return r
+
+    def _escorregaram(self, a, b, tarefas, meu=True):
+        """Tarefas do período que mudaram para frente ou passaram da data ainda abertas (uma linha por tarefa)."""
         hoje = self.hoje().isoformat()
-        abertas = [{"nome": t["nome"], "de": t["dia"], "para": None} for t in semana
-                   if t["dia"] and t["dia"] < hoje and t["estado"] not in (FEITO, CANCELADO)]
-        feitas = [t for t in semana if t["estado"] == FEITO]
-        com_horas = [t for t in feitas if t["gastas"]]
-        certeiras = [t for t in com_horas if t["horas"] and abs(t["gastas"] / t["horas"] - 1) <= 0.10]
-        return {"ini": ini.isoformat(),
-                "planejadas": round(sum(t["horas"] or 0 for t in semana), 2),
-                "lancadas": round(sum(l_.get("unit_amount") or 0 for l_ in linhas), 2),
-                "concluidas": len(feitas),
-                "pendencias": len([t for t in semana if t["estado"] == PENDENTE]),
-                "por_projeto": sorted(por_proj.values(), key=lambda x: -x["horas"]),
-                "escorregaram": moveu[-20:], "ainda_abertas": abertas,
-                "precisao": round(len(certeiras) / len(com_horas), 2) if com_horas else None,
-                "n_com_horas": len(com_horas),
-                "historico": self.historico()}
+        r = self._movidas(a, b) if meu else {}
+        for x in r.values():
+            x["motivo"] = "movida"
+        ids = [k for k in r if isinstance(k, int)]
+        atuais = {}
+        for i in range(0, len(ids), 200):
+            try:
+                atuais.update({k: self.simplificar(t) for k, t in self.ler_brutas(ids[i:i + 200]).items()})
+            except OdooErro:
+                break
+        for t in tarefas:
+            if t["dia_fim"] and a.isoformat() <= t["dia_fim"] < b.isoformat() and t["dia_fim"] < hoje \
+                    and t["estado"] not in (FEITO, CANCELADO):
+                x = r.setdefault(t["id"], {"id": t["id"], "nome": t["nome"], "de": t["dia_fim"], "vezes": 0})
+                x["para"], x["motivo"] = None, "aberta"
+                atuais[t["id"]] = t
+        lst = []
+        for k, x in r.items():
+            t = atuais.get(k)
+            if t:
+                x.update({c: t[c] for c in ("nome", "codigo", "projeto", "projeto_id", "horas")})
+                x["feita"] = t["estado"] == FEITO
+            lst.append(x)
+        return sorted(lst, key=lambda x: x["de"], reverse=True)
+
+    def _linhas_horas(self, uids, a, b, campos=("user_id", "project_id", "unit_amount", "date")):
+        return self.odoo.ler("account.analytic.line", [["user_id", "in", list(uids)], ["project_id", "!=", False],
+                                                       ["date", ">=", a.isoformat()], ["date", "<", b.isoformat()]], list(campos))
+
+    def _desde(self, linhas, uids, a):
+        """{uid: dia} de quem começou a lançar horas no meio do período (nada nos 60 dias antes dele):
+        a jornada esperada conta só a partir daí, para quem entrou depois ou passou a usar as planilhas agora."""
+        try:
+            antes = {m2o(l_.get("user_id"))[0] for l_ in self._linhas_horas(uids, a - dt.timedelta(days=60), a, ("user_id",))}
+        except OdooErro:
+            return {}
+        r = {}
+        for l_ in linhas:
+            u, k = m2o(l_.get("user_id"))[0], str(l_.get("date"))[:10]
+            if u not in antes and (u not in r or k < r[u]):
+                r[u] = k
+        return {u: dt.date.fromisoformat(k) for u, k in r.items() if k > a.isoformat()}
+
+    def _pessoa_ok(self, pessoa):
+        """Os números de outra pessoa são só para gerentes de projeto."""
+        eu = self.odoo.meu_uid()
+        uid = int(pessoa) if pessoa else eu
+        if uid != eu and not self.gerente():
+            raise OdooErro("Só gerentes de projeto veem os números de outras pessoas.")
+        return uid
+
+    def gerente(self):
+        agora = utcnow()
+        c = getattr(self, "_ger", None)
+        if not c or (agora - c[0]).total_seconds() > 1800:
+            c = self._ger = (agora, self._gerente_algum())
+        return c[1]
+
+    def numeros(self, tipo="mes", ref=None, ini=None, fim=None, pessoa=None):
+        self.preparar()
+        uid = self._pessoa_ok(pessoa)
+        eu = uid == self.odoo.meu_uid()
+        a, b, ant = self.periodo(tipo, ref, ini, fim)
+        hoje = self.hoje()
+        cap = self._capacidades([uid], a)[uid]
+        dias = [a + dt.timedelta(days=i) for i in range((b - a).days)]
+        caps = {d: cap(d) for d in dias}
+        aviso = None
+        try:
+            linhas = self._linhas_horas([uid], a, b)
+        except OdooErro as e:
+            linhas, aviso = [], str(e)
+        desde = self._desde(linhas, [uid], a).get(uid)
+        if desde:
+            caps = {d: (h if d >= desde else 0.0) for d, h in caps.items()}
+        por_dia, por_proj = {}, {}
+        for l_ in linhas:
+            h = float(l_.get("unit_amount") or 0)
+            k = str(l_.get("date"))[:10]
+            por_dia[k] = por_dia.get(k, 0) + h
+            pid, nome = m2o(l_.get("project_id"))
+            p = por_proj.setdefault(pid, {"projeto_id": pid, "projeto": nome, "horas": 0.0})
+            p["horas"] = round(p["horas"] + h, 2)
+        # uma leitura só para o período e o anterior (comparação da precisão)
+        todas = self.ler_intervalo(ant, b, pessoa=uid)
+        tm = self._no_periodo(todas, a, b)
+        feitas = [t for t in tm if t["estado"] == FEITO]
+        abertas = [t for t in tm if t["estado"] != FEITO]
+        atras = [t for t in abertas if t["dia_fim"] < hoje.isoformat()]
+        if not eu and not linhas and any(t["gastas"] for t in feitas):
+            aviso = "O Odoo não deixou ver as horas lançadas por esta pessoa. Peça ao administrador acesso às planilhas de horas da equipe."
+        soma = lambda L: round(sum(t["horas"] or 0 for t in L), 2)  # noqa: E731
+        fer, parc = self.fer(pessoal=False), self.parciais(pessoal=False)
+        nomes_fer = {k: v.get("nome") for k, v in self.folgas_coletivas().get("dias", {}).items()}
+        folgas = []
+        for d in dias:
+            k = d.isoformat()
+            if d.weekday() >= 5:
+                continue
+            if d in fer:
+                folgas.append({"dia": k, "nome": nomes_fer.get(k) or "Feriado", "tipo": "feriado"})
+            elif k in cap.folgas:
+                folgas.append({"dia": k, "nome": cap.folgas[k], "tipo": "meio" if k in cap.meias else "folga"})
+            elif k in parc:
+                folgas.append({"dia": k, "nome": nomes_fer.get(k) or "Meio expediente", "tipo": "meio"})
+        return {
+            "ini": a.isoformat(), "fim": b.isoformat(), "tipo": tipo, "hoje": hoje.isoformat(), "pessoa": uid, "eu": eu, "aviso": aviso,
+            "desde": desde.isoformat() if desde else None,
+            "capacidade": round(sum(caps.values()), 2), "esperado": round(sum(h for d, h in caps.items() if d < hoje), 2),
+            "lancadas": round(sum(por_dia.values()), 2),
+            "lancadas_ate_ontem": round(sum(h for k, h in por_dia.items() if k < hoje.isoformat()), 2),
+            "uteis_restantes": sum(1 for d, h in caps.items() if d >= hoje and h > 0),
+            "dias": [{"dia": d.isoformat(), "cap": caps[d], "horas": round(por_dia.get(d.isoformat(), 0), 2)} for d in dias],
+            "por_projeto": sorted(por_proj.values(), key=lambda x: -x["horas"]),
+            "tarefas": {"feitas": len(feitas), "h_feitas": soma(feitas), "abertas": len(abertas), "h_abertas": soma(abertas),
+                        "atrasadas": len(atras), "h_atrasadas": soma(atras)},
+            "lista_feitas": sorted((self._det(t) for t in feitas), key=lambda t: t["dia_fim"], reverse=True),
+            "precisao": self._precisao(tm), "precisao_anterior": self._precisao(self._no_periodo(todas, ant, a)),
+            "escorregaram": self._escorregaram(a, b, tm, eu), "folgas": folgas,
+        }
+
+    def precisao_historico(self, tipo="ano", ref=None, ini=None, fim=None, pessoa=None):
+        """Precisão de previsão ao longo do tempo, para a pessoa se avaliar."""
+        self.preparar()
+        uid = self._pessoa_ok(pessoa)
+        hoje = self.hoje()
+        if tipo == "tudo":
+            todas = [self.simplificar(t) for t in self.odoo.ler(
+                "project.task", [["user_ids", "in", [uid]], ["project_id", "!=", False], ["state", "=", FEITO],
+                                 [self.campos["fim"], "!=", False]], self.campos_tarefa())]
+            com = [t["dia_fim"] for t in todas if t["gastas"]]
+            a = dt.date.fromisoformat(min(com)).replace(day=1) if com else hoje.replace(day=1)
+            b, ant = max(self._soma_meses(hoje, 1), dt.date.fromisoformat(max(com)) + dt.timedelta(days=1) if com else hoje), None
+        else:
+            a, b, ant = self.periodo(tipo, ref, ini, fim)
+            todas = self.ler_intervalo(ant, b, pessoa=uid)
+        tm = self._no_periodo(todas, a, b)
+        com = [t for t in tm if t["estado"] == FEITO and t["gastas"]]
+        # barras: semanas (até ~1 mês), meses (até 18) ou trimestres
+        ndias = (b - a).days
+        passo = "semana" if ndias <= 45 else "mes" if ndias <= 560 else "trimestre"
+        cortes, x = [], a
+        while x < b:
+            if passo == "semana":
+                y = x + dt.timedelta(days=7 - x.weekday())
+            else:
+                n = 1 if passo == "mes" else 3
+                y = self._soma_meses(dt.date(x.year, (x.month - 1) // n * n + 1, 1), n)
+            cortes.append((x, min(y, b)))
+            x = y
+        serie = [{"ini": p.isoformat(), "fim": (q - dt.timedelta(days=1)).isoformat(), "futuro": p > hoje,
+                  **self._precisao(self._no_periodo(tm, p, q))} for p, q in cortes]
+        tipos = {}
+        for t in com:
+            if t["horas"] and tipo_atividade(t["nome"]):
+                g = tipos.setdefault(tipo_atividade(t["nome"]), [0.0, 0.0, 0])
+                g[0] += t["horas"]
+                g[1] += t["gastas"]
+                g[2] += 1
+        cp = [t for t in com if t["horas"]]
+        prev, real = sum(t["horas"] for t in cp), sum(t["gastas"] for t in cp)
+        det = [self._det(t) for t in com]
+        return {"ini": a.isoformat(), "fim": b.isoformat(), "tipo": tipo, "passo": passo, "hoje": hoje.isoformat(),
+                "precisao": self._precisao(tm), "anterior": self._precisao(self._no_periodo(todas, ant, a)) if ant else {"valor": None},
+                "desvio": round(real / prev - 1, 3) if prev else None, "sem_horas": sum(1 for t in tm if t["estado"] == FEITO and not t["gastas"]),
+                "serie": serie,
+                "tipos": sorted(({"tipo": k, "desvio": round(g[1] / g[0] - 1, 3), "vezes": g[2]} for k, g in tipos.items()),
+                                key=lambda x: (-abs(x["desvio"]), x["tipo"]))[:12],
+                "tarefas": sorted(det, key=lambda t: -abs(t["desvio"] or 0))}
+
+    def produtividade(self, tipo="mes", ref=None, ini=None, fim=None):
+        """Relatório da equipe: uma linha por pessoa. Só para gerentes de projeto."""
+        self.preparar()
+        if not self.gerente():
+            raise OdooErro("O relatório de produtividade é só para gerentes de projeto.")
+        a, b, _ = self.periodo(tipo, ref, ini, fim)
+        eu, hoje = self.odoo.meu_uid(), self.hoje()
+        us = self.usuarios()
+        try:
+            func = {m2o(e.get("user_id"))[0] for e in self.odoo.ler("hr.employee.public", [["user_id", "!=", False]], ["user_id"])}
+            us = [u for u in us if u["id"] in func] or us
+        except OdooErro:
+            pass
+        ids = [u["id"] for u in us]
+        ultimo = min(b - dt.timedelta(days=1), max(hoje, a)).replace(day=1)
+        meses = [self._soma_meses(ultimo, -i) for i in (3, 2, 1, 0)]
+        todas = self.ler_intervalo(min(a, meses[0]), max(b, self._soma_meses(ultimo, 1)), pessoa=ids)
+        aviso = None
+        try:
+            linhas = self._linhas_horas(ids, a, b, ("user_id", "unit_amount", "date"))
+        except OdooErro as e:
+            linhas, aviso = [], str(e)
+        horas, ate = {}, {}
+        for l_ in linhas:
+            u, h = m2o(l_.get("user_id"))[0], float(l_.get("unit_amount") or 0)
+            horas[u] = horas.get(u, 0) + h
+            if str(l_.get("date"))[:10] < hoje.isoformat():
+                ate[u] = ate.get(u, 0) + h
+        caps, desde = self._capacidades(ids, a), self._desde(linhas, ids, a)
+        dias = [a + dt.timedelta(days=i) for i in range((b - a).days)]
+        r = []
+        for u in us:
+            minhas = [t for t in todas if u["id"] in t["pessoas_ids"]]
+            tm = self._no_periodo(minhas, a, b)
+            if not tm and not horas.get(u["id"]):
+                continue
+            feitas = [t for t in tm if t["estado"] == FEITO]
+            cap = caps[u["id"]]
+            esperado = sum(cap(d) for d in dias if desde.get(u["id"], a) <= d < hoje)
+            r.append({"id": u["id"], "nome": u["nome"], "eu": u["id"] == eu, "lancadas": round(horas.get(u["id"], 0), 2),
+                      "ate_ontem": round(ate.get(u["id"], 0), 2), "esperado": round(esperado, 2),
+                      "desde": desde[u["id"]].isoformat() if u["id"] in desde else None,
+                      "ocupacao": round(ate.get(u["id"], 0) / esperado, 3) if esperado else None,
+                      "feitas": len(feitas), "h_feitas": round(sum(t["horas"] or 0 for t in feitas), 2),
+                      "atrasadas": sum(1 for t in tm if t["estado"] != FEITO and t["dia_fim"] < hoje.isoformat()),
+                      "precisao": self._precisao(tm),
+                      "tendencia": [{"mes": m.isoformat(), **self._precisao(self._no_periodo(minhas, m, self._soma_meses(m, 1)))} for m in meses]})
+        outros = [x for x in r if not x["eu"]]
+        if not aviso and outros and not any(x["lancadas"] for x in outros) and \
+                any(t["gastas"] for t in self._no_periodo(todas, a, b) if t["pessoas_ids"] != [eu]):
+            aviso = ("O Odoo só mostrou as suas horas. Para ver as da equipe, o administrador precisa dar a você acesso "
+                     "às planilhas de horas de todos (Planilhas de Horas → Oficial: todas as planilhas).")
+        r.sort(key=lambda x: norm(x["nome"]))
+        return {"ini": a.isoformat(), "fim": b.isoformat(), "tipo": tipo, "hoje": hoje.isoformat(), "pessoas": r, "aviso": aviso}
+
+    # ---------- horas que sobraram ao fechar o dia e ficaram para lançar depois
+    def _ler_horas_pend(self):
+        try:
+            with open(ARQ_HORAS_PEND, encoding="utf-8") as f:
+                return {k for k in json.load(f) if re.fullmatch(r"\d{4}-\d\d-\d\d", str(k))}
+        except (OSError, ValueError, TypeError):
+            return set()
+
+    def marcar_horas_pend(self, dia, pendente):
+        with self.trava:
+            dias = self._ler_horas_pend()
+            novo = dias | {dia} if pendente else dias - {dia}
+            if novo != dias:
+                self._gravar_local(ARQ_HORAS_PEND, sorted(novo))
+
+    def horas_pendentes(self):
+        """[{dia, horas}] dos dias deixados pendentes; some sozinho quando as horas são lançadas."""
+        dias = sorted(self._ler_horas_pend())
+        if not dias:
+            return []
+        a, b = dt.date.fromisoformat(dias[0]), dt.date.fromisoformat(dias[-1]) + dt.timedelta(days=1)
+        uid = self.odoo.meu_uid()
+        lanc = {}
+        for l_ in self.odoo.ler("account.analytic.line", [["user_id", "=", uid], ["date", ">=", a.isoformat()],
+                                                         ["date", "<", b.isoformat()]], ["unit_amount", "date"]):
+            k = str(l_.get("date"))[:10]
+            lanc[k] = lanc.get(k, 0) + float(l_.get("unit_amount") or 0)
+        cap = self._capacidades([uid], a)[uid]
+        r = []
+        for k in dias:
+            falta = round(cap(dt.date.fromisoformat(k)) - lanc.get(k, 0), 2)
+            if falta > 0.01:
+                r.append({"dia": k, "horas": falta})
+            else:
+                self.marcar_horas_pend(k, False)
+        return r
 
     # ---------- tela inicial: o mês do funcionário
     def _eu_funcionario(self):
@@ -2330,68 +2705,8 @@ class Mesa:
         self.preparar()
         uid = self.odoo.meu_uid()
         hoje = self.hoje()
-        m0 = hoje.replace(day=1)
-        m1 = (m0 + dt.timedelta(days=32)).replace(day=1)
-        fer, parc = self.fer(), self.parciais()
-        try:
-            minhas = self.jornadas([uid]).get(uid, {})
-        except Exception:  # noqa: BLE001
-            minhas = {}
-        folgas = minhas.get("folgas", {})
-        parc_eu = minhas.get("parciais", {})
-        nomes_fer = {k: v.get("nome") for k, v in self.folgas_coletivas().get("dias", {}).items()}
-
-        def cap(d):
-            k = d.isoformat()
-            if d.weekday() >= 5 or d in fer:
-                return 0.0
-            if k in parc_eu:
-                return float(min(parc_eu[k], parc.get(k, self.cfg.cap(d))))
-            if k in folgas:
-                return 0.0
-            return float(parc.get(k, self.cfg.cap(d)))
-
-        dias_mes = [m0 + dt.timedelta(days=i) for i in range((m1 - m0).days)]
-        capacidade = sum(cap(d) for d in dias_mes)
-        esperado = sum(cap(d) for d in dias_mes if d < hoje)
-        uteis_rest = sum(1 for d in dias_mes if d >= hoje and cap(d) > 0)
-        # horas lançadas no mês
-        try:
-            linhas = self.odoo.ler("account.analytic.line", [["user_id", "=", uid], ["date", ">=", m0.isoformat()],
-                                                             ["date", "<", m1.isoformat()]], ["project_id", "unit_amount", "date"])
-        except OdooErro:
-            linhas = []
-        por_dia, por_proj = {}, {}
-        for l_ in linhas:
-            h = float(l_.get("unit_amount") or 0)
-            k = str(l_.get("date"))[:10]
-            por_dia[k] = round(por_dia.get(k, 0) + h, 2)
-            pid, nome = m2o(l_.get("project_id"))
-            p = por_proj.setdefault(pid, {"projeto_id": pid, "projeto": nome, "horas": 0.0})
-            p["horas"] = round(p["horas"] + h, 2)
-        lancadas = round(sum(por_dia.values()), 2)
-        lanc_ate = round(sum(v for k, v in por_dia.items() if k < hoje.isoformat()), 2)
-        # tarefas do mês
-        tarefas = self.ler_intervalo(m0, m1)
-
-        def no_mes(t):
-            return t["dia_fim"] and m0.isoformat() <= t["dia_fim"] < m1.isoformat()
-        tm = [t for t in tarefas if no_mes(t) and t["estado"] != CANCELADO]
-        feitas = [t for t in tm if t["estado"] == FEITO]
-        abertas = [t for t in tm if t["estado"] not in (FEITO, CANCELADO)]
-        atrasadas = [t for t in abertas if t["dia_fim"] < hoje.isoformat()]
-        soma = lambda L: round(sum(t["horas"] or 0 for t in L), 2)
-
-        def precisao(L):
-            com = [t for t in L if t["estado"] == FEITO and t["gastas"]]
-            ok = [t for t in com if t["horas"] and abs(t["gastas"] / t["horas"] - 1) <= 0.10]
-            return {"valor": round(len(ok) / len(com), 2) if com else None, "certeiras": len(ok), "total": len(com)}
-        prec = precisao(tm)
-        try:
-            a0 = (m0 - dt.timedelta(days=1)).replace(day=1)
-            prec_ant = precisao([t for t in self.ler_intervalo(a0, m0) if t["dia_fim"] and a0.isoformat() <= t["dia_fim"] < m0.isoformat()])
-        except OdooErro:
-            prec_ant = {"valor": None}
+        n = self.numeros("mes")
+        cap = self._capacidades([uid], hoje - dt.timedelta(days=7))[uid]
         # agenda de hoje, pendências e próximo dia livre
         seg = hoje - dt.timedelta(days=hoje.weekday())
         sem = self.ler_semana(seg)
@@ -2408,6 +2723,10 @@ class Mesa:
             sobras = [t for t in self.sobras(seg) if t["motivo"] == "sem_horas"]
         except OdooErro:
             pass
+        try:
+            horas_pend = self.horas_pendentes()
+        except OdooErro:
+            horas_pend = []
         futuras = self.ler_intervalo(hoje, hoje + dt.timedelta(days=84))
         ocup = {}
         for t in futuras:
@@ -2424,15 +2743,6 @@ class Mesa:
                      "cap": cap(seg + dt.timedelta(days=i)),
                      "horas": round(sum(t["horas"] or 0 for t in sem["semana"] if t["dia"] == (seg + dt.timedelta(days=i)).isoformat()
                                         and t["estado"] != CANCELADO), 2)} for i in range(5)]
-        folgas_mes = []
-        for d in dias_mes:
-            k = d.isoformat()
-            if d.weekday() < 5 and d in fer:
-                folgas_mes.append({"dia": k, "nome": nomes_fer.get(k) or "Feriado", "tipo": "feriado"})
-            elif k in folgas and d.weekday() < 5:
-                folgas_mes.append({"dia": k, "nome": folgas[k], "tipo": "meio" if k in parc_eu else "folga"})
-            elif k in parc:
-                folgas_mes.append({"dia": k, "nome": nomes_fer.get(k) or "Meio expediente", "tipo": "meio"})
         # próximos marcos dos projetos em que tenho tarefa
         marcos = []
         try:
@@ -2471,14 +2781,7 @@ class Mesa:
         return {
             "hoje": hoje.isoformat(), "nome": (e.get("name") or self.nome_usuario or ""), "cargo": cargo,
             "tem_foto": bool(self.foto()), "capa": self.capa_info(),
-            "mes": {"ini": m0.isoformat(), "fim": m1.isoformat(), "capacidade": round(capacidade, 2),
-                    "esperado": round(esperado, 2), "lancadas": lancadas, "lancadas_ate_ontem": lanc_ate,
-                    "uteis_restantes": uteis_rest,
-                    "dias": [{"dia": d.isoformat(), "cap": cap(d), "horas": por_dia.get(d.isoformat(), 0)} for d in dias_mes],
-                    "por_projeto": sorted(por_proj.values(), key=lambda x: -x["horas"])},
-            "tarefas": {"feitas": len(feitas), "h_feitas": soma(feitas), "abertas": len(abertas), "h_abertas": soma(abertas),
-                        "atrasadas": len(atrasadas), "h_atrasadas": soma(atrasadas)},
-            "precisao": prec, "precisao_anterior": prec_ant,
+            "numeros": n,
             "agenda": [{**t, "lancado": lanc_hoje.get(t["id"], 0)} for t in agenda],
             "lancado_hoje": round(sum(lanc_hoje.values()), 2), "crono": self.crono(),
             "marcos": marcos[:6],
@@ -2486,7 +2789,7 @@ class Mesa:
                            "sem_horas": sobras[:5], "backlog": sem["sem_data"][:5],
                            "n": {"atrasadas": len(sem["atrasadas"]), "pendencias": len(sem["pendencias"]),
                                  "sem_horas": len(sobras), "backlog": len(sem["sem_data"])}},
-            "livre": livre, "semana": ocup_sem, "folgas_mes": folgas_mes,
+            "livre": livre, "semana": ocup_sem, "folgas_mes": n["folgas"], "horas_pend": horas_pend,
         }
 
     # capa da tela inicial: guardada só neste computador
@@ -2928,6 +3231,22 @@ class OdooFalso:
                       next(x for x in self.tarefas if x["project_id"][0] == pid_ and x["state"] != FEITO))
             self.lancar(tt["id"], h_, d(dd).isoformat())
         self.lancar(self.tarefas[0]["id"], 7.33, d(0).isoformat())
+        # equipe: tarefas concluídas e horas, para o relatório de produtividade
+        nomes_u = {7: "Carla Souza", 8: "Pedro Alves", 9: "Marina Costa"}
+        for quem, desvios in {7: [1, .95, 1.3, 1.05], 8: [1.4, 1, 1.2, .7, 1.05], 9: [1, 1.08, .92]}.items():
+            for i in range(80):
+                dia = seg - dt.timedelta(days=i * 7 // 5)
+                if dia.weekday() > 4 or (quem == 8 and i % 6 == 0):
+                    continue
+                h = 6 if quem == 9 else 8
+                pid_ = [1220, 1261, 1176, 1243][(i // 3 + quem) % 4]
+                curto = {1220: "CALHAU", 1261: "TORRE", 1176: "IDIBRA", 1243: "MIRANTES"}[pid_]
+                t = add(f"{curto} - {['VIGAS', 'LAJES', 'PILARES', 'FUNDAÇÕES'][i % 4]} {i % 3 + 1}/3 - {h}H", pid_, dia, 8, 8 + h, h, FEITO, "concluida")
+                t["user_ids"] = [quem]
+                self.lancar(t["id"], round(h * desvios[i % len(desvios)], 2), dia.isoformat())
+                self.horas[-1]["user_id"] = [quem, nomes_u[quem]]
+        for quem, nome, pid_, dd in [(8, "CALHAU - VIGAS 2/3 - 8H", 1220, -4), (8, "TORRE - LAJES - 8H", 1261, -6), (7, "IDIBRA - CISTERNA - 4H", 1176, -3)]:
+            add(nome, pid_, d(dd))["user_ids"] = [quem]
 
     def estagio_do(self, pid):
         p_ = next((x for x in self.projetos if x["id"] == pid), None)
@@ -3556,6 +3875,13 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                     return self.enviar(200, mesa.fechar_dia_dados(q.get("dia") or None))
                 if u.path == "/api/inicio":
                     return self.enviar(200, mesa.inicio())
+                if u.path in ("/api/numeros", "/api/precisao", "/api/produtividade"):
+                    arg = {k: q.get(k) or None for k in ("ref", "ini", "fim")}
+                    arg["tipo"] = q.get("tipo") or "mes"
+                    if u.path == "/api/produtividade":
+                        return self.enviar(200, mesa.produtividade(**arg))
+                    f = mesa.numeros if u.path == "/api/numeros" else mesa.precisao_historico
+                    return self.enviar(200, f(pessoa=q.get("pessoa") or None, **arg))
                 if u.path == "/api/foto":
                     img = mesa.foto()
                     if not img:
@@ -3613,7 +3939,7 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                                              "ajustes": mesa.jornada(), "parciais": mesa.parciais(),
                                              "nomes_feriados": {**{k: f"Folga · {v}" for k, v in mesa.folgas_minhas()["nomes"].items()},
                                                                 **{k: v["nome"] for k, v in mesa.folgas_coletivas().get("dias", {}).items()}},
-                                             "usuario": mesa.nome_usuario, "demo": demo,
+                                             "usuario": mesa.nome_usuario, "demo": demo, "gerente": mesa.gerente(),
                                              "tem_status": bool(mesa.campos.get("status")),
                                              "agora_utc": utcnow().isoformat(timespec="seconds"),
                                              "pode_desfazer": mesa.desfazer_pilha[-1]["desc"] if mesa.desfazer_pilha else None})
@@ -3689,7 +4015,10 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                 elif a == "capa":
                     r = mesa.salvar_capa(d)
                 elif a == "fechar_dia":
-                    r = mesa.fechar_dia(d.get("itens") or [], d.get("dia") or None)
+                    r = mesa.fechar_dia(d.get("itens") or [], d.get("dia") or None, d.get("sobra"), d.get("extra"))
+                elif a == "horas_pend_dispensar":
+                    mesa.marcar_horas_pend(str(d.get("dia") or ""), False)
+                    r = {"ok": True, "msg": "Pendência de horas retirada"}
                 elif a == "marcos_salvar":
                     r = mesa.salvar_marcos(d["projeto"], d.get("marcos") or [], d.get("remover") or [])
                 elif a == "vincular_marcos":
@@ -3805,7 +4134,8 @@ def preparar_servidor(demo=False, porta=None):
     porta = porta or cfg.porta
     token = secrets.token_urlsafe(24)
     if demo:
-        global ARQ_CRONO, ARQ_HIST, ARQ_PACOTES, ARQ_ANOTACOES, ARQ_AJUSTES, ARQ_CAPA, ARQ_PACOTES_MARCOS
+        global ARQ_CRONO, ARQ_HIST, ARQ_PACOTES, ARQ_ANOTACOES, ARQ_AJUSTES, ARQ_CAPA, ARQ_PACOTES_MARCOS, ARQ_HORAS_PEND
+        ARQ_HORAS_PEND = os.path.join(BASE, "demo-horas-pendentes.json")
         ARQ_CAPA = os.path.join(BASE, "demo-capa.img")
         ARQ_PACOTES_MARCOS = os.path.join(BASE, "demo-pacotes-marcos.json")
         # a demonstração nunca mexe nos seus arquivos de verdade

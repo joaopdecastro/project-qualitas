@@ -672,16 +672,18 @@ html.noite .grade .dia.hoje .zona{background:#3A2A26}
 .pk-tab .ib{width:38px;height:38px;margin-top:0}
 .pk-tab [data-hcel]{min-height:16px;padding-left:2px}
 /* Início ocupando a altura inteira da janela: as duas linhas de painéis dividem o espaço, listas rolam por dentro */
-#vInicio:not(.oculto){height:calc(100vh / var(--z));box-sizing:border-box;overflow:hidden}
+#vInicio:not(.oculto){min-height:calc(100vh / var(--z));box-sizing:border-box}
 #vInicio .in-topo,#vInicio .in-kpis{flex:0 0 auto}
-#vInicio .in-linha{flex:1.25 1 0;min-height:0}
-#vInicio .in-linha.in-baixo{flex:1 1 0}
+#vInicio .in-linha{flex:1 1 0;min-height:230px}
+#vInicio .in-linha>.in-p{height:0;min-height:100%;box-sizing:border-box}
+#vInicio .in-linha.in-baixo{flex:1 1 0;min-height:276px}
 #vInicio .in-p{min-height:0;overflow:hidden}
 #vInicio .in-p>.in-col{flex:1 1 auto;min-height:0;overflow:auto}
-#vInicio .in-cal{flex:1 1 auto;min-height:0;grid-template-rows:auto;grid-auto-rows:minmax(28px,1fr)}
+#vInicio .in-cal{flex:1 1 auto;min-height:0;grid-template-rows:auto;grid-auto-rows:minmax(28px,1fr);overflow:auto}
 #vInicio .in-cal .c{min-height:0}
 #vInicio .in-hp{flex:0 0 auto}
-@media (max-height:900px), (max-width:1250px){#vInicio:not(.oculto){height:auto;overflow:visible}#vInicio .in-linha,#vInicio .in-linha.in-baixo{flex:none}#vInicio .in-p>.in-col{overflow:visible}}
+@media (max-height:1100px){.in-capa,.in-capa svg,.in-capa img{height:96px}.in-foto{top:52px;width:96px;height:96px}}
+@media (max-width:1250px){#vInicio .in-linha,#vInicio .in-linha.in-baixo{flex:none;min-height:0}#vInicio .in-linha>.in-p{height:auto;min-height:0}#vInicio .in-p>.in-col{overflow:visible}}
 .pk-abas{display:flex;gap:4px;background:var(--line2);border-radius:12px;padding:3px;margin-right:10px}
 .pk-abas button{border:0;background:none;padding:8px 18px;border-radius:9px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
 .pk-abas button.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(24,32,58,.12)}
@@ -748,6 +750,57 @@ html.noite .zona.dia-fer{background:repeating-linear-gradient(135deg,rgba(240,19
 html.noite .zona.dia-meio{background:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 8px,transparent 8px 16px)!important}
 #inAtualizar.girando svg{animation:gira 0.8s linear infinite}
 @keyframes gira{to{transform:rotate(360deg)}}
+/* períodos, detalhes, precisão e produtividade */
+.in-per{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:0 0 auto}
+.in-per>b{font-family:Jost,Arial,sans-serif;font-size:13px;letter-spacing:.14em;font-weight:600;color:var(--title);margin-right:auto}
+.per{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.per .ib{width:34px;height:34px}.per-nome{min-width:150px;text-align:center;font-size:14px;color:var(--title)}
+.per-livre{display:inline-flex;align-items:center;gap:6px;font-size:13px}.per-livre .in{height:34px;width:142px}
+.lendo{opacity:.5;transition:opacity .15s .15s}
+.in-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+.in-ver{align-self:flex-start;margin-top:auto;background:none;border:0;padding:2px 0;color:var(--coral);font:inherit;font-weight:600;font-size:12.5px;cursor:pointer}
+.in-ver:hover,.ln-nome:hover,.pr-volta:hover{text-decoration:underline}
+.in-cal.semanas .c b{font-size:11px;font-weight:600}
+.ln-lista{display:flex;flex-direction:column;gap:5px;max-height:52vh;overflow:auto}
+.ln{display:grid;gap:10px;align-items:center;font-size:12.5px;padding:7px 10px;border-radius:10px;background:var(--soft)}
+.ln>.chip{justify-self:start}
+.ln-e{grid-template-columns:52px minmax(120px,1fr) 66px 130px 170px}
+.ln-f{grid-template-columns:52px minmax(120px,1fr) 46px 66px 76px 82px}
+.ln-h{grid-template-columns:52px minmax(120px,1fr) 66px}
+.ln-cab{background:none;padding:0 10px;font-size:10.5px;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.ln-st{font-weight:600}
+.ln-nome{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--ink);text-align:left;cursor:pointer;min-width:0;overflow-wrap:anywhere}
+.modal:has(.ln-lista){width:min(900px,96vw)}
+.kpi-b{border:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer;justify-content:flex-start}
+.kpi-b:hover{box-shadow:0 0 0 1.5px var(--line3)}.kpi-b.on{box-shadow:0 0 0 2px var(--coral)}
+.kpi-r{display:flex;justify-content:space-between;gap:8px}.kpi-r i,.kpi-r em{font-style:normal;white-space:nowrap}
+.rs-dias{display:flex;gap:14px;margin-bottom:6px;flex-wrap:wrap}.rs-dias>div{flex:1 1 110px;display:flex;flex-direction:column;gap:6px;font-size:12px}
+.rs-dias span{color:var(--muted)}
+.fd-sobra{background:var(--amber-l);border:1px solid var(--amber-b);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.fd-sobra.oculto,.fd-sel.oculto{display:none}
+.fd-op{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);cursor:pointer}
+.fd-op.on{border-color:var(--coral)}.fd-op>span{flex:1;min-width:0}.fd-op input[type=radio]{accent-color:var(--coral);margin-top:2px}
+.fd-sel{display:flex;gap:8px;margin-top:8px}.fd-sel select{flex:1;min-width:0}.fd-sel .in{height:36px}.fd-sel #fdSH{width:84px}
+.pr-corpo{display:flex;flex-direction:column;gap:14px}
+.pr-volta{background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.pr-linha{display:flex;gap:14px;align-items:stretch}
+.in-p h3{margin:0}.pr-meta{margin-left:auto;font-size:12.5px;display:flex;align-items:center;gap:6px;color:var(--muted)}.pr-meta .in{width:66px;height:32px}
+.pr-graf{overflow-x:auto}.pr-area{position:relative;height:210px;margin-top:20px;display:flex;border-bottom:1px solid var(--line3)}
+.pr-b{flex:1 1 0;min-width:34px;display:flex;align-items:flex-end;justify-content:center;height:100%}
+.pr-b i{display:block;width:62%;max-width:46px;border-radius:4px 4px 0 0;position:relative;font-style:normal}
+.pr-v{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font-size:11.5px;font-weight:600;color:var(--ink);padding:0 3px;background:var(--surface);border-radius:4px;margin-bottom:2px;z-index:2}
+.pr-b>.pr-v{position:static;transform:none}
+.pr-metal{position:absolute;left:0;right:0;border-top:1.5px dashed var(--ink);z-index:1;pointer-events:none}
+.pr-eixo{display:flex}.pr-eixo span{flex:1 1 0;min-width:34px;text-align:center;font-size:11px;color:var(--muted);padding-top:5px}
+.pr-tp{display:grid;grid-template-columns:1fr 60px 76px;gap:8px;padding:6px 0;border-bottom:1px solid var(--line2);font-size:12.5px}.pr-tp>:nth-child(n+2){text-align:right}
+.pr-linha .ln-lista{max-height:560px}
+#vPrecisao .ln-f{grid-template-columns:52px minmax(90px,1fr) 44px 60px 66px 72px;gap:8px}
+.pd-rola{overflow-x:auto;display:flex;flex-direction:column;gap:6px}
+.pd-l{display:grid;grid-template-columns:minmax(150px,1.3fr) 110px minmax(200px,1.4fr) 110px 86px 100px 120px;gap:14px;align-items:center;min-width:980px;padding:8px 12px;border:0;border-radius:12px;background:var(--soft);font:inherit;font-size:13px;color:var(--ink);text-align:left;cursor:pointer;box-sizing:border-box}
+.pd-l:not(.pd-cab):hover{box-shadow:inset 0 0 0 1.5px var(--line3)}.pd-l.on{box-shadow:inset 0 0 0 2px var(--coral)}
+.pd-cab{background:none;cursor:default;font-size:10.5px;letter-spacing:.08em;color:var(--muted);font-weight:600;padding:0 12px}
+.pd-oc{display:flex;gap:8px;align-items:center}
+@media (max-width:1250px){.in-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.pr-linha{flex-direction:column}}
 </style>
 <script>
 (function(){ var z=1, e=null, c=false;
@@ -784,6 +837,7 @@ html.noite .zona.dia-meio{background:repeating-linear-gradient(135deg,rgba(255,2
 <button type="button" class="nav" data-vista="kanban" title="Projetos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg><span class="tx">Projetos</span></button>
 <button type="button" class="nav" data-vista="scrum" title="Montar scrum"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/><path d="M11 13h6M11 16h4"/></svg><span class="tx">Montar scrum</span><span class="badge oculto" id="nScrum"></span></button>
 <button type="button" class="nav" data-vista="escritorio" data-aba="equipe" title="Equipe"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 11a3 3 0 1 0 0-6M21 20c0-2.5-1.8-4.3-4-4.8"/></svg><span class="tx">Equipe</span></button>
+<button type="button" class="nav oculto" id="navProd" data-vista="produtividade" title="Produtividade da equipe (só gerentes)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="tx">Produtividade</span></button>
 </nav>
 <div style="margin-top:auto"></div>
 <div class="pe-side">
@@ -818,6 +872,7 @@ html.noite .zona.dia-meio{background:repeating-linear-gradient(135deg,rgba(255,2
     <span class="in-acoes"><button type="button" class="btn" id="inAtualizar" title="Atualizar do Odoo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg> Atualizar</button><button type="button" class="btn" id="inFechar">Fechar o dia</button><button type="button" class="btn pri" data-vista="semana">Abrir Minha semana →</button></span>
   </div>
 </section>
+<div class="in-per"><b>MEUS NÚMEROS</b><span class="per" id="inPer"></span></div>
 <div class="in-kpis" id="inKpis"><span class="vazio">Carregando seu mês…</span></div>
 <div class="in-linha">
   <section class="in-p" style="flex:1.15"><header><h3>AGENDA DE HOJE</h3><button type="button" class="in-lk" data-vista="semana">Minha semana →</button></header><div id="inAgenda" class="in-col"></div><div class="in-rod" id="inAgRod"></div></section>
@@ -1037,6 +1092,14 @@ html.noite .zona.dia-meio{background:repeating-linear-gradient(135deg,rgba(255,2
 </div>
 </main>
 
+<main id="vPrecisao" class="oculto">
+<div class="topo"><div style="display:flex;flex-direction:column;gap:2px;margin-right:auto"><button type="button" class="eyebrow pr-volta" id="prVoltar">← Início</button><h1>Minha precisão de previsão</h1></div><span class="per" id="prPer"></span></div>
+<div id="prCorpo" class="pr-corpo"><span class="vazio">Carregando…</span></div>
+</main>
+<main id="vProdutividade" class="oculto">
+<div class="topo"><div style="display:flex;flex-direction:column;gap:2px;margin-right:auto"><span class="eyebrow">Escritório · só gerentes</span><h1>Produtividade da equipe</h1></div><span class="per" id="pdPer"></span></div>
+<div id="pdCorpo" class="pr-corpo"><span class="vazio">Carregando…</span></div>
+</main>
 <main id="vResumo" class="oculto">
 <div class="topo">
 <div style="display:flex;flex-direction:column;gap:2px;margin-right:auto">
@@ -1201,6 +1264,7 @@ async function carregar(){
     S.offsetUTC = Date.now() - new Date(d.agora_utc+"Z").getTime();
     $("#demoAviso").classList.toggle("oculto", !d.demo);
     $("#nAntigas").textContent = d.n_antigas;
+    $("#navProd").classList.toggle("oculto", !d.gerente);
     if (d.usuario) $("#quem").textContent = d.usuario.split(" ").slice(0,2).join(" ");
     { const b = $("#nBacklog"); b.textContent = d.sem_data.length; b.classList.toggle("oculto", !d.sem_data.length); }
     desenhar(); carregarMapa();
@@ -1608,25 +1672,50 @@ const lerH = v => { v = String(v||"").trim().toLowerCase().replace(",", "."); co
 async function modalFecharDia(dia){
   let r; try { r = await api("/api/fechar_dia" + (dia ? "?dia="+dia : "")); } catch(e){ toast(e.message,{erro:true}); return; }
   const marcar = () => { try { localStorage.setItem("dia_fechado", r.dia); } catch(e){} };
-  if (!r.itens.length){ if (!dia) toast("Nada planejado para hoje"); else marcar(); return; }
+  const outras = Math.max(0, r.total_lancado - r.itens.reduce((a,t)=>a+(+t.lancadas||0),0));   /* lançadas hoje em tarefas de outros dias */
+  if (!r.itens.length && (dia || r.capacidade - outras <= 0.01)){ marcar(); if (!dia) toast("Nada planejado para hoje e nenhuma hora em falta"); return; }
   const x = deIso(r.dia), nomeDia = `${DIAS[x.getDay()]} ${ddmm(r.dia)}`;
   abrirModal(`${cabModal("FECHAR O DIA · "+nomeDia.toUpperCase())}<div class="mc">
-    <p class="sub" style="margin:0">${dia ? "Este dia ficou aberto." : "Confira as horas de hoje."} As horas já lançadas e o cronômetro vêm preenchidos; o PROJECT só lança o que faltar.</p>
+    <p class="sub" style="margin:0">${dia ? "Este dia ficou aberto." : r.itens.length ? "Confira as horas de hoje." : "Nada estava planejado para hoje."} As horas já lançadas e o cronômetro vêm preenchidos; o PROJECT só lança o que faltar.</p>
     <div class="fd-lista">${r.itens.map(t=>{ const ja = +(t.lancadas + t.cronometro).toFixed(2);
       return `<label class="fd-it${t.feita?" feita":""}"><input type="checkbox" data-fd="${t.id}" ${t.feita||ja>0?"checked":""} ${t.feita?"disabled":""}>
       <span style="min-width:0"><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(t.codigo||"")}</span> <b>${esc(limpaNome(t.nome))}</b><br><span class="sub">${t.feita?"já concluída":t.cronometro?`cronômetro: ${fmtH(t.cronometro)}`:t.lancadas?`já lançado: ${fmtH(t.lancadas)}`:`planejada ${fmtH(t.planejadas)}`}</span></span>
       <input class="in" data-fdh="${t.id}" value="${ja?fmtH(ja):"0h"}" aria-label="Horas de ${esc(t.nome)}">
       <span class="sub" data-fdx="${t.id}"></span></label>`; }).join("")}</div>
-    <div class="sub" id="fdTot"></div></div>
+    <div class="sub" id="fdTot"></div>
+    <div class="fd-sobra oculto" id="fdSobra" role="radiogroup" aria-label="O que fazer com as horas que faltam"><div id="fdSobraTx"></div>
+      <label class="fd-op"><input type="radio" name="fdS" value="lancar"><span><b>Lançar em uma tarefa</b><span class="fd-sel oculto" id="fdSel"><select class="in" id="fdST" aria-label="Tarefa">${opcoesTarefas(r.itens)}</select><input class="in" id="fdSH" aria-label="Horas a lançar"></span></span></label>
+      <label class="fd-op"><input type="radio" name="fdS" value="pendente"><span><b>Deixar pendente</b> · fica em Pendências e atrasadas, no Início, até você lançar</span></label>
+      <label class="fd-op"><input type="radio" name="fdS" value="nao"><span><b>Não trabalhei essas horas</b> · nada é lançado</span></label></div></div>
   <footer><button type="button" class="btn" id="fdDepois">Agora não</button><button type="button" class="btn pri" id="fdOk">Fechar o dia</button></footer>`);
-  const atual = ()=>{ let tot = 0; r.itens.forEach(t=>{ const h = lerH($(`[data-fdh="${t.id}"]`).value), c = $(`[data-fd="${t.id}"]`).checked; tot += h;
-      $(`[data-fdx="${t.id}"]`).textContent = t.feita ? "✓ concluída" : c ? "✓ concluir" : "→ próximo dia útil"; });
-    $("#fdTot").innerHTML = `Total do dia: <b>${fmtH(tot)}</b> de ${fmtH(r.capacidade)}. O que não for concluído vai para o próximo dia útil.`;
-    $("#fdOk").textContent = `Lançar ${fmtH(tot)} e fechar o dia`; };
-  document.querySelectorAll(".fd-lista input").forEach(i=>i.addEventListener("input", atual)); atual();
+  let mexeuH = false;
+  const op = ()=>{ const e = document.querySelector('[name="fdS"]:checked'); return e ? e.value : null; };
+  const conta = ()=>{ let tot = outras; r.itens.forEach(t=>{ tot += Math.max(lerH($(`[data-fdh="${t.id}"]`).value), +t.lancadas||0); }); return {tot, sobra:+(r.capacidade - tot).toFixed(2)}; };
+  const atual = ()=>{ const {tot, sobra} = conta(), tem = sobra > 0.01;
+    r.itens.forEach(t=>{ const c = $(`[data-fd="${t.id}"]`).checked; $(`[data-fdx="${t.id}"]`).textContent = t.feita ? "✓ concluída" : c ? "✓ concluir" : "→ próximo dia útil"; });
+    $("#fdTot").innerHTML = `Total do dia: <b>${fmtH(tot)}</b> de ${fmtH(r.capacidade)}${outras>0.01?` (inclui ${fmtH(outras)} em tarefas de outros dias)`:""}.${sobra<-0.01?` <b style="color:var(--amber-ink)">Passou ${fmtH(-sobra)} da jornada: confira.</b>`:""}${r.itens.length?" O que não for concluído vai para o próximo dia útil.":""}`;
+    $("#fdSobra").classList.toggle("oculto", !tem);
+    if (tem){ $("#fdSobraTx").innerHTML = `<b>Faltam ${fmtH(sobra)} para completar o dia.</b> O que fazer com elas?`; if (!mexeuH) $("#fdSH").value = fmtH(sobra); }
+    const e = tem ? op() : null; $("#fdSel").classList.toggle("oculto", e!=="lancar");
+    document.querySelectorAll(".fd-op").forEach(l=>l.classList.toggle("on", l.querySelector("input").checked));
+    $("#fdOk").textContent = `Lançar ${fmtH(tot + (e==="lancar" ? lerH($("#fdSH").value) : 0))} e fechar o dia`; };
+  $("#fdSH").addEventListener("input", ()=>{ mexeuH = true; });
+  document.querySelectorAll(".fd-lista input,.fd-sobra input,.fd-sobra select").forEach(i=>i.addEventListener("input", atual)); atual();
   $("#fdDepois").onclick = ()=>{ try { localStorage.setItem("dia_adiado", r.dia); } catch(e){} fecharModal(); };
-  $("#fdOk").onclick = ()=>{ const itens = r.itens.map(t=>({id:t.id, horas:lerH($(`[data-fdh="${t.id}"]`).value), concluir:$(`[data-fd="${t.id}"]`).checked, feita:t.feita}));
-    marcar(); fecharModal(); acao("fechar_dia", {itens, dia:r.dia}); };
+  $("#fdOk").onclick = ()=>{
+    const itens = r.itens.map(t=>({id:t.id, horas:lerH($(`[data-fdh="${t.id}"]`).value), concluir:$(`[data-fd="${t.id}"]`).checked, feita:t.feita}));
+    const corpo = {itens, dia:r.dia}, {sobra} = conta();
+    if (sobra > 0.01){
+      const e = op();
+      if (!e){ toast(`Faltam ${fmtH(sobra)}: escolha o que fazer com elas`, {erro:true}); $("#fdSobra").scrollIntoView({block:"nearest"}); return; }
+      if (e==="lancar"){
+        const id = +$("#fdST").value, h = +lerH($("#fdSH").value).toFixed(2), it = itens.find(t=>t.id===id);
+        if (!id){ toast("Escolha a tarefa que recebe as horas", {erro:true}); $("#fdST").focus(); return; }
+        if (!(h>0 && h<=24)){ toast("Informe as horas (ex.: 2h ou 1h30)", {erro:true}); return; }
+        if (it) it.horas = +(Math.max(it.horas, +r.itens.find(t=>t.id===id).lancadas||0) + h).toFixed(2); else corpo.extra = {id, horas:h};
+      } else if (e==="pendente") corpo.sobra = "pendente";
+    }
+    marcar(); fecharModal(); acao("fechar_dia", corpo); };
 }
 $("#fecharDiaBtn").onclick = ()=>modalFecharDia();
 function diaUtilAnterior(k){ let d = soma(deIso(k),-1); const fer = new Set((S.dados&&S.dados.feriados)||[]); while (d.getDay()%6===0 || fer.has(iso(d))) d = soma(d,-1); return iso(d); }
@@ -2018,7 +2107,7 @@ $("#fxOk").onclick = ()=>{
   $("#fxSim").onclick = async ()=>{ fecharModal(); await acao("faxina", {ids}); carregarFaxina(); };
 };
 
-const VISTAS = {inicio:"#vInicio", kanban:"#vKanban", escritorio:"#vEscritorio", manual:"#vManual", semana:"#vSemana", mes:"#vMes", backlog:"#vBacklog", projetos:"#vProjetos", planejar:"#vPlanejar", pacotes:"#vPacotes", resumo:"#vResumo", faxina:"#vFaxina", scrum:"#vScrum"};
+const VISTAS = {inicio:"#vInicio", kanban:"#vKanban", escritorio:"#vEscritorio", manual:"#vManual", semana:"#vSemana", mes:"#vMes", backlog:"#vBacklog", projetos:"#vProjetos", planejar:"#vPlanejar", pacotes:"#vPacotes", resumo:"#vResumo", faxina:"#vFaxina", scrum:"#vScrum", precisao:"#vPrecisao", produtividade:"#vProdutividade"};
 function abrirEscritorio(aba){
   const f = $("#escFrame"); S.abaEsc = aba || S.abaEsc || "visao";
   if (!f.src || !f.src.includes("/escritorio/")) f.src = "/escritorio/#" + S.abaEsc;
@@ -2033,7 +2122,7 @@ function mudarVista(v, aba){
   S.vista = v;
   if (v==="escritorio") abrirEscritorio(aba);
   if (v==="manual"){ const f = $("#manualFrame"); if (!f.getAttribute("src")) f.src = "/manual"; }
-  document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("on", n.dataset.vista===v && (v!=="escritorio" || n.dataset.aba===S.abaEsc)));
+  document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("on", n.dataset.vista===(v==="precisao"?"inicio":v) && (v!=="escritorio" || n.dataset.aba===S.abaEsc)));
   Object.entries(VISTAS).forEach(([k,sel])=>$(sel).classList.toggle("oculto", k!==v));
   document.body.classList.toggle("fx-on", v==="faxina");
   try { history.replaceState(null, "", "#" + v + (v==="escritorio" && S.abaEsc ? "/" + S.abaEsc : "")); } catch(e){}
@@ -2051,6 +2140,8 @@ async function recarregarVista(){
   if (S.vista==="pacotes") return carregarPacotes();
   if (S.vista==="resumo") return carregarResumo();
   if (S.vista==="scrum") return carregarScrum();
+  if (S.vista==="precisao") return carregarPrecisao();
+  if (S.vista==="produtividade") return carregarProdutividade();
 }
 
 /* ---------------- histórico previsto x real */
@@ -3180,7 +3271,7 @@ document.addEventListener("click", ev=>{
   }
 });
 /* ---------------- RESUMO */
-let RS = { ini:null, dados:null };
+let RS = { ini:null, dados:null, aberto:null };
 async function carregarResumo(){
   if (!RS.ini) RS.ini = segunda(deIso(S.dados.hoje));
   const r = await api("/api/resumo?ini="+iso(RS.ini)); RS.dados = r;
@@ -3189,19 +3280,18 @@ async function carregarResumo(){
   const nproj = r.por_projeto.length;
   $("#rsTitulo").textContent = r.lancadas ? `${fmtH(r.lancadas)} lançadas em ${nproj} projeto${nproj!==1?"s":""}` : "Nenhuma hora lançada nesta semana";
   const max = Math.max(1, ...r.por_projeto.map(p=>p.horas));
-  const esc_ = r.escorregaram.concat(r.ainda_abertas);
+  const esc_ = r.escorregaram;
   $("#rsCorpo").innerHTML = `
     <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px">
-      <div class="kpi"><span>Horas lançadas</span><b>${fmtH(r.lancadas)}</b><span>de ${fmtH(r.planejadas)} planejadas</span></div>
-      <div class="kpi"><span>Concluídas</span><b style="color:var(--ok)">${r.concluidas}</b><span>${r.pendencias?r.pendencias+" com pendências":"tarefas"}</span></div>
-      <div class="kpi"><span>Escorregaram</span><b style="color:var(--coral-d)">${esc_.length}</b><span>movidas para frente ou ainda abertas</span></div>
-      <div class="kpi"><span>Previsão certeira</span><b>${r.precisao===null?"—":Math.round(r.precisao*100)+"%"}</b><span>${r.n_com_horas?`das ${r.n_com_horas} concluídas com horas, dentro de ±10%`:"precisa de horas lançadas"}</span></div>
+      ${kpiRs("horas","Horas lançadas",fmtH(r.lancadas),`de ${fmtH(r.planejadas)} planejadas`)}
+      ${kpiRs("feitas","Concluídas",r.concluidas,r.pendencias?r.pendencias+" com pendências":"tarefas","var(--ok)")}
+      ${kpiRs("esc","Escorregaram",esc_.length,"movidas para frente ou ainda abertas","var(--coral-d)")}
+      ${kpiRs("prec","Previsão certeira",pct(r.precisao),r.n_com_horas?`${r.certeiras} de ${r.n_com_horas} concluídas com horas, dentro de ±10%`:"precisa de horas lançadas")}
     </div>
+    <section class="painel oculto" id="rsDet"></section>
     <div class="corpo">
       <section class="painel" style="flex:1 1 340px"><h2>Horas por projeto</h2>
         ${r.por_projeto.length ? r.por_projeto.map(p=>`<div class="hb"><div class="t"><span><b>${esc((p.projeto.match(/^\d+/)||[""])[0])}</b> ${esc(projCurto(p.projeto))}</span><b>${fmtH(p.horas)}</b></div><i style="width:${p.horas/max*100}%;background:${cor(p.projeto_id)}"></i></div>`).join("") : '<span class="vazio">Sem horas lançadas. Use o ▶ nos cartões ou lance pelo Planejar.</span>'}
-        <h2 style="margin-top:8px;color:var(--warn)">Escorregaram</h2>
-        ${esc_.length ? esc_.map(m=>`<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span>${esc(limpaNome(m.nome))}</span><span class="sub" style="white-space:nowrap">${ddmm(m.de)} → ${m.para?ddmm(m.para):"em aberto"}</span></div>`).join("") : '<span class="vazio">Nada escorregou.</span>'}
       </section>
       <section class="painel" style="flex:999 1 480px;min-width:0"><h2>Previsto × real por tipo de atividade <span class="sub" style="letter-spacing:0;text-transform:none;font-weight:400">últimos 12 meses · dias de ${fmtH(S.dados.capacidade)}</span></h2>
         ${r.historico.length ? `<div style="overflow-x:auto"><table class="tab2"><thead><tr><th style="width:34%">ATIVIDADE</th><th style="width:12%">PREVISTO</th><th style="width:12%">REAL</th><th style="width:30%">DIFERENÇA</th><th style="width:12%">VEZES</th></tr></thead><tbody>
@@ -3212,6 +3302,22 @@ async function carregarResumo(){
         : '<span class="vazio">Ainda não há tarefas concluídas com horas lançadas. Com o cronômetro, esta tabela vai se preenchendo.</span>'}
       </section>
     </div>`;
+  desenharResumoDet();
+}
+function kpiRs(k, rot, val, sub, c){
+  return `<button type="button" class="kpi kpi-b" data-rsk="${k}" aria-expanded="false" aria-controls="rsDet"><span class="kpi-r">${rot} · semana ${ddmm(iso(RS.ini))} a ${ddmm(iso(soma(RS.ini,4)))}<i>detalhes <em>▾</em></i></span><b${c?` style="color:${c}"`:""}>${val}</b><span>${sub}</span></button>`;
+}
+function desenharResumoDet(){
+  const r = RS.dados, el = $("#rsDet"); if (!r || !el) return; const k = RS.aberto;
+  document.querySelectorAll("[data-rsk]").forEach(b=>{ const on = b.dataset.rsk===k; b.classList.toggle("on", on); b.setAttribute("aria-expanded", on); b.querySelector("em").textContent = on ? "▴" : "▾"; });
+  el.classList.toggle("oculto", !k); if (!k) return;
+  const mx = Math.max(1, ...r.por_dia.map(x=>Math.max(x.horas, x.cap)));
+  const T = {horas:["Horas lançadas", "", `<div class="rs-dias">${r.por_dia.map(x=>`<div title="${fmtH(x.horas)} de ${fmtH(x.cap)}"><span>${DIAS[deIso(x.dia).getDay()]} ${ddmm(x.dia)}</span><div class="in-barra"><i style="width:${x.horas/mx*100}%;background:var(--teal)"></i>${x.cap?`<em style="left:${x.cap/mx*100}%"></em>`:""}</div><b>${fmtH(x.horas)}</b></div>`).join("")}</div>
+        ${r.por_tarefa.length?r.por_tarefa.map(t=>`<div class="ln ln-h">${chipP(t)}${nomeAbre(t)}<b>${fmtH(t.horas)}</b></div>`).join(""):'<span class="vazio">Sem horas lançadas nesta semana.</span>'}`],
+    feitas:["Concluídas", "", listaFeitas(r.lista_feitas)],
+    esc:["Escorregaram", NOTA_ESC, listaEscorregou(r.escorregaram)],
+    prec:["Previsão certeira", "✓ dentro de ±10% do previsto, ✗ fora. As concluídas sem horas lançadas não entram na conta.", listaFeitas(r.lista_feitas, true)]}[k];
+  el.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><h2>${T[0]} · semana ${ddmm(iso(RS.ini))} a ${ddmm(iso(soma(RS.ini,4)))}</h2><button type="button" class="btn" data-rsk="${k}" style="margin-left:auto;height:32px;font-size:12.5px">Fechar <em class="oculto"></em>▴</button></div>${T[1]?`<span class="sub">${T[1]}</span>`:""}<div class="ln-lista">${T[2]}</div>`;
 }
 $("#rsAntes").onclick = ()=>{ RS.ini = soma(RS.ini,-7); carregarResumo(); };
 $("#rsDepois").onclick = ()=>{ RS.ini = soma(RS.ini,7); carregarResumo(); };
@@ -3220,7 +3326,7 @@ $("#rsCopiar").onclick = async ()=>{
   const linhas = [`Resumo da semana ${RS.ini.getDate()}/${RS.ini.getMonth()+1} a ${fim.getDate()}/${fim.getMonth()+1}`,
     `Horas lançadas: ${fmtH(r.lancadas)} (planejadas ${fmtH(r.planejadas)}) · Concluídas: ${r.concluidas}`, "",
     "Horas por projeto:", ...r.por_projeto.map(p=>`- ${p.projeto}: ${fmtH(p.horas)}`)];
-  const esc_ = r.escorregaram.concat(r.ainda_abertas);
+  const esc_ = r.escorregaram;
   if (esc_.length) linhas.push("", "Ficou para frente:", ...esc_.map(m=>`- ${limpaNome(m.nome)} (${ddmm(m.de)} → ${m.para?ddmm(m.para):"em aberto"})`));
   try { await navigator.clipboard.writeText(linhas.join("\n")); toast("Resumo copiado. É só colar no e-mail ou no chat."); }
   catch(e){ abrirModal(`${cabModal("RESUMO")}<div class="mc"><textarea class="in" style="height:260px">${esc(linhas.join("\n"))}</textarea></div>`); }
@@ -3273,7 +3379,7 @@ S.ini = segunda(new Date());
 garantirUsuarios().then(()=>{ if (S.dados) desenhar(); });
 
 /* ---------------- tela inicial (Início) */
-const IN = {d:null};
+const IN = {d:null, n:null, pr:null};
 const CAPAS = [["grelha","Grelha de pilares"],["trelica","Treliça"],["curvas","Curvas de nível"],["planta","Planta de formas"]];
 function capaSvg(tipo, w=1400, h=150){
   let fundo = "", g = "";
@@ -3307,11 +3413,14 @@ async function carregarInicio(){
   let d;
   try { d = IN.d = await api("/api/inicio"); }
   catch(e){ $("#inKpis").innerHTML = `<span class="vazio">Não consegui carregar seu mês: ${esc(e.message)}</span>`; return; }
+  desenharPer("inPer"); inVez++; $("#inKpis").classList.remove("lendo");
+  if (perEhMesAtual()) IN.n = d.numeros; else if (IN.n && IN.n.tipo!==perIn.tipo) IN.n = null;
   desenharInicio();
+  if (!perEhMesAtual()) await carregarNumeros();
 }
 function desenharInicio(){
   const d = IN.d; if (!d) return;
-  const hoje = deIso(d.hoje), m = d.mes, MES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"][hoje.getMonth()];
+  const hoje = deIso(d.hoje), m = d.numeros, MES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"][hoje.getMonth()];
   const DS = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
   desenharCapa(d.capa);
   const nome = primeiroNome(d.nome || S.dados?.usuario);
@@ -3321,28 +3430,7 @@ function desenharInicio(){
   const hj = d.agenda.filter(t=>t.estado!=="1_done"), hh = hj.reduce((a,t)=>a+(+t.horas||0),0);
   $("#inSub").textContent = [d.cargo, m.uteis_restantes ? `faltam ${m.uteis_restantes} dia${m.uteis_restantes>1?"s":""} úte${m.uteis_restantes>1?"is":"il"} em ${MES}` : `último dia útil de ${MES}`,
     hj.length ? `hoje: ${hj.length} tarefa${hj.length>1?"s":""}, ${fmtH(hh)}` : "hoje: nada agendado"].filter(Boolean).join(" · ");
-  // números do mês
-  const dif = m.lancadas_ate_ontem - m.esperado;
-  const ritmo = m.esperado <= 0 ? "começo do mês" : dif >= -0.5 ? `<b style="color:var(--teal)">no ritmo${dif>=0.5?" (+"+fmtH(dif)+")":""}</b>` : `<b style="color:var(--coral)">faltam ${fmtH(-dif)} para o ritmo</b>`;
-  const pc = x => Math.max(0, Math.min(100, x)).toFixed(1);
-  const t = d.tarefas, P = d.precisao, PA = d.precisao_anterior;
-  const livreTxt = d.livre ? (()=>{ const x = deIso(d.livre.dia), k = d.livre.dia;
-      return k===d.hoje ? "hoje" : k===iso(soma(hoje,1)) ? "amanhã" : `${DIAS[x.getDay()].toLowerCase()} ${ddmm(k)}`; })() : "—";
-  const fer = d.folgas_mes.length ? d.folgas_mes.map(f=>`${f.tipo==="meio"?"meio dia ":""}${ddmm(f.dia)}`).join(", ") : "nenhum";
-  $("#inKpis").innerHTML = `
-  <div class="in-k"><span class="r">Horas do mês</span><b class="v">${fmtH(m.lancadas)}</b>
-    <div class="in-barra" title="Marca preta: onde você deveria estar no fim de ontem"><i style="width:${pc(m.capacidade?m.lancadas/m.capacidade*100:0)}%;background:var(--teal)"></i><em style="left:${pc(m.capacidade?m.esperado/m.capacidade*100:0)}%"></em></div>
-    <span class="s">de ${fmtH(m.capacidade)} · esperado até ontem: ${fmtH(m.esperado)} · ${ritmo}</span></div>
-  <div class="in-k"><span class="r">Tarefas do mês</span><b class="v" style="color:var(--teal)">${t.feitas} <span style="font-size:16px;color:var(--muted)">concluída${t.feitas===1?"":"s"}</span></b>
-    <div class="in-tg"><span style="background:var(--teal-l);color:var(--teal-ink)">✓ ${t.feitas} · ${fmtH(t.h_feitas)}</span><span style="background:var(--soft)">○ ${t.abertas} aberta${t.abertas===1?"":"s"} · ${fmtH(t.h_abertas)}</span>${t.atrasadas?`<span style="background:var(--coral-l);color:var(--coral)">⚠ ${t.atrasadas} atrasada${t.atrasadas===1?"":"s"} · ${fmtH(t.h_atrasadas)}</span>`:""}</div></div>
-  <div class="in-k"><span class="r">Precisão de previsão</span><b class="v">${P.valor==null?"—":Math.round(P.valor*100)+"%"}</b>
-    <div class="in-barra"><i style="width:${pc((P.valor||0)*100)}%;background:#E8B04B"></i></div>
-    <span class="s">${P.total?`${P.certeiras} de ${P.total} tarefas concluídas com horas dentro de ±10% do previsto`:"ainda sem tarefas concluídas com horas lançadas"}${PA.valor!=null?` · mês passado: ${Math.round(PA.valor*100)}%`:""}</span></div>
-  <div class="in-k"><span class="r">Próximo dia livre</span><b class="v">${livreTxt}</b>
-    <div style="display:flex;gap:4px" title="Ocupação desta semana">${d.semana.map(x=>{ const r = x.cap ? x.horas/x.cap : 0;
-      const c = !x.cap ? "repeating-linear-gradient(135deg,var(--amber-l) 0 4px,var(--amber-b) 4px 8px)" : r>=1 ? "var(--coral)" : r>=.5 ? "#E8B04B" : "var(--teal-l)";
-      return `<span style="flex:1;height:8px;border-radius:3px;background:${c}" title="${ddmm(x.dia)}: ${fmtH(x.horas)} de ${fmtH(x.cap)}"></span>`; }).join("")}</div>
-    <span class="s">${d.livre?fmtH(d.livre.livre)+" livres · ":""}feriados e folgas no mês: ${fer}</span></div>`;
+  desenharNumeros();
   // agenda
   const cr = d.crono;
   $("#inAgenda").innerHTML = d.agenda.length ? d.agenda.map(x=>{
@@ -3373,33 +3461,12 @@ function desenharInicio(){
   for (let k=0; k<4 && linhas.length<7; k++) for (const l of G[k].slice(usados[k])){ if (linhas.length>=7) break; linhas.push(l); }
   linhas.sort((a,b)=>["atr","sh","pe","bk"].indexOf(a[0]) - ["atr","sh","pe","bk"].indexOf(b[0]));
   const tot = pd.n.atrasadas + pd.n.sem_horas + pd.n.pendencias + pd.n.backlog;
-  $("#inPendN").textContent = tot; $("#inPendN").classList.toggle("oculto", !tot);
-  $("#inPend").innerHTML = linhas.length ? linhas.slice(0,7).map(([cl,tag,x,sub])=>`<button type="button" class="in-pd ${cl}" data-editar="${x.id}"><span class="t">${tag}</span><span class="chip" data-tip="${esc(x.projeto||"")}" style="background:${cor(x.projeto_id)}">${esc(x.codigo||"ESC")}</span><b>${esc(x.nome)}</b><small>${sub}</small></button>`).join("")
+  const HP = d.horas_pend||[], totP = tot + HP.length;
+  const lHP = HP.slice(0,3).map(h=>`<button type="button" class="in-pd sh" data-horaspend="${h.dia}" data-h="${h.horas}"><span class="t">HORAS</span><b>${fmtH(h.horas)} de ${ddmm(h.dia)} sem lançamento</b><small>lançar →</small></button>`).join("");
+  $("#inPendN").textContent = totP; $("#inPendN").classList.toggle("oculto", !totP);
+  $("#inPend").innerHTML = lHP + (linhas.length ? linhas.slice(0,7).map(([cl,tag,x,sub])=>`<button type="button" class="in-pd ${cl}" data-editar="${x.id}"><span class="t">${tag}</span><span class="chip" data-tip="${esc(x.projeto||"")}" style="background:${cor(x.projeto_id)}">${esc(x.codigo||"ESC")}</span><b>${esc(x.nome)}</b><small>${sub}</small></button>`).join("")
     + (linhas.length > 7 ? `<span class="sub" style="font-size:12px">+ ${tot-7} no Planejar</span>` : "")
-    : `<span class="vazio">Tudo em dia. Nada atrasado nem pendente. ✓</span>`;
-  // horas por projeto
-  $("#inHorasT").textContent = `HORAS POR PROJETO · ${MES.toUpperCase()}`;
-  const mx = Math.max(1, ...m.por_projeto.map(p=>p.horas));
-  $("#inHoras").innerHTML = m.por_projeto.length ? m.por_projeto.slice(0,8).map(p=>`<div class="in-hp"><span title="${esc(p.projeto)}">${esc(String(p.projeto||"Sem projeto").replace(/_/g," "))}</span><div class="b"><i style="width:${(p.horas/mx*100).toFixed(0)}%;background:${cor(p.projeto_id)}"></i></div><b style="text-align:right">${fmtH(p.horas)}</b></div>`).join("")
-    : `<span class="vazio">Nenhuma hora lançada neste mês ainda.</span>`;
-  $("#inHorasRod").textContent = m.por_projeto.length ? `Total ${fmtH(m.lancadas)} lançadas em ${m.por_projeto.length} projeto${m.por_projeto.length>1?"s":""}` : "";
-  // calendário
-  $("#inCalT").textContent = `${MES.toUpperCase()} · HORAS POR DIA`;
-  const fol = Object.fromEntries(d.folgas_mes.map(f=>[f.dia,f]));
-  const niv = r => r<=0 ? null : r<.5 ? ["var(--h1)","var(--hf1)"] : r<.75 ? ["var(--h2)","var(--hf1)"] : r<1 ? ["var(--h3)","var(--hf3)"] : r<=1.07 ? ["var(--h4)","var(--hf4)"] : ["var(--h5)","var(--hf5)"];
-  let cal = ["SEG","TER","QUA","QUI","SEX","SÁB","DOM"].map(x=>`<span class="w">${x}</span>`).join("");
-  const pad = (deIso(m.ini).getDay()+6)%7; cal += "<span></span>".repeat(pad);
-  for (const x of m.dias){
-    const dt_ = deIso(x.dia), n = dt_.getDate(), wd = dt_.getDay(), eHoje = x.dia===d.hoje, f = fol[x.dia];
-    const tip = `${ddmm(x.dia)}: ${fmtH(x.horas)} lançadas${x.cap?" de "+fmtH(x.cap):""}${f?" · "+f.nome:""}`;
-    if (wd===0 || wd===6){ cal += `<span class="c fds" title="${tip}">${n}${x.horas?`<small>${fmtH(x.horas)}</small>`:""}</span>`; continue; }
-    if (f && f.tipo!=="meio" && !x.horas){ cal += `<span class="c fer${eHoje?" hoje":""}" title="${esc(tip)}"><b>${n}</b><small>${f.tipo==="feriado"?"feriado":"folga"}</small></span>`; continue; }
-    const c = niv(x.cap ? x.horas/x.cap : (x.horas?1:0));
-    cal += c ? `<span class="c${eHoje?" hoje":""}" style="background:${c[0]};color:${c[1]}" title="${esc(tip)}"><b>${n}</b><small>${fmtH(x.horas)}</small></span>`
-             : `<span class="c vz${eHoje?" hoje":""}" title="${esc(tip)}"><b>${n}</b><small>${eHoje?"hoje":x.dia<d.hoje?"—":""}</small></span>`;
-  }
-  $("#inCal").innerHTML = cal;
-  $("#inLeg").innerHTML = `menos ${["--h1","--h2","--h3","--h4","--h5"].map(v=>`<i style="background:var(${v})"></i>`).join("")} acima da jornada · <i style="background:repeating-linear-gradient(135deg,var(--amber-l) 0 4px,var(--amber-b) 4px 8px)"></i> feriado/folga`;
+    : lHP ? "" : `<span class="vazio">Tudo em dia. Nada atrasado nem pendente. ✓</span>`);
 }
 document.addEventListener("click", ev=>{
   const p = ev.target.closest("[data-inplay]");
@@ -3615,6 +3682,260 @@ document.addEventListener("mousemove", e=>{
 document.addEventListener("scroll", ()=> dicaFlut.style.opacity = 0, true);
 document.addEventListener("dragstart", ()=> dicaFlut.style.opacity = 0, true);
 /* ---------------- várias janelas (dois monitores) */
+/* ---------------- períodos (mês, trimestre, semestre, ano, tudo, personalizado) */
+const PER_N = {mes:1, trimestre:3, semestre:6, ano:12}, PER_ROT = {mes:"Mês", trimestre:"Trimestre", semestre:"Semestre", ano:"Ano", tudo:"Tudo", livre:"Personalizado"};
+function novoPer(chave, padrao){
+  const st = {chave, tipo:padrao, ref:null, ini:null, fim:null};
+  try { const g = JSON.parse(localStorage.getItem(chave)||"null"); if (g && PER_ROT[g.tipo] && (g.tipo!=="livre" || (g.ini && g.fim))) Object.assign(st, {tipo:g.tipo, ini:g.ini||null, fim:g.fim||null}); } catch(e){}
+  return st;
+}
+const perSalvar = st => salvarPref(st.chave, JSON.stringify({tipo:st.tipo, ini:st.ini, fim:st.fim}));   /* volta sempre no período atual */
+const perBase = st => { const r = st.ref ? deIso(st.ref) : deIso(S.dados ? S.dados.hoje : iso(new Date())), n = PER_N[st.tipo]||1; return new Date(r.getFullYear(), Math.floor(r.getMonth()/n)*n, 1); };
+const perQuery = st => st.tipo==="livre" ? `tipo=livre&ini=${st.ini}&fim=${st.fim}` : st.tipo==="tudo" ? "tipo=tudo" : `tipo=${st.tipo}&ref=${iso(perBase(st))}`;
+function perNome(st){
+  if (st.tipo==="tudo") return "todo o histórico";
+  if (st.tipo==="livre") return `${ddmm(st.ini)}/${st.ini.slice(2,4)} a ${ddmm(st.fim)}/${st.fim.slice(2,4)}`;
+  const d = perBase(st), a = d.getFullYear(), m = d.getMonth();
+  return st.tipo==="mes" ? `${MESES_L[m]} ${a}` : st.tipo==="trimestre" ? `${m/3+1}º trimestre ${a}` : st.tipo==="semestre" ? `${m/6+1}º semestre ${a}` : String(a);
+}
+function perCurto(st){
+  if (st.tipo==="tudo" || st.tipo==="livre") return perNome(st);
+  const d = perBase(st), a = d.getFullYear(), m = d.getMonth();
+  return st.tipo==="ano" ? String(a) : st.tipo==="mes" ? MESES_L[m] : `${MESES[m]}–${MESES[m+PER_N[st.tipo]-1]} ${a}`;
+}
+const PERS = {};   /* id do lugar -> {st, tipos, mudou} */
+function desenharPer(id){
+  const {st, tipos} = PERS[id], anda = !!PER_N[st.tipo];
+  const sv = p=>`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="${p}"/></svg>`;
+  $("#"+id).innerHTML = `<span class="dv-seg" role="group" aria-label="Período">${tipos.map(t=>`<button type="button" data-pertipo="${t}" class="${t===st.tipo?"on":""}" aria-pressed="${t===st.tipo}">${PER_ROT[t]}</button>`).join("")}</span>
+    ${st.tipo==="livre" ? `<span class="per-livre"><input type="date" class="in" data-perini value="${st.ini}" aria-label="De"> a <input type="date" class="in" data-perfim value="${st.fim}" aria-label="Até"></span>` : ""}
+    ${anda ? `<button type="button" class="ib" data-peranda="-1" aria-label="Período anterior">${sv("m15 18-6-6 6-6")}</button><b class="per-nome">${perNome(st)}</b><button type="button" class="ib" data-peranda="1" aria-label="Próximo período">${sv("m9 18 6-6-6-6")}</button>` : ""}`;
+}
+function ligarPer(id, st, tipos, mudou){
+  PERS[id] = {st, tipos, mudou};
+  const el = $("#"+id), vai = ()=>{ perSalvar(st); desenharPer(id); mudou(); };
+  el.addEventListener("click", ev=>{
+    const t = ev.target.closest("[data-pertipo]"), a = ev.target.closest("[data-peranda]");
+    if (t && t.dataset.pertipo!==st.tipo){
+      if (t.dataset.pertipo==="livre" && !(st.ini && st.fim)){ const h = S.dados.hoje; st.ini = h.slice(0,8)+"01"; st.fim = h; }
+      st.tipo = t.dataset.pertipo; st.ref = null; vai(); }
+    if (a){ const d = perBase(st); d.setMonth(d.getMonth() + (+a.dataset.peranda)*PER_N[st.tipo]); st.ref = iso(d); vai(); }
+  });
+  el.addEventListener("change", ev=>{
+    if (!ev.target.matches("[data-perini],[data-perfim]")) return;
+    const i = el.querySelector("[data-perini]").value, f = el.querySelector("[data-perfim]").value;
+    if (!i || !f || i.slice(0,2)!=="20" || f.slice(0,2)!=="20") return;
+    if (f < i){ toast("A data final precisa ser depois da inicial", {erro:true}); return; }
+    st.ini = i; st.fim = f; vai();
+  });
+}
+/* listas de detalhe, usadas no Início, no Resumo semanal e no relatório da equipe */
+const pct = v => v==null ? "—" : Math.round(v*100)+"%";
+const desvTx = v => v==null ? "—" : `${v>0.004?"+":""}${Math.round(v*100)}%`;
+const corDesv = v => v==null ? "var(--muted)" : Math.abs(v)<=0.10001 ? "var(--teal-ink)" : v>0 ? "var(--warn)" : "var(--amber-ink)";
+const chipP = t => `<span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(t.codigo||"ESC")}</span>`;
+const nomeAbre = t => t.id ? `<button type="button" class="ln-nome" data-editar="${t.id}">${esc(limpaNome(t.nome))}</button>` : `<b>${esc(limpaNome(t.nome))}</b>`;
+const plural = (n, um, varios) => `${n} ${n===1?um:varios}`;
+function listaEscorregou(L){
+  if (!L.length) return '<span class="vazio">Nada escorregou.</span>';
+  return `<div class="ln ln-e ln-cab"><span></span><span>TAREFA</span><span>PREVISTA</span><span>ERA → FICOU</span><span></span></div>` + L.map(t=>`<div class="ln ln-e">${t.projeto_id?chipP(t):"<span></span>"}${nomeAbre(t)}<span class="sub">${t.horas?fmtH(t.horas):""}</span>
+    <span>${ddmm(t.de)} → <b>${t.motivo==="aberta"?"em aberto":t.para?ddmm(t.para):"backlog"}</b></span>
+    <span class="ln-st" style="color:${t.motivo==="aberta"?"var(--warn)":"var(--amber-ink)"}">${t.motivo==="aberta" ? "não concluída"+(t.vezes?` · movida ${t.vezes}×`:"") : (t.vezes>1?`movida ${t.vezes}×`:"movida")+(t.feita?" · já feita":"")}</span></div>`).join("");
+}
+function listaFeitas(L, soComHoras){
+  if (soComHoras) L = L.filter(t=>t.gastas);
+  if (!L.length) return `<span class="vazio">${soComHoras?"Nenhuma tarefa concluída com horas lançadas.":"Nenhuma tarefa concluída."}</span>`;
+  return `<div class="ln ln-f ln-cab"><span></span><span>TAREFA</span><span>DATA</span><span>PREVISTO</span><span>LANÇADO</span><span>DIFERENÇA</span></div>` + L.map(t=>`<div class="ln ln-f">${chipP(t)}${nomeAbre(t)}<span class="sub">${ddmm(t.dia_fim)}</span><span>${t.horas?fmtH(t.horas):"—"}</span><b>${t.gastas?fmtH(t.gastas):"sem horas"}</b>
+    <b style="color:${corDesv(t.desvio)}">${t.desvio==null?"—":(t.certeira?"✓ ":"✗ ")+desvTx(t.desvio)}</b></div>`).join("");
+}
+function modalDetalhe(titulo, nota, corpo){
+  abrirModal(`${cabModal(titulo)}<div class="mc"><p class="sub" style="margin:0">${nota}</p><div class="ln-lista">${corpo}</div></div>`);
+}
+const NOTA_ESC = "Conta a tarefa que mudou para uma data mais à frente (ou voltou ao backlog) e a que passou da data ainda aberta. As mudanças de data são as feitas pelo PROJECT neste computador.";
+
+/* ---------------- INÍCIO: meus números */
+const perIn = novoPer("in_periodo", "mes"); let inVez = 0;
+async function carregarNumeros(){
+  const vez = ++inVez, el = $("#inKpis"); el.classList.add("lendo");
+  try { const n = await api("/api/numeros?"+perQuery(perIn)); if (vez===inVez){ IN.n = n; desenharNumeros(); } }
+  catch(e){ if (vez===inVez) toast(e.message, {erro:true}); }
+  finally { if (vez===inVez) el.classList.remove("lendo"); }
+}
+const perEhMesAtual = () => perIn.tipo==="mes" && iso(perBase(perIn)).slice(0,7)===S.dados.hoje.slice(0,7);
+function desenharNumeros(){
+  const d = IN.d, n = IN.n; if (!d || !n) return;
+  const R = perCurto(perIn), pc = x => Math.max(0, Math.min(100, x)).toFixed(1), t = n.tarefas, P = n.precisao, PA = n.precisao_anterior, E = n.escorregaram;
+  const passado = n.fim <= n.hoje, dif = n.lancadas_ate_ontem - n.esperado, falta = -dif;
+  const ritmo = n.esperado <= 0 ? "ainda no começo" : dif >= -0.5 ? `<b style="color:var(--teal)">${passado?"meta de horas cumprida":"no ritmo"}${dif>=0.5?" (+"+fmtH(dif)+")":""}</b>` : `<b style="color:var(--coral)">faltaram ${fmtH(falta)}${passado?"":" até ontem"}</b>`;
+  const livreTxt = d.livre ? (()=>{ const k = d.livre.dia, x = deIso(k); return k===d.hoje ? "hoje" : k===iso(soma(deIso(d.hoje),1)) ? "amanhã" : `${DIAS[x.getDay()].toLowerCase()} ${ddmm(k)}`; })() : "—";
+  const fer = d.folgas_mes.length ? d.folgas_mes.map(f=>`${f.tipo==="meio"?"meio dia ":""}${ddmm(f.dia)}`).join(", ") : "nenhum";
+  $("#inKpis").innerHTML = `
+  <div class="in-k"><span class="r">Horas lançadas · ${R}</span><b class="v">${fmtH(n.lancadas)}</b>
+    <div class="in-barra" title="Marca preta: onde você deveria estar no fim de ontem"><i style="width:${pc(n.capacidade?n.lancadas/n.capacidade*100:0)}%;background:var(--teal)"></i>${passado?"":`<em style="left:${pc(n.capacidade?n.esperado/n.capacidade*100:0)}%"></em>`}</div>
+    <span class="s">de ${fmtH(n.capacidade)}${passado?"":` · esperado até ontem: ${fmtH(n.esperado)}`} · ${ritmo}${n.desde?` · contando desde ${ddmm(n.desde)}, seu primeiro lançamento`:""}</span></div>
+  <div class="in-k"><span class="r">Tarefas · ${R}</span><b class="v" style="color:var(--teal)">${t.feitas} <span style="font-size:16px;color:var(--muted)">concluída${t.feitas===1?"":"s"}</span></b>
+    <div class="in-tg"><span style="background:var(--teal-l);color:var(--teal-ink)">✓ ${t.feitas} · ${fmtH(t.h_feitas)}</span><span style="background:var(--soft)">○ ${plural(t.abertas,"aberta","abertas")} · ${fmtH(t.h_abertas)}</span>${t.atrasadas?`<span style="background:var(--coral-l);color:var(--coral)">⚠ ${plural(t.atrasadas,"atrasada","atrasadas")} · ${fmtH(t.h_atrasadas)}</span>`:""}</div>
+    ${t.feitas?'<button type="button" class="in-ver" data-indet="feitas">Ver concluídas →</button>':""}</div>
+  <div class="in-k"><span class="r">Precisão de previsão · ${R}</span><b class="v">${pct(P.valor)}</b>
+    <div class="in-barra"><i style="width:${pc((P.valor||0)*100)}%;background:#E8B04B"></i></div>
+    <span class="s">${P.total?`${P.certeiras} de ${P.total} concluídas com horas, dentro de ±10% do previsto`:"nenhuma tarefa concluída com horas lançadas"}${PA.valor!=null?` · período anterior: ${pct(PA.valor)}`:""}</span>
+    <button type="button" class="in-ver" data-irprecisao>Ver meu histórico →</button></div>
+  <div class="in-k"><span class="r">Escorregaram · ${R}</span><b class="v"${E.length?' style="color:var(--coral)"':""}>${E.length}</b>
+    <span class="s">${E.length?`${E.filter(x=>x.motivo==="movida").length} movidas para frente · ${E.filter(x=>x.motivo==="aberta").length} ainda abertas`:"nada mudou para frente nem ficou aberto"}</span>
+    ${E.length?'<button type="button" class="in-ver" data-indet="escorregaram">Ver quais →</button>':""}</div>
+  <div class="in-k"><span class="r">Próximo dia livre</span><b class="v">${livreTxt}</b>
+    <div style="display:flex;gap:4px" title="Ocupação desta semana">${d.semana.map(x=>{ const r = x.cap ? x.horas/x.cap : 0;
+      const c = !x.cap ? "repeating-linear-gradient(135deg,var(--amber-l) 0 4px,var(--amber-b) 4px 8px)" : r>=1 ? "var(--coral)" : r>=.5 ? "#E8B04B" : "var(--teal-l)";
+      return `<span style="flex:1;height:8px;border-radius:3px;background:${c}" title="${ddmm(x.dia)}: ${fmtH(x.horas)} de ${fmtH(x.cap)}"></span>`; }).join("")}</div>
+    <span class="s">${d.livre?fmtH(d.livre.livre)+" livres · ":""}feriados e folgas neste mês: ${fer}</span></div>`;
+  // horas por projeto
+  $("#inHorasT").textContent = `HORAS POR PROJETO · ${R.toUpperCase()}`;
+  const mx = Math.max(1, ...n.por_projeto.map(p=>p.horas));
+  $("#inHoras").innerHTML = n.por_projeto.length ? n.por_projeto.slice(0,perIn.tipo==="mes"?8:20).map(p=>`<div class="in-hp"><span title="${esc(p.projeto)}">${esc(String(p.projeto||"Sem projeto").replace(/_/g," "))}</span><div class="b"><i style="width:${(p.horas/mx*100).toFixed(0)}%;background:${cor(p.projeto_id)}"></i></div><b style="text-align:right">${fmtH(p.horas)}</b></div>`).join("")
+    : `<span class="vazio">Nenhuma hora lançada neste período.</span>`;
+  $("#inHorasRod").textContent = n.por_projeto.length ? `Total ${fmtH(n.lancadas)} lançadas em ${plural(n.por_projeto.length,"projeto","projetos")}` : "";
+  desenharCalNumeros(n, R);
+}
+function desenharCalNumeros(n, R){
+  const fol = Object.fromEntries(n.folgas.map(f=>[f.dia,f])), dias = n.dias.length <= 45, el = $("#inCal");
+  const niv = r => r<=0 ? null : r<.5 ? ["var(--h1)","var(--hf1)"] : r<.75 ? ["var(--h2)","var(--hf1)"] : r<1 ? ["var(--h3)","var(--hf3)"] : r<=1.07 ? ["var(--h4)","var(--hf4)"] : ["var(--h5)","var(--hf5)"];
+  $("#inCalT").textContent = `${R.toUpperCase()} · HORAS POR ${dias?"DIA":"SEMANA"}`;
+  let cal = "";
+  if (dias){
+    el.style.gridTemplateColumns = ""; el.classList.remove("semanas");
+    cal = ["SEG","TER","QUA","QUI","SEX","SÁB","DOM"].map(x=>`<span class="w">${x}</span>`).join("") + "<span></span>".repeat((deIso(n.ini).getDay()+6)%7);
+    for (const x of n.dias){
+      const dt_ = deIso(x.dia), nd = dt_.getDate(), wd = dt_.getDay(), eHoje = x.dia===n.hoje, f = fol[x.dia];
+      const tip = `${ddmm(x.dia)}: ${fmtH(x.horas)} lançadas${x.cap?" de "+fmtH(x.cap):""}${f?" · "+f.nome:""}`;
+      if (wd===0 || wd===6){ cal += `<span class="c fds" title="${tip}">${nd}${x.horas?`<small>${fmtH(x.horas)}</small>`:""}</span>`; continue; }
+      if (f && f.tipo!=="meio" && !x.horas){ cal += `<span class="c fer${eHoje?" hoje":""}" title="${esc(tip)}"><b>${nd}</b><small>${f.tipo==="feriado"?"feriado":"folga"}</small></span>`; continue; }
+      const c = niv(x.cap ? x.horas/x.cap : (x.horas?1:0));
+      cal += c ? `<span class="c${eHoje?" hoje":""}" style="background:${c[0]};color:${c[1]}" title="${esc(tip)}"><b>${nd}</b><small>${fmtH(x.horas)}</small></span>`
+               : `<span class="c vz${eHoje?" hoje":""}" title="${esc(tip)}"><b>${nd}</b><small>${eHoje?"hoje":x.dia<n.hoje?"—":""}</small></span>`;
+    }
+  } else {
+    const sem = [];
+    for (const x of n.dias){ const k = iso(segunda(deIso(x.dia))); let s = sem[sem.length-1]; if (!s || s.k!==k) sem.push(s = {k, h:0, cap:0, ate:x.dia}); s.h += x.horas; s.cap += x.cap; s.ate = x.dia; }
+    el.classList.add("semanas"); el.style.gridTemplateColumns = `repeat(${sem.length>80?14:sem.length>30?9:7},minmax(0,1fr))`;
+    cal = sem.map(s=>{ const c = niv(s.cap ? s.h/s.cap : (s.h?1:0)), eHoje = s.k<=n.hoje && n.hoje<=iso(soma(deIso(s.k),6));
+      const tip = `semana de ${ddmm(s.k)}: ${fmtH(s.h)} lançadas de ${fmtH(s.cap)}`;
+      return `<span class="c${c?"":" vz"}${eHoje?" hoje":""}"${c?` style="background:${c[0]};color:${c[1]}"`:""} title="${tip}"><b>${ddmm(s.k)}</b><small>${s.h?fmtH(s.h):s.k<n.hoje?"—":""}</small></span>`; }).join("");
+  }
+  el.innerHTML = cal;
+  $("#inLeg").innerHTML = `menos ${["--h1","--h2","--h3","--h4","--h5"].map(v=>`<i style="background:var(${v})"></i>`).join("")} acima da jornada${dias?' · <i style="background:repeating-linear-gradient(135deg,var(--amber-l) 0 4px,var(--amber-b) 4px 8px)"></i> feriado/folga':" · a data é a segunda-feira da semana"}`;
+}
+
+/* ---------------- MINHA PRECISÃO */
+const perPr = novoPer("pr_periodo", "ano"); let prVez = 0;
+const metaPr = () => { let v = 70; try { v = parseInt(localStorage.getItem("pr_meta")) || 70; } catch(e){} return Math.max(10, Math.min(100, v)); };
+async function carregarPrecisao(){
+  const vez = ++prVez; desenharPer("prPer"); $("#prCorpo").classList.add("lendo");
+  try { const r = await api("/api/precisao?"+perQuery(perPr)); if (vez===prVez){ IN.pr = r; desenharPrecisao(); } }
+  catch(e){ if (vez===prVez) $("#prCorpo").innerHTML = `<span class="vazio">${esc(e.message)}</span>`; }
+  finally { if (vez===prVez) $("#prCorpo").classList.remove("lendo"); }
+}
+function desenharPrecisao(){
+  const r = IN.pr, P = r.precisao, meta = metaPr(), R = perCurto(perPr), com = r.serie.filter(x=>x.valor!=null);
+  const rot = x => { const d = deIso(x.ini); return r.passo==="semana" ? ddmm(x.ini) : r.passo==="mes" ? MESES[d.getMonth()]+(r.serie.length>12 || r.ini.slice(0,4)!==r.serie[r.serie.length-1].ini.slice(0,4) ? "/"+String(d.getFullYear()).slice(2) : "") : `${Math.floor(d.getMonth()/3)+1}ºT/${String(d.getFullYear()).slice(2)}`; };
+  const corB = v => v*100 >= meta-0.5 ? "var(--teal)" : v*100 >= meta-10.5 ? "#E8B04B" : "var(--coral)";
+  const melhor = com.length ? com.reduce((a,b)=>b.valor>a.valor?b:a) : null, pior = com.length ? com.reduce((a,b)=>b.valor<a.valor?b:a) : null;
+  const metade = Math.floor(com.length/2), md = L => { const t = L.reduce((a,x)=>a+x.total,0); return t ? L.reduce((a,x)=>a+x.certeiras,0)/t : 0; };
+  const tend = com.length>=2 ? Math.round((md(com.slice(com.length-metade)) - md(com.slice(0,metade)))*100) : null;
+  const passoN = {semana:"SEMANA A SEMANA", mes:"MÊS A MÊS", trimestre:"TRIMESTRE A TRIMESTRE"}[r.passo];
+  $("#prCorpo").innerHTML = `<div class="in-kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+    <div class="in-k"><span class="r">Precisão · ${R}</span><b class="v">${pct(P.valor)}</b><div class="in-barra" title="Marca preta: sua meta"><i style="width:${(P.valor||0)*100}%;background:${P.valor==null?"transparent":corB(P.valor)}"></i><em style="left:${meta}%"></em></div><span class="s">${P.total?`${P.certeiras} de ${P.total} concluídas com horas, dentro de ±10%`:"nenhuma tarefa concluída com horas lançadas"}${r.anterior.valor!=null?` · período anterior: ${pct(r.anterior.valor)}`:""}</span></div>
+    <div class="in-k"><span class="r">Tendência</span><b class="v">${tend==null?"—":`${tend>0?"+":""}${tend} ponto${Math.abs(tend)===1?"":"s"}`}</b><span class="s">${tend==null?"precisa de pelo menos dois intervalos com horas":`${tend>2?"melhorando":tend<-2?"piorando":"estável"}: segunda metade do período comparada com a primeira`}</span></div>
+    <div class="in-k"><span class="r">Desvio médio · ${R}</span><b class="v">${desvTx(r.desvio)}</b><span class="s">${r.desvio==null?"sem dados":Math.abs(r.desvio)<0.005?"no total, as horas bateram com o previsto":`no total, as tarefas levaram ${Math.abs(Math.round(r.desvio*100))}% ${r.desvio>0?"mais":"menos"} que o previsto`}</span></div>
+    <div class="in-k"><span class="r">Melhor resultado</span><b class="v">${melhor?`${rot(melhor)} · ${pct(melhor.valor)}`:"—"}</b><span class="s">${com.length>1?`pior: ${rot(pior)} · ${pct(pior.valor)}`:""}</span></div></div>
+  <div class="pr-linha"><section class="in-p" style="flex:1.25"><header><h3>PRECISÃO ${passoN}</h3><label class="pr-meta">Minha meta <input class="in" id="prMeta" type="number" min="10" max="100" step="5" value="${meta}">%</label></header>
+    <div class="pr-graf"><div class="pr-area"><div class="pr-metal" style="bottom:${meta}%"></div>${r.serie.map(x=>`<div class="pr-b" title="${rot(x)}: ${x.valor==null?(x.futuro?"ainda não chegou":"sem tarefas concluídas com horas"):`${pct(x.valor)} · ${x.certeiras} de ${x.total} tarefas`}">${x.valor==null?`<span class="pr-v sub">${x.futuro?"":"—"}</span>`:`<i style="height:${Math.max(1,x.valor*100)}%;background:${corB(x.valor)}"><span class="pr-v">${pct(x.valor)}</span></i>`}</div>`).join("")}</div>
+      <div class="pr-eixo">${r.serie.map(x=>`<span>${rot(x)}</span>`).join("")}</div></div>
+    <div class="in-leg"><i style="background:var(--teal)"></i> na meta ou acima <i style="background:#E8B04B"></i> até 10 pontos abaixo <i style="background:var(--coral)"></i> mais de 10 abaixo · linha tracejada: sua meta</div>
+    <h3 style="margin-top:8px">ONDE MAIS ERRO</h3><div>${r.tipos.length?r.tipos.slice(0,8).map(t=>`<div class="pr-tp"><span>${esc(t.tipo.charAt(0)+t.tipo.slice(1).toLowerCase())}</span><b style="color:${corDesv(t.desvio)}">${desvTx(t.desvio)}</b><span class="sub">${plural(t.vezes,"tarefa","tarefas")}</span></div>`).join(""):'<span class="vazio">Sem tarefas com horas neste período.</span>'}</div>
+    <div class="in-rod">Positivo: levou mais que o previsto. Em Pacotes, “Ajustar dias pelo meu histórico” corrige as próximas previsões.</div></section>
+  <section class="in-p"><header><h3>TAREFAS DO PERÍODO</h3><span class="sub" style="margin-left:auto">maior erro primeiro</span></header><div class="ln-lista">${listaFeitas(r.tarefas.slice(0,60), true)}</div>
+    <div class="in-rod">${r.tarefas.length>60?`Mostrando 60 de ${r.tarefas.length}. `:""}${r.sem_horas?`${plural(r.sem_horas,"concluída sem horas lançadas ficou","concluídas sem horas lançadas ficaram")} de fora da conta.`:""}</div></section></div>`;
+  $("#prMeta").onchange = e=>{ salvarPref("pr_meta", String(Math.max(10, Math.min(100, parseInt(e.target.value)||70)))); desenharPrecisao(); };
+}
+
+/* ---------------- PRODUTIVIDADE DA EQUIPE (só gerentes) */
+const perPd = novoPer("pd_periodo", "mes"); const PD = {d:null, sel:null, det:null, vez:0, vezDet:0};
+async function carregarProdutividade(){
+  const vez = ++PD.vez; desenharPer("pdPer"); $("#pdCorpo").classList.add("lendo");
+  try { const r = await api("/api/produtividade?"+perQuery(perPd)); if (vez!==PD.vez) return; PD.d = r; PD.det = null; if (!r.pessoas.some(p=>p.id===PD.sel)) PD.sel = null; desenharProd(); if (PD.sel) abrirPessoaProd(PD.sel); }
+  catch(e){ if (vez===PD.vez) $("#pdCorpo").innerHTML = `<span class="vazio">${esc(e.message)}</span>`; }
+  finally { if (vez===PD.vez) $("#pdCorpo").classList.remove("lendo"); }
+}
+function linhaTend(T){
+  const pts = T.map((x,i)=>x.valor==null?null:[4+i*24, 28-x.valor*24]).filter(Boolean); if (!pts.length) return '<span class="sub">—</span>';
+  const tip = T.map(x=>`${MESES[deIso(x.mes).getMonth()]}: ${pct(x.valor)}`).join(" · ");
+  return `<svg width="80" height="32" role="img" aria-label="${tip}"><title>${tip}</title><polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="var(--muted)" stroke-width="2"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="var(--ink)"/>`).join("")}</svg>`;
+}
+function desenharProd(){
+  const r = PD.d, aberto = r.fim > r.hoje;
+  $("#pdCorpo").innerHTML = `${r.aviso?`<div class="aviso" style="margin:0">${esc(r.aviso)}</div>`:""}
+  <section class="in-p" style="flex:none"><div class="pd-rola"><div class="pd-l pd-cab"><span>PESSOA</span><span>HORAS LANÇADAS</span><span>${aberto?"DA JORNADA ATÉ ONTEM":"DA JORNADA"}</span><span>CONCLUÍDAS</span><span>ATRASADAS</span><span>PRECISÃO</span><span>PRECISÃO, 4 MESES</span></div>
+  ${r.pessoas.map(p=>`<button type="button" class="pd-l${p.id===PD.sel?" on":""}" data-pd="${p.id}" aria-expanded="${p.id===PD.sel}"><b class="pd-n">${esc(p.nome)}${p.eu?' <span class="sub">(você)</span>':""}</b>
+    <span><b>${fmtH(p.lancadas)}</b></span>
+    <span class="pd-oc">${p.ocupacao==null?"—":`<span class="in-barra" style="flex:1"><i style="width:${Math.min(100,p.ocupacao*100)}%;background:var(--teal)"></i></span><span>${pct(p.ocupacao)} <span class="sub"${p.desde?` title="Contando desde ${ddmm(p.desde)}, o primeiro lançamento de horas da pessoa"`:""}>de ${fmtH(p.esperado)}${p.desde?"*":""}</span></span>`}</span>
+    <span><b>${p.feitas}</b> <span class="sub">· ${fmtH(p.h_feitas)}</span></span><b${p.atrasadas?' style="color:var(--warn)"':""}>${p.atrasadas}</b>
+    <span title="${p.precisao.certeiras} de ${p.precisao.total} concluídas com horas, dentro de ±10%"><b>${pct(p.precisao.valor)}</b> <span class="sub">${p.precisao.total?`de ${p.precisao.total}`:""}</span></span><span>${linhaTend(p.tendencia)}</span></button>`).join("") || '<span class="vazio">Ninguém com tarefas ou horas neste período.</span>'}</div>
+  <div class="in-rod">A jornada já desconta feriados e as folgas de cada pessoa. Precisão com poucas tarefas varia muito: olhe o “de quantas”. Clique numa pessoa para ver os detalhes.${r.pessoas.some(p=>p.desde)?" * Conta a partir do primeiro lançamento de horas da pessoa no período.":""}</div></section><div id="pdDet"></div>`;
+  desenharPessoaProd();
+}
+async function abrirPessoaProd(id){
+  const vez = ++PD.vezDet; $("#pdDet").innerHTML = '<span class="vazio">Carregando…</span>';
+  try { const n = await api(`/api/numeros?pessoa=${id}&${perQuery(perPd)}`); if (vez===PD.vezDet && PD.sel===id){ PD.det = n; desenharPessoaProd(); } }
+  catch(e){ if (vez===PD.vezDet) $("#pdDet").innerHTML = `<span class="vazio">${esc(e.message)}</span>`; }
+}
+function desenharPessoaProd(){
+  const n = PD.det, el = $("#pdDet"); if (!el) return; if (!n || !PD.sel){ el.innerHTML = ""; return; }
+  const p = PD.d.pessoas.find(x=>x.id===PD.sel); if (!p) return;
+  const mx = Math.max(1, ...n.por_projeto.map(x=>x.horas)), ab = n.escorregaram.filter(x=>x.motivo==="aberta");
+  el.innerHTML = `<section class="in-p"><header><h3 style="font-size:17px;letter-spacing:0">${esc(p.nome)} · ${perNome(perPd)}</h3><button type="button" class="btn" id="pdCopiar" style="margin-left:auto">Copiar relatório</button></header>
+  <div class="pr-linha"><div style="flex:1;min-width:0" class="in-col"><h3>HORAS POR PROJETO</h3>${n.por_projeto.map(x=>`<div class="in-hp"><span title="${esc(x.projeto)}">${esc(String(x.projeto||"").replace(/_/g," "))}</span><div class="b"><i style="width:${(x.horas/mx*100).toFixed(0)}%;background:${cor(x.projeto_id)}"></i></div><b style="text-align:right">${fmtH(x.horas)}</b></div>`).join("")||'<span class="vazio">Sem horas lançadas.</span>'}
+    <h3 style="margin-top:10px">ATRASADAS · ${ab.length}</h3><div class="ln-lista">${ab.length?listaEscorregou(ab):'<span class="vazio">Nenhuma tarefa passou da data.</span>'}</div></div>
+  <div style="flex:1.25;min-width:0" class="in-col"><h3>CONCLUÍDAS · ${n.lista_feitas.length}</h3><div class="ln-lista">${listaFeitas(n.lista_feitas.slice(0,80))}</div>${n.lista_feitas.length>80?`<span class="sub">Mostrando as 80 mais recentes.</span>`:""}</div></div></section>`;
+  $("#pdCopiar").onclick = async ()=>{
+    const L = [`Produtividade · ${p.nome} · ${perNome(perPd)}`, `Horas lançadas: ${fmtH(p.lancadas)}${p.ocupacao!=null?` (${pct(p.ocupacao)} da jornada${PD.d.fim>PD.d.hoje?" até ontem":""})`:""}`,
+      `Concluídas: ${p.feitas} (${fmtH(p.h_feitas)} previstas) · Atrasadas: ${p.atrasadas}`, `Precisão de previsão: ${pct(p.precisao.valor)} (${p.precisao.certeiras} de ${p.precisao.total}, dentro de ±10%)`,
+      "", "Horas por projeto:", ...n.por_projeto.map(x=>`- ${x.projeto}: ${fmtH(x.horas)}`), ...(ab.length?["","Atrasadas:",...ab.map(x=>`- ${limpaNome(x.nome)} (era ${ddmm(x.de)})`)]:[])].join("\n");
+    try { await navigator.clipboard.writeText(L); toast("Relatório copiado. É só colar no e-mail ou no chat."); }
+    catch(e){ abrirModal(`${cabModal("RELATÓRIO")}<div class="mc"><textarea class="in" style="height:260px">${esc(L)}</textarea></div>`); }
+  };
+}
+ligarPer("inPer", perIn, ["mes","trimestre","semestre","ano","livre"], ()=>carregarNumeros());
+ligarPer("prPer", perPr, ["mes","trimestre","semestre","ano","tudo","livre"], ()=>carregarPrecisao());
+ligarPer("pdPer", perPd, ["mes","trimestre","semestre","ano","livre"], ()=>carregarProdutividade());
+$("#prVoltar").onclick = ()=>mudarVista("inicio");
+document.addEventListener("click", ev=>{
+  const v = ev.target.closest("[data-indet]");
+  if (v && IN.n){ const R = perNome(perIn); return v.dataset.indet==="feitas" ? modalDetalhe(`CONCLUÍDAS · ${R.toUpperCase()}`, "Previsto e lançado em cada tarefa. ✓ dentro de ±10% do previsto, ✗ fora.", listaFeitas(IN.n.lista_feitas)) : modalDetalhe(`ESCORREGARAM · ${R.toUpperCase()}`, NOTA_ESC, listaEscorregou(IN.n.escorregaram)); }
+  if (ev.target.closest("[data-irprecisao]")) return mudarVista("precisao");
+  const h = ev.target.closest("[data-horaspend]"); if (h) return modalHorasPend(h.dataset.horaspend, +h.dataset.h);
+  const p = ev.target.closest("[data-pd]");
+  if (p){ const id = +p.dataset.pd; PD.sel = PD.sel===id ? null : id; PD.det = null; desenharProd(); if (PD.sel) abrirPessoaProd(id); return; }
+  const k = ev.target.closest("[data-rsk]"); if (k){ RS.aberto = RS.aberto===k.dataset.rsk ? null : k.dataset.rsk; desenharResumoDet(); }
+});
+/* ---------------- horas do dia sem lançamento */
+function opcoesTarefas(prim){
+  const d = S.dados||{}, visto = new Set(prim.map(t=>t.id)), op = t => `<option value="${t.id}">${esc((t.codigo?t.codigo+" · ":"")+limpaNome(t.nome))}</option>`;
+  const out = [...(d.semana||[]), ...(d.atrasadas||[]), ...(d.pendencias||[]), ...(d.sem_data||[])].filter(t=>t.estado!=="1_canceled" && !visto.has(t.id) && visto.add(t.id));
+  return `<option value="">Escolha a tarefa…</option>${prim.length?`<optgroup label="Do dia">${prim.map(op).join("")}</optgroup>`:""}${out.length?`<optgroup label="Outras suas">${out.map(op).join("")}</optgroup>`:""}`;
+}
+async function modalHorasPend(dia, horas){
+  let r; try { r = await api("/api/fechar_dia?dia="+dia); } catch(e){ toast(e.message,{erro:true}); return; }
+  const x = deIso(dia);
+  abrirModal(`${cabModal(`HORAS SEM LANÇAMENTO · ${DIAS[x.getDay()].toUpperCase()} ${ddmm(dia)}`)}<div class="mc"><p style="margin:0">Faltam <b>${fmtH(horas)}</b> neste dia. Em qual tarefa você quer lançar?</p>
+    <div style="display:flex;gap:8px"><select class="in" id="hpT" style="flex:1;min-width:0" aria-label="Tarefa">${opcoesTarefas(r.itens)}</select><input class="in" id="hpH" style="width:90px" value="${fmtH(horas)}" aria-label="Horas"></div></div>
+    <footer><button type="button" class="btn" id="hpNao">Não trabalhei essas horas</button><button type="button" class="btn pri" id="hpOk">Lançar</button></footer>`);
+  $("#hpNao").onclick = ()=>{ fecharModal(); acao("horas_pend_dispensar", {dia}); };
+  $("#hpOk").onclick = ()=>{ const id = +$("#hpT").value, h = lerH($("#hpH").value);
+    if (!id){ toast("Escolha a tarefa", {erro:true}); $("#hpT").focus(); return; }
+    if (!(h>0 && h<=24)){ toast("Informe as horas (ex.: 2h ou 1h30)", {erro:true}); return; }
+    fecharModal(); acao("lancar_horas", {id, horas:+h.toFixed(2), dia}); };
+}
+
 const CANAL = (()=>{ try { return new BroadcastChannel("project-mudancas"); } catch(e){ return null; } })();
 const EU_JANELA = Math.random().toString(36).slice(2);
 function avisarOutrasJanelas(){
