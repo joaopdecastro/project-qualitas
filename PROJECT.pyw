@@ -78,6 +78,21 @@ def preparar_webview():
 JANELA = dict(width=1300, height=860, min_size=(1100, 680), background_color="#F4F1EA", text_select=True)
 
 
+def posicao_central(largura, altura):
+    """x, y (em pixels lógicos) para centralizar no monitor principal, fora a barra de tarefas. {} se não der."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        area = wintypes.RECT()
+        if not ctypes.windll.user32.SystemParametersInfoW(48, 0, ctypes.byref(area), 0):   # SPI_GETWORKAREA
+            return {}
+        escala = (ctypes.windll.user32.GetDpiForSystem() or 96) / 96
+        return dict(x=int((area.left + area.right) / 2 / escala - largura / 2),
+                    y=int((area.top + area.bottom) / 2 / escala - altura / 2))
+    except Exception:  # noqa: BLE001
+        return {}
+
+
 class Abertura:
     """Tela de abertura: janela pequena com as etapas do carregamento, enquanto a principal carrega escondida.
     Se algo aqui falhar, o PROJECT abre do jeito antigo (abrir_janela)."""
@@ -137,6 +152,27 @@ class Abertura:
             self._js("etapa(1)")
         return self.decisao
 
+    def _centralizar(self):
+        """Ajuste fino com o tamanho real da janela, no monitor em que ela abriu."""
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            class Monitor(ctypes.Structure):
+                _fields_ = [("cbSize", wintypes.DWORD), ("tela", wintypes.RECT), ("area", wintypes.RECT), ("flags", wintypes.DWORD)]
+            u = ctypes.windll.user32
+            u.MonitorFromWindow.restype = wintypes.HMONITOR
+            u.GetMonitorInfoW.argtypes = [wintypes.HMONITOR, ctypes.POINTER(Monitor)]
+            h = wintypes.HWND(self._win.native.Handle.ToInt32())
+            r, m = wintypes.RECT(), Monitor()
+            m.cbSize = ctypes.sizeof(Monitor)
+            if u.GetWindowRect(h, ctypes.byref(r)) and u.GetMonitorInfoW(u.MonitorFromWindow(h, 2), ctypes.byref(m)):
+                x = (m.area.left + m.area.right - (r.right - r.left)) // 2
+                y = (m.area.top + m.area.bottom - (r.bottom - r.top)) // 2
+                u.SetWindowPos(h, None, x, y, 0, 0, 0x0001 | 0x0004 | 0x0010)   # sem mudar tamanho, ordem nem foco
+        except Exception:  # noqa: BLE001
+            registrar("Não consegui centralizar a tela de abertura:\n" + traceback.format_exc())
+
     def _cantos(self):
         """Cantos arredondados no Windows 11."""
         try:
@@ -149,6 +185,7 @@ class Abertura:
     def _conduzir(self, webview, estado, pronto, etapa_pagina):
         principal = None
         try:
+            self._centralizar()
             self._cantos()
             self._win.events.loaded.wait(10)
             self._js("etapa(1)")
@@ -209,7 +246,7 @@ class Abertura:
             webview, opcoes = preparar_webview()
             api = BotoesAbertura(self)
             self._win = webview.create_window("PROJECT", html=self._html(), js_api=api, width=860, height=470, resizable=False,
-                                              frameless=True, easy_drag=False, on_top=True, background_color="#121A33")
+                                              frameless=True, easy_drag=False, on_top=True, background_color="#121A33", **posicao_central(844, 431))
             self._win.events.closed += self._fechou
             webview.start(self._conduzir, (webview, estado, pronto, etapa_pagina), **opcoes)
             if self.no_navegador:
