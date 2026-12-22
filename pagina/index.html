@@ -1831,7 +1831,7 @@ async function modalConcluir(id){
   const partes = [prev?`previstas <b>${fmtH(prev)}</b>`:"sem horas previstas", ja?`já lançadas <b>${fmtH(ja)}</b>`:"", temC?`cronômetro <b>${fmtH(hc)}</b>`:""].filter(Boolean).join(" · ");
   abrirModal(`${cabModal("CONCLUIR TAREFA")}<div class="mc">
     <div style="font-size:14px"><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span> <b>${esc(limpaNome(t.nome))}</b><div class="sub" style="margin-top:4px">${partes}</div></div>
-    <b style="font-size:14px">${jaOk?"As horas previstas já estão lançadas. Quer lançar mais?":"Quantas horas você quer lançar?"}</b>
+    <b style="font-size:14px">${jaOk?"Esta tarefa já tem horas lançadas. Quer lançar mais?":"Quantas horas você quer lançar?"}</b>
     ${temC||temP||jaOk ? `<div class="cc-op">${temC?`<button type="button" class="btn pri" data-cch="${hc}">Usar o cronômetro: ${fmtH(hc)}</button>`:""}${temP?`<button type="button" class="btn${temC?"":" pri"}" data-cch="${falta}">${ja?`Lançar o que falta: ${fmtH(falta)}`:`Confirmar o previsto: ${fmtH(falta)}`}</button>`:""}${jaOk?`<button type="button" class="btn pri" data-cch="0">Não, só concluir (${fmtH(ja)} já lançadas)</button>`:""}</div>` : ""}
     <div class="cc-l"><div class="fld"><label for="ccH">${jaOk?"Horas a mais":temC||temP?"Ou outro valor":"Horas"}</label><input id="ccH" class="in" placeholder="ex.: 2h ou 1h30" autocomplete="off"></div>
       <div class="fld"><label for="ccD">Dia das horas</label><input id="ccD" class="in" type="date" value="${dia}" max="${hoje}"></div>
