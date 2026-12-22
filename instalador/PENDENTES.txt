@@ -1,2 +1,0 @@
-- Tela de abertura: ao abrir, o PROJECT mostra logo o andamento (conexão, tarefas, números) e só aparece quando está tudo carregado.
-- Se o Odoo não responder ao abrir, a tela avisa e tenta de novo sozinha.
