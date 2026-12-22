@@ -98,6 +98,7 @@ def m2o(v):
 def tipo_atividade(nome):
     """'CALHAU - ESCADA 1/2 - 8H' -> 'ESCADA' (o que vem depois do elemento, sem partes e horas)"""
     t = re.sub(r"\s*-\s*\d+(?:[.,]\d+)?\s*H\s*$", "", str(nome or ""), flags=re.I)
+    t = re.sub(r"\s*\(CONTINUAÇÃO(?: \d+)?\)\s*$", "", t, flags=re.I)
     t = re.sub(r"\s+\d+\s*/\s*\d+\s*$", "", t).strip()
     if " - " in t:
         t = t.split(" - ", 1)[1]
@@ -1744,13 +1745,53 @@ class Mesa:
             self.registrar("mover", {"motivo": motivo, "itens": textos, "movidas": estrut})
             return {"ok": True, "msg": textos[0] if len(textos) == 1 else f"{len(textos)} tarefas movidas"}
 
-    def concluir(self, tid, pendencia=False, nota="", horas=None, dia=None):
+    @staticmethod
+    def _nome_continuacao(nome, horas):
+        """'CALHAU - ESCADA - 8H' + 4h -> 'CALHAU - ESCADA (CONTINUAÇÃO) - 4H'; a seguinte vira (CONTINUAÇÃO 2)."""
+        base = re.sub(r"\s*-\s*\d+(?:[.,]\d+)?\s*H\s*$", "", (nome or "").strip(), flags=re.I).strip()
+        m = re.search(r"\s*\(CONTINUAÇÃO(?: (\d+))?\)$", base, re.I)
+        rot = "(CONTINUAÇÃO)"
+        if m:
+            base, rot = base[:m.start()], f"(CONTINUAÇÃO {int(m.group(1) or 1) + 1})"
+        hh = int(horas) if float(horas).is_integer() else str(round(horas, 2)).replace(".", ",")
+        return f"{base} {rot} - {hh}H"
+
+    def _criar_continuacao(self, t, d):
+        """O que faltou de uma tarefa vira outra, em outro dia: mesmo projeto, etapa, responsáveis e marco. Sem dia = backlog."""
+        c, s_ = self.campos, self.simplificar(t)
+        horas = round(float(d.get("horas") or 0), 2)
+        if not 0 < horas <= 24:
+            raise OdooErro("Informe as horas da continuação, entre 0 e 24 (ex.: 4h).")
+        v = {"name": self._nome_continuacao(t.get("name"), horas), "project_id": s_["projeto_id"],
+             "user_ids": [[6, 0, list(t.get("user_ids") or [])]]}
+        sid, _ = m2o(t.get("stage_id"))
+        if sid:
+            v["stage_id"] = sid
+        if c.get("marco") and t.get(c["marco"]):
+            v[c["marco"]] = m2o(t.get(c["marco"]))[0]
+        if c.get("horas"):
+            v[c["horas"]] = horas
+        quando = "no backlog"
+        if d.get("dia"):
+            alvo = dt.date.fromisoformat(d["dia"])
+            if alvo < self.hoje():
+                raise OdooErro("O dia da continuação não pode ser no passado.")
+            h0, h1 = self.encaixe(alvo, horas, [self.cfg.hm(x["fim"]) for x in self.tarefas_do_dia(alvo, exceto=(t["id"],)) if x["fim"]])
+            v.update(self.vals_horario(alvo, h0, h1))
+            v.update(self.vals_status("Alocada"))
+            quando = "em " + alvo.strftime("%d/%m")
+        else:
+            v.update(self.vals_status("Não Alocada"))
+        return list(self.odoo.criar("project.task", [v])), quando
+
+    def concluir(self, tid, pendencia=False, nota="", horas=None, dia=None, continua=None):
         """horas = None: como sempre (o cronômetro, se estiver ligado nela, é lançado).
-        horas = número (0 = nenhuma): a pessoa escolheu; vale no lugar do cronômetro, no dia informado."""
+        horas = número (0 = nenhuma): a pessoa escolheu; vale no lugar do cronômetro, no dia informado.
+        continua = {dia, horas}: não terminou; cria a continuação junto."""
         with self.trava:
             c = self.preparar()
             brutas = self.ler_brutas([tid])
-            linhas = []
+            linhas, novas, quando = [], [], ""
             if horas is None:
                 parado = self.parar_crono(se_for=tid)
             else:
@@ -1766,6 +1807,15 @@ class Mesa:
                     linhas = self.odoo.criar("account.analytic.line", [{
                         "task_id": tid, "project_id": pid, "unit_amount": horas,
                         "name": "PROJECT · lançamento", "date": dia.isoformat()}])
+            if continua:
+                try:
+                    if tid not in brutas:
+                        raise OdooErro("Tarefa não encontrada.")
+                    novas, quando = self._criar_continuacao(brutas[tid], continua)
+                except (OdooErro, ValueError):
+                    if linhas:
+                        self.odoo.apagar("account.analytic.line", list(linhas))
+                    raise
             antes = self.guardar_antes(brutas, ["state"] + ([c["status"]] if c.get("status") else []))
             if pendencia:
                 v = {"state": PENDENTE, **self.vals_status("Com pendências")}
@@ -1774,8 +1824,10 @@ class Mesa:
             try:
                 self.odoo.gravar("project.task", [tid], v)
             except OdooErro:
-                if linhas:   # não concluiu: não deixa as horas lançadas sozinhas
+                if linhas:   # não concluiu: não deixa as horas nem a continuação sozinhas
                     self.odoo.apagar("account.analytic.line", list(linhas))
+                if novas:
+                    self.odoo.gravar("project.task", novas, {"active": False})
                 raise
             if horas is not None:
                 atual = self.crono()
@@ -1789,11 +1841,14 @@ class Mesa:
             if nota.strip():
                 self.odoo.nota("project.task", tid, ("Pendência: " if pendencia else "") + nota.strip())
             nome = (brutas.get(tid) or {}).get("name", "")
+            if novas:
+                self.odoo.nota("project.task", novas[0], f"Continuação de “{nome}”." + (f" Pendência: {nota.strip()}" if pendencia and nota.strip() else ""))
+                antes = antes + [{"tipo": "arquivar", "ids": novas}]
             if linhas:
                 antes = antes + [{"tipo": "apagar", "modelo": "account.analytic.line", "ids": list(linhas)}]
             self.empilhar("concluir", antes)
-            self.registrar("concluir_com_pendencias" if pendencia else "concluir", {"id": tid, "nome": nome, "nota": nota})
-            extra = f" · {parado} lançadas" if parado else ""
+            self.registrar("concluir_com_pendencias" if pendencia else "concluir", {"id": tid, "nome": nome, "nota": nota, **({"continuacao": novas} if novas else {})})
+            extra = (f" · {parado} lançadas" if parado else "") + (f" · continuação {quando}" if novas else "")
             return {"ok": True, "msg": (f"“{nome}” ficou com pendências" if pendencia else f"“{nome}” concluída") + extra}
 
     def reabrir(self, tid):
@@ -4146,7 +4201,7 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                 elif a == "mover":
                     r = mesa.mover(d["movimentos"], d.get("motivo") or "PROJECT")
                 elif a == "concluir":
-                    r = mesa.concluir(int(d["id"]), bool(d.get("pendencia")), d.get("nota") or "", d.get("horas"), d.get("dia") or None)
+                    r = mesa.concluir(int(d["id"]), bool(d.get("pendencia")), d.get("nota") or "", d.get("horas"), d.get("dia") or None, d.get("continua") or None)
                 elif a == "reabrir":
                     r = mesa.reabrir(int(d["id"]))
                 elif a == "previa":

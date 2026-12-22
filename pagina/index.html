@@ -798,6 +798,7 @@ html.noite .zona.dia-meio{background:repeating-linear-gradient(135deg,rgba(255,2
 .fd-op{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);cursor:pointer}
 .fd-op.on{border-color:var(--coral)}.fd-op>span{flex:1;min-width:0}.fd-op input[type=radio]{accent-color:var(--coral);margin-top:2px}
 .fd-sel{display:flex;gap:8px;margin-top:8px}.fd-sel select{flex:1;min-width:0}.fd-sel .in{height:36px}.fd-sel #fdSH{width:84px}
+.cc-cont{border:1px solid var(--line);border-radius:12px;padding:4px 12px;font-size:13.5px}.cc-cont:has(:checked){background:var(--soft);padding-bottom:12px}.cc-ck{display:flex;align-items:center;gap:9px;min-height:38px;cursor:pointer}.cc-ck b{font-weight:600}.cc-ck input{width:18px;height:18px}.cc-cont .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 6px}
 .sc-hr{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px}.sc-hr .btn{height:40px;justify-content:center}
 .cc-op{display:flex;gap:8px;flex-wrap:wrap}.cc-op .btn{height:44px;flex:1 1 200px;justify-content:center}
 .cc-l{display:grid;grid-template-columns:1fr 160px auto;gap:10px;align-items:end}.cc-l .btn{height:44px;white-space:nowrap}
@@ -1305,9 +1306,15 @@ async function carregarMapa(){
   try { const r = await api(`/api/mes?ini=${iso(w0)}&fim=${iso(fim)}`); MAPA.tarefas = r.tarefas; MAPA.w0 = w0; desenharMapa(); }
   catch(e){ $("#hmg").innerHTML = `<span class="vazio">Não consegui carregar o mapa: ${esc(e.message)}</span>`; }
 }
-function diaLivreMapa(){
+function livreEm(k){   /* horas livres num dia, ou null se não der para saber */
+  if (!MAPA.tarefas || !S.dados) return null;
+  const x = deIso(k); if (x < MAPA.w0 || x >= soma(MAPA.w0, 7*(MAPA.antes+MAPA.depois+1))) return null;
+  if (S.dados.feriados.includes(k)) return 0;
+  return capDia(k) - MAPA.tarefas.reduce((a,t)=>a + (t.dia===k && t.estado!=="1_canceled" ? (+t.horas||0) : 0), 0);
+}
+function diaLivreMapa(aPartir){
   if (!MAPA.tarefas || !S.dados) return undefined;
-  const fer = new Set(S.dados.feriados), hoje = S.dados.hoje, por = {};
+  const fer = new Set(S.dados.feriados), hoje = aPartir || S.dados.hoje, por = {};
   for (const t of MAPA.tarefas){ if (t.dia && t.estado!=="1_canceled") por[t.dia] = (por[t.dia]||0) + (+t.horas||0); }
   const fim = soma(MAPA.w0, 7*(MAPA.antes+MAPA.depois+1));
   for (let x = deIso(hoje); x < fim; x = soma(x,1)){
@@ -1856,6 +1863,9 @@ async function modalConcluir(id, pend=false){   /* pend = concluir com pendênci
   abrirModal(`${cabModal(pend?"CONCLUIR COM PENDÊNCIAS":"CONCLUIR TAREFA")}<div class="mc">
     <div style="font-size:14px"><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span> <b>${esc(limpaNome(t.nome))}</b><div class="sub" style="margin-top:4px">${partes}</div></div>
     ${pend?campoPend():""}
+    <div class="cc-cont"><label class="cc-ck"><input type="checkbox" id="ctOn"> <b>Não terminei: continuar em outro dia</b></label>
+      <div id="ctBox" class="oculto"><div class="g2"><div class="fld"><label for="ctDia">Dia da continuação</label><input id="ctDia" class="in" type="date" min="${hoje}"></div>
+      <div class="fld"><label for="ctH">Horas que faltam</label><input id="ctH" class="in" placeholder="ex.: 4h" autocomplete="off"></div></div><span class="sub" id="ctInfo"></span></div></div>
     <b style="font-size:14px">${jaOk?"Esta tarefa já tem horas lançadas. Quer lançar mais?":"Quantas horas você quer lançar?"}</b>
     ${temC||temP||jaOk ? `<div class="cc-op">${temC?`<button type="button" class="btn pri" data-cch="${hc}">Usar o cronômetro: ${fmtH(hc)}</button>`:""}${temP?`<button type="button" class="btn${temC?"":" pri"}" data-cch="${falta}">${ja?`Lançar o que falta: ${fmtH(falta)}`:`Confirmar o previsto: ${fmtH(falta)}`}</button>`:""}${jaOk?`<button type="button" class="btn pri" data-cch="0">Não, só concluir (${fmtH(ja)} já lançadas)</button>`:""}</div>` : ""}
     <div class="cc-l"><div class="fld"><label for="ccH">${jaOk?"Horas a mais":temC||temP?"Ou outro valor":"Horas"}</label><input id="ccH" class="in" placeholder="ex.: 2h ou 1h30" autocomplete="off"></div>
@@ -1863,11 +1873,26 @@ async function modalConcluir(id, pend=false){   /* pend = concluir com pendênci
       <button type="button" class="btn${temC||temP||jaOk?"":" pri"}" id="ccOk">Lançar e concluir</button></div></div>
   <footer><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn${jaOk?" oculto":""}" id="ccSem" title="${temC?"O tempo do cronômetro é descartado":""}">Concluir sem lançar${temC?" (descarta o cronômetro)":""}</button></footer>`);
   const vai = h => { const d = $("#ccD").value; if (h>0 && (!d || d>hoje)){ toast("Escolha um dia até hoje", {erro:true}); $("#ccD").focus(); return; }
-    const nota = pend ? $("#pNota").value : ""; fecharModal(); acao("concluir", {id, horas:h, dia:d||hoje, ...(pend?{pendencia:true, nota}:{})}).catch(()=>{}); };
+    let continua = null;
+    if ($("#ctOn").checked){ const hc2 = +lerH($("#ctH").value).toFixed(2), dc = $("#ctDia").value;
+      if (!(hc2>0 && hc2<=24)){ toast("Informe as horas que faltam (ex.: 4h)", {erro:true}); $("#ctH").focus(); return; }
+      if (dc && dc<hoje){ toast("A continuação não pode ser no passado", {erro:true}); $("#ctDia").focus(); return; }
+      continua = {dia:dc||null, horas:hc2}; }
+    const nota = pend ? $("#pNota").value : ""; fecharModal(); acao("concluir", {id, horas:h, dia:d||hoje, ...(continua?{continua}:{}), ...(pend?{pendencia:true, nota}:{})}).catch(()=>{}); };
   document.querySelectorAll("[data-cch]").forEach(b=> b.onclick = ()=>vai(+b.dataset.cch));
   $("#ccSem").onclick = ()=>vai(0);
   $("#ccOk").onclick = ()=>{ const h = +lerH($("#ccH").value).toFixed(2); if (!(h>0 && h<=24)){ toast("Informe as horas (ex.: 2h ou 1h30)", {erro:true}); $("#ccH").focus(); return; } vai(h); };
   $("#ccH").addEventListener("keydown", e=>{ if (e.key==="Enter"){ e.preventDefault(); $("#ccOk").click(); } });
+  /* continuação: sugere o próximo dia livre (de amanhã em diante) e o que sobra do previsto */
+  let ctMexeu = false;
+  const ctInfo = ()=>{ const k = $("#ctDia").value, l = k ? livreEm(k) : null;
+    $("#ctInfo").textContent = !k ? "Sem dia, a continuação vai para o backlog." : l===null ? "Mesmo projeto, etapa, marco e responsáveis." : l>0.01 ? `${fmtH(+l.toFixed(2))} livres nesse dia.` : "Esse dia já está cheio."; };
+  const ctSug = ()=>{ if (ctMexeu) return; const h = lerH($("#ccH").value), r = h>0 ? +(prev-ja-h).toFixed(2) : 0; $("#ctH").value = r>0 ? fmtH(r) : ""; };
+  $("#ctOn").onchange = async e=>{ $("#ctBox").classList.toggle("oculto", !e.target.checked); if (!e.target.checked) return;
+    if (!$("#ctDia").value){ if (!MAPA.tarefas) await carregarMapa().catch(()=>{}); if (!$("#ctDia")) return;
+      const l = diaLivreMapa(iso(soma(deIso(hoje),1))); if (l) $("#ctDia").value = l.dia; }
+    ctSug(); ctInfo(); $("#ctH").focus(); };
+  $("#ctDia").onchange = ctInfo; $("#ctH").oninput = ()=>{ ctMexeu = !!$("#ctH").value; }; $("#ccH").addEventListener("input", ctSug);
   const f = (pend && $("#pNota")) || $("[data-cch]") || $("#ccH"); if (f) f.focus();
 }
 const campoPend = () => `<div class="fld"><label for="pNota">O que ficou pendente? (vai para o histórico da tarefa)</label><textarea id="pNota" class="in" placeholder="ex.: falta confirmar cota do patamar com a arquitetura"></textarea><span class="sub">A tarefa vai para <b>Alterações solicitadas</b> e continua na lista "Com pendências" até você resolver.</span></div>`;
