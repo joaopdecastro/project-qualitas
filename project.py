@@ -991,11 +991,18 @@ class Mesa:
             p["n"] = conta.get(p["id"], 0)
         projetos.sort(key=lambda p: p["nome"])
         fer = self.fer(pessoal=False)
-        return {"ini": ini.isoformat(), "hoje": hoje.isoformat(), "usuarios": usuarios, "selecionadas": sel,
+        # horas já planejadas de cada pessoa nas próximas 13 semanas, para achar o próximo dia livre
+        horizonte = hoje + dt.timedelta(days=91)
+        carga = {str(u): {} for u in sel}
+        for t in self.ler_intervalo(hoje, horizonte, pessoa=sel):
+            if t["dia"] and t["dia"] >= hoje.isoformat():
+                for u in set(t["pessoas_ids"]) & set(sel):
+                    carga[str(u)][t["dia"]] = round(carga[str(u)].get(t["dia"], 0) + (t["horas"] or 0), 2)
+        return {"ini": ini.isoformat(), "hoje": hoje.isoformat(), "usuarios": usuarios, "selecionadas": sel, "carga": carga,
                 "projetos": projetos, "meus_projetos": sum(1 for p in projetos if p["meu"]),
                 "jornadas": {str(k): v for k, v in self.jornadas(sel).items()},
                 "tarefas": tarefas, "backlog": {"sem_data": sem_data, "sem_pessoa": sem_pessoa, "atrasadas": atrasadas},
-                "feriados": sorted(d.isoformat() for d in fer if ini <= d < fim + dt.timedelta(days=7)),
+                "feriados": sorted(d.isoformat() for d in fer if min(ini, hoje) <= d < max(fim + dt.timedelta(days=7), horizonte)),
                 "nomes_feriados": {k: v["nome"] for k, v in self.folgas_coletivas().get("dias", {}).items()},
                 "parciais": self.parciais(pessoal=False)}
 

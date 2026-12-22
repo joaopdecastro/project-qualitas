@@ -428,6 +428,12 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 .sc-ativ-tit h3{margin:0;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sc-ativ-tit .dot{width:10px;height:10px;border-radius:3px;flex:none;background:var(--line3)}
 .sc-novaat{border:0;background:none;color:var(--coral-d);font-weight:600;font-size:12.5px;text-align:left;padding:2px 0;cursor:pointer}
+.sc-livre{display:flex;align-items:stretch;margin:5px 0 0;border:1px dashed var(--teal);border-radius:9px;background:var(--teal-l);overflow:hidden}
+.sc-livre .ir{flex:1;min-width:0;border:0;background:none;text-align:left;padding:4px 8px;cursor:pointer;font:inherit;color:var(--teal-ink);line-height:1.25}
+.sc-livre .ir span{display:block;font-size:10.5px}.sc-livre .ir b{font-size:12px;font-weight:700;white-space:nowrap}.sc-livre .ir:hover b{text-decoration:underline}
+.sc-livre .mais{flex:none;width:26px;border:0;border-left:1px dashed var(--teal);background:none;color:var(--teal-ink);font-weight:700;font-size:15px;cursor:pointer}.sc-livre .mais:hover{background:var(--teal);color:#fff}
+.sc-livre.sobre{border-style:solid;box-shadow:0 0 0 2px var(--teal)}
+.sc-semlivre{display:block;margin-top:5px;font-size:11px;color:var(--warn);font-weight:600}
 .sc-pfil{display:grid;grid-template-columns:1fr 1fr;gap:6px}.sc-pfil input{grid-column:1/-1}
 .sc-pfil .in{height:34px;font-size:12.5px;padding:0 8px;min-width:0;width:100%}.sc-pfil:has(#scPger.oculto) #scPfase{grid-column:1/-1}
 .sc-dir{flex:1 1 640px;min-width:0;display:flex;flex-direction:column;gap:10px}
@@ -2716,6 +2722,26 @@ function scCap(uid, k){
   else if (j && j.folgas[k]) cap = 0;
   return cap;
 }
+/* próximo dia livre da pessoa, já contando o rascunho: {parcial:{dia,h}, inteiro:{dia,h}} */
+function scLivre(uid){
+  const d = SC.dados, c = {...((d.carga||{})[String(uid)]||{})};
+  for (const r of Object.values(SC.rasc)){ const t = r.t || scTarefa(r.id); if (!t) continue; const h = +t.horas||0;
+    if (r.orig_dia && (r.orig_pessoas||[]).includes(uid)) c[r.orig_dia] = (c[r.orig_dia]||0) - h;
+    if (r.dia && scLugar(t).pessoas.includes(uid)) c[r.dia] = (c[r.dia]||0) + h; }
+  const out = {parcial:null, inteiro:null}, h0 = deIso(d.hoje);
+  for (let i=0; i<91 && !out.inteiro; i++){ const k = iso(soma(h0,i)); if (ehFds(k)) continue; const cap = scCap(uid,k); if (cap<=0) continue;
+    const usado = c[k]||0, sobra = cap - usado;
+    if (sobra < 0.5) continue;
+    if (usado < 0.01) out.inteiro = {dia:k, h:cap}; else if (!out.parcial) out.parcial = {dia:k, h:+sobra.toFixed(2)}; }
+  return out;
+}
+function scLivreHtml(uid){
+  const l = scLivre(uid), nome = nomeUsuario(uid).split(" ")[0], hoje = SC.dados.hoje;
+  const quando = k => k===hoje ? "hoje" : k===iso(soma(deIso(hoje),1)) ? "amanhã" : `${DIAS[deIso(k).getDay()].toLowerCase()} ${ddmm(k)}`;
+  const ch = (x, rot) => `<span class="sc-livre" data-scsoltar="${uid}|${x.dia}"><button type="button" class="ir" data-scir="${x.dia}" title="${rot} de ${esc(nome)}: ${fmtH(x.h)} livres em ${ddmm(x.dia)}. Arraste uma atividade para cá ou clique para ver a semana."><span>${rot}</span><b>${quando(x.dia)} · ${fmtH(x.h)}</b></button><button type="button" class="mais" data-scnova="${uid}|${x.dia}" title="Nova tarefa para ${esc(nome)} em ${ddmm(x.dia)}" aria-label="Nova tarefa para ${esc(nome)} em ${ddmm(x.dia)}">+</button></span>`;
+  if (!l.inteiro && !l.parcial) return '<span class="sc-semlivre">sem dia livre em 13 semanas</span>';
+  return (l.parcial ? ch(l.parcial, "Horas livres") : "") + (l.inteiro ? ch(l.inteiro, "Dia livre") : "");
+}
 function scDias(){
   const w = deIso(SC.ini), r = [];
   for (let i=0;i<7;i++){ const k = iso(soma(w,i));
@@ -2789,8 +2815,8 @@ function desenharScGrade(){
       const txt = folga && !meia ? `${esc(folga)}` : meia ? `${esc(folga)} · ${h?fmtH(h)+" / ":""}${fmtH(cap)}` : fe ? "Feriado" : cap===0 ? (h?`${fmtH(h)} extra`:"—") : h>cap+0.01 ? `${fmtH(h)} / ${fmtH(cap)} · acima` : h ? `${fmtH(h)} / ${fmtH(cap)}${h>=cap-0.01?" · cheio":""}` : `Livre · ${fmtH(cap)}`;
       return `<td class="${cls}" data-scsoltar="${uid}|${k}"><div class="cg"><b>${txt}</b><button type="button" class="mais" data-scnova="${uid}|${k}" title="Nova tarefa para ${esc(nomeUsuario(uid).split(" ")[0])} em ${ddmm(k)}" aria-label="Nova tarefa para ${esc(nomeUsuario(uid))} em ${ddmm(k)}">+</button></div>${mostra.map(t=>scChip(t,uid)).join("")}${lst.length>mostra.length?`<span class="sc-fora">+${lst.length-mostra.length} fora do filtro</span>`:""}</td>`; }).join("");
     const jt = j.cap.slice(0,5).reduce((a,b)=>a+b,0);
-    return `<tr><td class="pes"><span class="nm">${avatar(uid)}<span class="ell">${esc(nomeUsuario(uid))}</span></span><small title="${j.fonte==="odoo"?"Horário de trabalho do cadastro no Odoo":"Sem horário no cadastro do Odoo; usando 8h por dia"}">${fmtH(tot)} de ${fmtH(capSem)} · jornada ${fmtH(jt)}/sem${j.fonte==="odoo"?"":" (padrão)"}</small></td>${cels}</tr>`; }).join("");
-  $("#scGrade").innerHTML = SC.sel.length ? `<table><colgroup><col style="width:170px">${dias.map(()=>"<col>").join("")}</colgroup><thead><tr><th>Pessoa</th>${cab}</tr></thead><tbody>${linhas}</tbody></table>`
+    return `<tr><td class="pes"><span class="nm">${avatar(uid)}<span class="ell">${esc(nomeUsuario(uid))}</span></span><small title="${j.fonte==="odoo"?"Horário de trabalho do cadastro no Odoo":"Sem horário no cadastro do Odoo; usando 8h por dia"}">${fmtH(tot)} de ${fmtH(capSem)} · jornada ${fmtH(jt)}/sem${j.fonte==="odoo"?"":" (padrão)"}</small>${scLivreHtml(uid)}</td>${cels}</tr>`; }).join("");
+  $("#scGrade").innerHTML = SC.sel.length ? `<table><colgroup><col style="width:196px">${dias.map(()=>"<col>").join("")}</colgroup><thead><tr><th>Pessoa</th>${cab}</tr></thead><tbody>${linhas}</tbody></table>`
     : '<div class="sub" style="padding:18px">Escolha os colaboradores acima.</div>';
 }
 /* bolinhas dos colaboradores: a escolha só vale ao clicar em Aplicar */
@@ -2914,6 +2940,8 @@ function scRevisar(){
     if (p){ const id = +p.dataset.scpes; SC.pend = SC.pend.includes(id) ? SC.pend.filter(x=>x!==id) : SC.pend.concat([id]); desenharScPes(); return; }
     if (e.target.closest("[data-sctodos]")){ const todos = SC.dados.usuarios.map(u=>u.id);
       SC.pend = SC.pend.length===todos.length ? [] : todos; desenharScPes(); return; }
+    const ir = e.target.closest("[data-scir]");
+    if (ir){ const w = iso(segunda(deIso(ir.dataset.scir))); if (w!==SC.ini){ SC.ini = w; carregarScrum().catch(er=>toast(er.message,{erro:true})); } return; }
     const nv = e.target.closest("[data-scnova]");
     if (nv){ const [u, dia] = nv.dataset.scnova.split("|"); scCriar({responsaveis:[+u], inicio:dia, cheios:false}); return; }
     if (e.target.closest("#scNova")){ scCriar({}); return; }
@@ -2932,7 +2960,8 @@ function scRevisar(){
   v.addEventListener("dragstart", e=>{ const el = e.target.closest("[data-scarr]"); if (!el) return; SC.arr = {id:+el.dataset.scarr, de:el.dataset.de}; el.classList.add("arrastando"); e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", el.dataset.scarr); } catch(_){} });
   v.addEventListener("dragend", ()=>{ SC.arr = null; v.querySelectorAll(".arrastando,.sobre").forEach(x=>x.classList.remove("arrastando","sobre")); });
   v.addEventListener("dragover", e=>{ if (!SC.arr) return; const z = e.target.closest("[data-scsoltar]"); if (!z) return; e.preventDefault(); v.querySelectorAll(".sobre").forEach(x=>x!==z && x.classList.remove("sobre")); z.classList.add("sobre"); });
-  v.addEventListener("drop", e=>{ if (!SC.arr) return; const z = e.target.closest("[data-scsoltar]"); if (!z) return; e.preventDefault(); const a = SC.arr; SC.arr = null; scSoltar(a.id, z.dataset.scsoltar, a.de); });
+  v.addEventListener("drop", e=>{ if (!SC.arr) return; const z = e.target.closest("[data-scsoltar]"); if (!z) return; e.preventDefault(); const a = SC.arr; SC.arr = null; const alvo = z.dataset.scsoltar; scSoltar(a.id, alvo, a.de);
+    const [u, dia] = alvo.split("|"); if (dia && SC.rasc[a.id] && !scDias().includes(dia)) toast(`Em rascunho: ${limpaNome(scTarefa(a.id).nome)} para ${nomeUsuario(+u).split(" ")[0]} em ${DIAS[deIso(dia).getDay()].toLowerCase()} ${ddmm(dia)}`); });
   scBadge();
 })();
 
