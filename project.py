@@ -963,10 +963,11 @@ class Mesa:
         uid = self.odoo.meu_uid()
         cs = self.campos_tarefa()
         projetos = []
-        for p in self.odoo.ler("project.project", [] if todos else [["user_id", "=", uid]], ["id", "name", "stage_id", "user_id"], limit=3000):
+        for p in self.odoo.ler("project.project", [] if todos else [["user_id", "=", uid]], ["id", "name", "stage_id", "user_id", "partner_id"], limit=3000):
             fase = self._fase_projeto(m2o(p.get("stage_id"))[1] or "")
             if fase:
-                projetos.append({"id": p["id"], "nome": p["name"], "fase": fase, "meu": m2o(p.get("user_id"))[0] == uid})
+                projetos.append({"id": p["id"], "nome": p["name"], "fase": fase, "meu": m2o(p.get("user_id"))[0] == uid,
+                                 "gerente_id": m2o(p.get("user_id"))[0], "gerente": m2o(p.get("user_id"))[1] or "", "cliente": m2o(p.get("partner_id"))[1] or ""})
         pids = [p["id"] for p in projetos]
         abertos = [["state", "not in", [FEITO, CANCELADO]]]
         usuarios = self.usuarios()

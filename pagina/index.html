@@ -428,6 +428,12 @@ html.noite .hmg .hc.vista{box-shadow:inset 0 0 0 2px #8EA2E8}
 .sc-ativ-tit h3{margin:0;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sc-ativ-tit .dot{width:10px;height:10px;border-radius:3px;flex:none;background:var(--line3)}
 .sc-novaat{border:0;background:none;color:var(--coral-d);font-weight:600;font-size:12.5px;text-align:left;padding:2px 0;cursor:pointer}
+.sc-pfil{display:grid;grid-template-columns:1fr 1fr;gap:6px}.sc-pfil input{grid-column:1/-1}
+.sc-pfil .in{height:34px;font-size:12.5px;padding:0 8px;min-width:0;width:100%}.sc-pfil:has(#scPger.oculto) #scPfase{grid-column:1/-1}
+.sc-dir{flex:1 1 640px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.sc-filt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface);border-radius:14px;padding:8px 12px;font-size:12.5px;flex:none}
+.sc-filt b{font-weight:600;color:var(--title)}.sc-filt .in{height:34px;font-size:13px;padding:0 10px;width:auto}.sc-filt input.in{flex:0 1 220px;min-width:140px}.sc-filt select.in{max-width:270px}.sc-filt .btn{height:34px;font-size:12.5px}
+.sc-fora{display:block;font-size:11px;color:var(--muted);padding:3px 4px}
 .sc-grade{flex:1 1 640px;min-width:0;overflow:auto;background:var(--surface);border-radius:18px;padding:10px}
 .sc-grade table{border-collapse:separate;border-spacing:4px;width:100%;table-layout:fixed}
 .sc-grade th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:4px 6px;vertical-align:bottom}
@@ -1151,6 +1157,7 @@ html.noite .zona.dia-meio{background:repeating-linear-gradient(135deg,rgba(255,2
 <section class="painel sc-back" id="scBack" data-scsoltar="backlog" aria-label="Backlog" title="Arraste as atividades para a pessoa e o dia. Solte aqui para tirar a data.">
 <div style="display:flex;align-items:baseline;gap:8px"><h2 id="scBackTit" style="margin-right:auto">Projetos em andamento</h2><span class="sub" id="scProjN" style="font-size:12px"></span></div>
 <label class="sc-tog"><input type="checkbox" id="scTodos">Ver todos os projetos do escritório</label>
+<div class="sc-pfil"><input id="scPq" class="in" type="search" placeholder="Número, nome ou cliente" aria-label="Filtrar projetos"><select id="scPfase" class="in" aria-label="Fase"></select><select id="scPger" class="in" aria-label="Gerente"></select></div>
 <div class="sc-projs" id="scProjs" role="listbox" aria-label="Projetos"></div>
 <div class="sc-ativ-tit"><span class="dot" id="scAtivCor"></span><h3 id="scAtivTit">Atividades</h3></div>
 <div class="orelhas" role="tablist" aria-label="Listas de atividades" id="scAbas"></div>
@@ -1158,7 +1165,10 @@ html.noite .zona.dia-meio{background:repeating-linear-gradient(135deg,rgba(255,2
 <div class="sc-lista" id="scLista"></div>
 <button type="button" class="sc-novaat" id="scNovaAt">+ Nova atividade</button>
 </section>
-<section class="sc-grade" id="scGrade" aria-label="Semana da equipe"></section>
+<div class="sc-dir">
+<div class="sc-filt" role="search" aria-label="Filtrar o quadro"><b>Filtrar o quadro</b><input id="scFq" class="in" type="search" placeholder="Tarefa ou projeto" aria-label="Tarefa ou projeto"><select id="scFproj" class="in" aria-label="Projeto"></select>
+<select id="scFsit" class="in" aria-label="Situação"><option value="">Todas as situações</option><option value="abertas">Abertas</option><option value="feitas">Concluídas</option><option value="rasc">Em rascunho</option></select><button type="button" class="btn oculto" id="scFlimpar">Limpar filtro</button><span class="sub" id="scFn" role="status"></span></div>
+<section class="sc-grade" id="scGrade" aria-label="Semana da equipe"></section></div>
 </div>
 </main>
 
@@ -2667,7 +2677,7 @@ async function modalVincular(pid, info){
 }
 
 /* ---------------- montar scrum (gerente planeja a semana da equipe, em rascunho) */
-const SC = { ini:null, dados:null, sel:null, todos:false, aba:"sem_data", busca:"", proj:"", verTodas:false, rasc:{}, hist:[], arr:null };
+const SC = { ini:null, dados:null, sel:null, todos:false, aba:"sem_data", busca:"", proj:"", verTodas:false, rasc:{}, hist:[], arr:null, pq:"", pfase:"", pger:"", fq:"", fproj:"", fsit:"" };
 try { const r = JSON.parse(localStorage.getItem("scrum_rasc")||"{}"); SC.rasc = r && typeof r==="object" ? r : {};
   const p = JSON.parse(localStorage.getItem("scrum_sel")||"null"); if (Array.isArray(p) && p.length) SC.sel = p;
   SC.fds = localStorage.getItem("scrum_fds")!=="0"; SC.fer = localStorage.getItem("scrum_fer")!=="0"; } catch(e){ SC.fds = SC.fer = true; }
@@ -2739,10 +2749,30 @@ function desenharScrum(){
   if (n) rb.innerHTML = `<span style="margin-right:auto"><b>Rascunho:</b> ${n} ${n>1?"mudanças ainda não foram":"mudança ainda não foi"} para o Odoo. Ninguém vê até você aplicar.</span>
     <button type="button" class="btn" id="scDesf"${SC.hist.length?"":" disabled"}>Desfazer última</button><button type="button" class="btn" id="scDescartar">Descartar rascunho</button><button type="button" class="btn pri" id="scRevisar">Revisar e aplicar no Odoo</button>`;
   scBadge();
-  /* grade */
+  desenharScGrade();
+  desenharScBacklog();
+}
+/* filtro do quadro: esconde cartões, nunca muda as horas; o que está em rascunho sempre aparece */
+const scFiltrando = ()=> !!(SC.fq.trim() || SC.fproj || SC.fsit);
+function scPassa(t){
+  if (SC.rasc[t.id]) return true;
+  if (SC.fproj && String(t.projeto_id)!==SC.fproj) return false;
+  if (SC.fsit==="rasc" || (SC.fsit==="abertas" && t.estado==="1_done") || (SC.fsit==="feitas" && t.estado!=="1_done")) return false;
+  const q = semAcento(SC.fq.trim());
+  return !q || semAcento(t.nome+" "+(t.projeto||"")).includes(q);
+}
+function desenharScGrade(){
+  const d = SC.dados, hoje = d.hoje, dias = scDias();
   const itens = scItens(), porCel = {};
   for (const t of itens){ const l = scLugar(t); if (!l.dia) continue;
     for (const p of l.pessoas) if (SC.sel.includes(p)) (porCel[p+"|"+l.dia] = porCel[p+"|"+l.dia] || []).push(t); }
+  /* filtro: opções com os projetos que estão no quadro */
+  const noQ = new Map(); for (const [c,l] of Object.entries(porCel)) if (dias.includes(c.split("|")[1])) for (const t of l) noQ.set(t.id, t);
+  const pj = new Map(); for (const t of noQ.values()){ const x = pj.get(String(t.projeto_id)) || {nome:t.projeto||"Sem projeto", n:0}; x.n++; pj.set(String(t.projeto_id), x); }
+  if (SC.fproj && !pj.has(SC.fproj)) pj.set(SC.fproj, {nome:SC.fprojNome||"Projeto escolhido", n:0});
+  $("#scFproj").innerHTML = `<option value="">Todos os projetos do quadro</option>` + [...pj].sort((a,b)=>a[1].nome.localeCompare(b[1].nome)).map(([id,x])=>`<option value="${id}" ${id===SC.fproj?"selected":""}>${esc(x.nome.replace(/_/g," "))} (${x.n})</option>`).join("");
+  const filtra = scFiltrando(), vis = [...noQ.values()].filter(scPassa).length;
+  $("#scFlimpar").classList.toggle("oculto", !filtra); $("#scFn").textContent = filtra ? `${vis} de ${noQ.size} tarefas` : ""; $("#scFn").title = "As horas de cada dia continuam somando todas as tarefas";
   const nomesF = d.nomes_feriados || {};
   const cab = dias.map(k=>{ const x = deIso(k), fe = d.feriados.includes(k), pa = d.parciais[k];
     return `<th class="${k===hoje?"hj":""}">${DIAS[x.getDay()]} ${x.getDate()}/${x.getMonth()+1}${fe?`<small>${esc(nomesF[k]||"Feriado")}</small>`:pa!=null?`<small>${esc(nomesF[k]||"Meio expediente")} · ${fmtH(pa)}</small>`:ehFds(k)?"<small>trabalho extra</small>":""}</th>`; }).join("");
@@ -2752,16 +2782,16 @@ function desenharScrum(){
     const cels = dias.map(k=>{
       const lst = (porCel[uid+"|"+k]||[]).sort((a,b)=>(a.ini||"").localeCompare(b.ini||"")), h = lst.reduce((a,t)=>a+(+t.horas||0),0), cap = scCap(uid,k);
       tot += h; capSem += cap;
+      const mostra = filtra ? lst.filter(scPassa) : lst;
       const folga = j.folgas[k], fe = d.feriados.includes(k);
       const cls = ["sc-cel", fe?"fer":folga?"folga":(cap===0&&ehFds(k))?"fds":"", h>cap+0.01?"acima":(cap>0&&h>=cap-0.01?"cheio":"")].join(" ");
       const meia = folga && j.parciais && j.parciais[k] != null;
       const txt = folga && !meia ? `${esc(folga)}` : meia ? `${esc(folga)} · ${h?fmtH(h)+" / ":""}${fmtH(cap)}` : fe ? "Feriado" : cap===0 ? (h?`${fmtH(h)} extra`:"—") : h>cap+0.01 ? `${fmtH(h)} / ${fmtH(cap)} · acima` : h ? `${fmtH(h)} / ${fmtH(cap)}${h>=cap-0.01?" · cheio":""}` : `Livre · ${fmtH(cap)}`;
-      return `<td class="${cls}" data-scsoltar="${uid}|${k}"><div class="cg"><b>${txt}</b><button type="button" class="mais" data-scnova="${uid}|${k}" title="Nova tarefa para ${esc(nomeUsuario(uid).split(" ")[0])} em ${ddmm(k)}" aria-label="Nova tarefa para ${esc(nomeUsuario(uid))} em ${ddmm(k)}">+</button></div>${lst.map(t=>scChip(t,uid)).join("")}</td>`; }).join("");
+      return `<td class="${cls}" data-scsoltar="${uid}|${k}"><div class="cg"><b>${txt}</b><button type="button" class="mais" data-scnova="${uid}|${k}" title="Nova tarefa para ${esc(nomeUsuario(uid).split(" ")[0])} em ${ddmm(k)}" aria-label="Nova tarefa para ${esc(nomeUsuario(uid))} em ${ddmm(k)}">+</button></div>${mostra.map(t=>scChip(t,uid)).join("")}${lst.length>mostra.length?`<span class="sc-fora">+${lst.length-mostra.length} fora do filtro</span>`:""}</td>`; }).join("");
     const jt = j.cap.slice(0,5).reduce((a,b)=>a+b,0);
     return `<tr><td class="pes"><span class="nm">${avatar(uid)}<span class="ell">${esc(nomeUsuario(uid))}</span></span><small title="${j.fonte==="odoo"?"Horário de trabalho do cadastro no Odoo":"Sem horário no cadastro do Odoo; usando 8h por dia"}">${fmtH(tot)} de ${fmtH(capSem)} · jornada ${fmtH(jt)}/sem${j.fonte==="odoo"?"":" (padrão)"}</small></td>${cels}</tr>`; }).join("");
   $("#scGrade").innerHTML = SC.sel.length ? `<table><colgroup><col style="width:170px">${dias.map(()=>"<col>").join("")}</colgroup><thead><tr><th>Pessoa</th>${cab}</tr></thead><tbody>${linhas}</tbody></table>`
     : '<div class="sub" style="padding:18px">Escolha os colaboradores acima.</div>';
-  desenharScBacklog();
 }
 /* bolinhas dos colaboradores: a escolha só vale ao clicar em Aplicar */
 function desenharScPes(){
@@ -2787,11 +2817,19 @@ function desenharScBacklog(){
   const ps = d.projetos || [];
   if (SC.proj && !ps.some(p=>String(p.id)===SC.proj)) SC.proj = "";
   const total = ps.reduce((a,p)=>a+p.n,0);
-  $("#scProjN").textContent = SC.todos ? `${ps.length} no escritório` : `${ps.length} seus`;
+  /* filtro da lista de projetos */
+  const fases = [...new Set(ps.map(p=>p.fase))], gers = [...new Map(ps.filter(p=>p.gerente_id).map(p=>[String(p.gerente_id), p.gerente])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
+  if (SC.pfase && !fases.includes(SC.pfase)) SC.pfase = ""; if (SC.pger && !gers.some(g=>g[0]===SC.pger)) SC.pger = "";
+  $("#scPfase").innerHTML = `<option value="">Todas as fases</option>` + fases.map(f=>`<option ${f===SC.pfase?"selected":""}>${esc(f)}</option>`).join("");
+  $("#scPger").innerHTML = `<option value="">Todos os gerentes</option>` + gers.map(g=>`<option value="${g[0]}" ${g[0]===SC.pger?"selected":""}>${esc(g[1])}</option>`).join("");
+  $("#scPger").classList.toggle("oculto", gers.length<2);
+  const pq = semAcento(SC.pq.trim()), temPf = !!(pq || SC.pfase || SC.pger);
+  const psV = ps.filter(p=>String(p.id)===SC.proj || ((!SC.pfase || p.fase===SC.pfase) && (!SC.pger || String(p.gerente_id)===SC.pger) && (!pq || semAcento(p.nome.replace(/_/g," ")+" "+p.nome+" "+(p.cliente||"")).includes(pq))));
+  $("#scProjN").textContent = temPf ? `${psV.length} de ${ps.length}` : SC.todos ? `${ps.length} no escritório` : `${ps.length} seus`;
   $("#scProjs").innerHTML = `<button type="button" role="option" class="todos" data-scproj="" aria-selected="${!SC.proj}"><span class="nm">Todos os projetos · ${total} atividades</span></button>`
-    + ps.map(p=>{ const cod = (p.nome.match(/^\s*(\d{3,5})/)||[])[1] || "", nm = projCurto(p.nome);
+    + psV.map(p=>{ const cod = (p.nome.match(/^\s*(\d{3,5})/)||[])[1] || "", nm = projCurto(p.nome);
       return `<button type="button" role="option" data-scproj="${p.id}" aria-selected="${String(p.id)===SC.proj}" title="${esc(p.nome)} · ${esc(p.fase)}"><span class="q" style="background:${cor(p.id)}"></span><b>${esc(cod)}</b><span class="nm">${esc(nm)}</span><span class="fs">${esc(p.fase)}</span><span class="n">${p.n}</span></button>`; }).join("")
-    + (ps.length ? "" : `<div class="sub" style="padding:8px;font-size:13px">${SC.todos ? "Nenhum projeto em andamento." : "Você não gerencia nenhum projeto em andamento. Marque \"Ver todos os projetos do escritório\"."}</div>`);
+    + (psV.length ? "" : `<div class="sub" style="padding:8px;font-size:13px">${ps.length ? "Nenhum projeto com esse filtro." : SC.todos ? "Nenhum projeto em andamento." : "Você não gerencia nenhum projeto em andamento. Marque \"Ver todos os projetos do escritório\"."}</div>`);
   const pSel = ps.find(p=>String(p.id)===SC.proj);
   $("#scAtivTit").textContent = pSel ? "Atividades · " + pSel.nome.replace(/_/g," ") : "Atividades · todos os projetos";
   $("#scAtivCor").style.background = pSel ? cor(pSel.id) : "";
@@ -2864,6 +2902,13 @@ function scRevisar(){
   $("#scTodos").onchange = e=>{ SC.todos = e.target.checked; carregarScrum().catch(er=>toast(er.message,{erro:true})); };
   $("#scBusca").oninput = e=>{ SC.busca = e.target.value; desenharScBacklog(); };
   $("#scNovaAt").onclick = ()=>scCriar({});
+  $("#scPq").oninput = e=>{ SC.pq = e.target.value; desenharScBacklog(); };
+  $("#scPfase").onchange = e=>{ SC.pfase = e.target.value; desenharScBacklog(); };
+  $("#scPger").onchange = e=>{ SC.pger = e.target.value; desenharScBacklog(); };
+  $("#scFq").oninput = e=>{ SC.fq = e.target.value; if (SC.dados) desenharScGrade(); };
+  $("#scFproj").onchange = e=>{ SC.fproj = e.target.value; SC.fprojNome = e.target.selectedOptions[0].textContent.replace(/ \(\d+\)$/,""); desenharScGrade(); };
+  $("#scFsit").onchange = e=>{ SC.fsit = e.target.value; desenharScGrade(); };
+  $("#scFlimpar").onclick = ()=>{ SC.fq = SC.fproj = SC.fsit = ""; $("#scFq").value = ""; $("#scFsit").value = ""; desenharScGrade(); };
   v.addEventListener("click", e=>{
     const p = e.target.closest("[data-scpes]");
     if (p){ const id = +p.dataset.scpes; SC.pend = SC.pend.includes(id) ? SC.pend.filter(x=>x!==id) : SC.pend.concat([id]); desenharScPes(); return; }
