@@ -1630,16 +1630,25 @@ async function modalFecharDia(dia){
 }
 $("#fecharDiaBtn").onclick = ()=>modalFecharDia();
 function diaUtilAnterior(k){ let d = soma(deIso(k),-1); const fer = new Set((S.dados&&S.dados.feriados)||[]); while (d.getDay()%6===0 || fer.has(iso(d))) d = soma(d,-1); return iso(d); }
+function fimDoExpediente(dia){
+  /* minutos do dia em que o expediente termina (jornada da configuração; em meio expediente, o fim daquele dia) */
+  const d = S.dados, j = d.jornada || ["08:00","17:00"], hm = x=>{ const [h,m] = String(x).split(":").map(Number); return h*60+(m||0); };
+  const ini = hm(j[0]), fim = hm(j[1]), parc = (d.parciais||{})[dia];
+  if (parc == null) return fim;
+  let f = ini + parc*60; if (ini < 12*60 && f > 12*60) f += 60;   // atravessa o almoço
+  return Math.min(f, fim);
+}
 function lembrarFecharDia(){
-  const d = S.dados; if (!d || $("#fundo") || S.vista!=="semana") return;
+  const d = S.dados; if (!d || $("#fundo") || arrastando !== null) return;
   let fechado = null, adiado = null; try { fechado = localStorage.getItem("dia_fechado"); adiado = localStorage.getItem("dia_adiado"); } catch(e){}
   const hoje = d.hoje, agora = new Date(), x = deIso(hoje), util = x.getDay()%6!==0 && !(d.feriados||[]).includes(hoje);
-  if (util && agora.getHours() >= 17 && fechado !== hoje && adiado !== hoje) { modalFecharDia(); return; }
+  const minutos = agora.getHours()*60 + agora.getMinutes();
+  if (util && minutos >= fimDoExpediente(hoje) - 5 && fechado !== hoje && adiado !== hoje) { modalFecharDia(); return; }
   const ant = diaUtilAnterior(hoje);
   if (fechado && fechado < ant && adiado !== ant) modalFecharDia(ant);   // ficou um dia aberto
   else if (!fechado) { try { localStorage.setItem("dia_fechado", ant); } catch(e){} }   // primeira vez: começa a contar de hoje
 }
-setInterval(lembrarFecharDia, 300000);
+setInterval(lembrarFecharDia, 60000);   /* confere a cada minuto, em qualquer tela */
 /* faixa "Para planejar" */
 let FP = { sobras:null, quando:0 };
 function marcosChegando(){
@@ -3623,8 +3632,27 @@ function outraJanelaMudou(m){
     try { await carregar(); await recarregarVista(); atualizarEscritorio(); } catch(e){}
   }, 1200);
 }
-if (CANAL) CANAL.onmessage = e => outraJanelaMudou(e.data);
-else window.addEventListener("storage", e=>{ if (e.key==="project_mudou") { try { outraJanelaMudou(JSON.parse(e.newValue)); } catch(_){} } });
+/* aparência (modo noturno, zoom, compacto) igual em todas as janelas */
+function lerAparencia(){ const h = document.documentElement;
+  return {escuro: h.classList.contains("noite"), compacto: h.classList.contains("compacto"), zoom: zoomAtual()}; }
+function aplicarAparencia(a){
+  if (!a) return; const h = document.documentElement;
+  h.classList.toggle("noite", !!a.escuro); h.classList.toggle("compacto", !!a.compacto);
+  if (a.zoom) h.style.setProperty("--z", a.zoom);
+  for (const id of ["#escFrame","#manualFrame"]){ try { const fw = $(id) && $(id).contentWindow; fw && fw.document.documentElement.classList.toggle("noite", !!a.escuro); } catch(e){} }
+  mostrarAparencia();
+}
+function avisarAparencia(){ const m = {de: EU_JANELA, tipo:"aparencia", ...lerAparencia()}; try { CANAL && CANAL.postMessage(m); } catch(e){} }
+if (CANAL) CANAL.onmessage = e => { const m = e.data; if (m && m.tipo==="aparencia"){ if (m.de!==EU_JANELA) aplicarAparencia(m); return; } outraJanelaMudou(m); };
+window.addEventListener("storage", e=>{
+  if (!CANAL && e.key==="project_mudou") { try { outraJanelaMudou(JSON.parse(e.newValue)); } catch(_){} return; }
+  if (e.key==="mesa_escuro" || e.key==="mesa_compacto" || e.key==="mesa_zoom"){
+    let v = {}; try { v = {escuro: localStorage.getItem("mesa_escuro")==="1", compacto: localStorage.getItem("mesa_compacto")==="1", zoom: parseFloat(localStorage.getItem("mesa_zoom"))||1}; } catch(_){}
+    aplicarAparencia(v);
+  }
+});
+for (const id of ["#escBtn","#compBtn"]){ const f = $(id).onclick; $(id).onclick = ev=>{ f(ev); avisarAparencia(); }; }
+for (const id of ["#zMenos","#zMais"]){ const f = $(id).onclick; $(id).onclick = ev=>{ f(ev); avisarAparencia(); }; }
 async function abrirNovaJanela(){
   const vista = S.vista + (S.vista==="escritorio" && S.abaEsc ? "/" + S.abaEsc : "");
   try {

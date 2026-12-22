@@ -2395,6 +2395,11 @@ class Mesa:
         # agenda de hoje, pendências e próximo dia livre
         seg = hoje - dt.timedelta(days=hoje.weekday())
         sem = self.ler_semana(seg)
+        # no Início, atrasada é qualquer tarefa aberta com data antes de hoje (inclusive dias desta semana que já passaram)
+        ja = {t["id"] for t in sem["atrasadas"]}
+        desta = [t for t in sem["semana"] if t["dia_fim"] and t["dia_fim"] < hoje.isoformat()
+                 and t["estado"] not in (FEITO, CANCELADO, PENDENTE) and t["id"] not in ja]
+        sem["atrasadas"] = sorted(desta, key=lambda t: t["dia_fim"], reverse=True) + sem["atrasadas"]
         agenda = sorted([t for t in sem["semana"] if t["dia"] == hoje.isoformat() and t["estado"] != CANCELADO],
                         key=lambda t: (t["ini"] or "99", t["nome"]))
         lanc_hoje = self._lancado_hoje(hoje)

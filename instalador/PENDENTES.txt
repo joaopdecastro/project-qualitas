@@ -1,1 +1,4 @@
 - Calendário: com "Mostrar concluídas", aparecem também as tarefas concluídas de projetos internos (ex.: ESCRITÓRIO) e de projetos já entregues. Antes só entravam projetos que estão numa fase da carteira.
+- Início: conta como atrasada toda tarefa aberta com data antes de hoje (antes, as de dias desta semana que já passaram ficavam de fora).
+- Fechar o dia: o lembrete abre 5 minutos antes do fim do expediente (pela sua jornada; em meio expediente, pelo fim daquele dia), em qualquer tela. Antes só aparecia no Minha semana e era conferido a cada 5 minutos.
+- Modo noturno, zoom e cartões compactos ficam iguais em todas as janelas abertas.
