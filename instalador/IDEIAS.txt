@@ -12,3 +12,13 @@ IDEIAS GUARDADAS (não estão na fila; só entram quando o João pedir)
 
 2. Produtividade da equipe, só gerentes (pronta e desligada: PRODUTIVIDADE = False em project.py)
    - Para voltar: ligar a constante e devolver a seção ao manual (está no commit da 1.12.0).
+
+3. Marco em risco (22/12/2026)
+   - Para cada marco, comparar as horas que ainda faltam com as horas livres da equipe até a data.
+     Exemplo: "Executivo do 1220: faltam 64h, a equipe tem 40h até 12/01".
+   - Hoje o atraso só aparece depois que acontece; a ideia é avisar antes.
+   - Dados que já existem: marcos, tarefas vinculadas, jornada e folgas.
+   - Depende de tarefas com horas previstas e vinculadas aos marcos: medir antes quantas estão completas.
+   - Falta decidir: contar até o prazo interno ou o do cliente; onde o aviso aparece
+     (Cronograma, Visão geral, Início); quem vê; como dividir as horas de quem está em várias obras.
+   - Próximo passo: maquete para aprovar.
