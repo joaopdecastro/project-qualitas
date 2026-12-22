@@ -1,1 +1,0 @@
-- Concluir: nova opção "Não terminei: continuar em outro dia". O PROJECT conclui a tarefa e já cria a continuação com as horas que faltam, no próximo dia livre ou no dia escolhido.
