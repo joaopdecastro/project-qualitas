@@ -293,7 +293,11 @@ function render() {
   C.todos = ui.gers.length ? C.geral.filter(p => ui.gers.includes(p.resp)) : C.geral;
   C.P = C.todos.filter(p => ui.filtro === "todos" || p.situacao === ui.filtro).sort(recentes);
   C.cont = k => C.todos.filter(p => p.situacao === k).length;
-  C.tarefas = C.todos.flatMap(p => p.tarefas.filter(t => !t.feita).map(t => Object.assign({}, t, {proj: p})));
+  /* Calendário e Equipe têm filtros próprios: não obedecem ao gerente nem à situação escolhidos nas outras telas */
+  C.extras = dados.projetos.filter(p => p.concluido).concat(dados.outros || []);   // já entregues e fora das fases (ex.: ESCRITÓRIO)
+  const abertas = (ps, ok) => ps.flatMap(p => p.tarefas.filter(t => !t.feita && ok(t)).map(t => Object.assign({}, t, {proj: p})));
+  /* carga: tudo o que está aberto na carteira, mais o que está planejado de hoje em diante nos demais projetos */
+  C.carga = abertas(C.geral, () => true).concat(abertas(C.extras, t => t.prazo && t.prazo >= dados.hoje));
   if (ui.faseCron === null) ui.faseCron = dados.fases.includes("Executivo") ? "Executivo" : "";
 
   const at = new Date(dados.atualizado);
@@ -319,7 +323,7 @@ function render() {
       ${["cron", "proj", "cal"].includes(ui.aba) ? `<div class="seg" role="group" aria-label="Filtrar por situação">
         ${[["todos","Todos",C.todos.length,"var(--no)"],["late","Atrasados",C.cont("late"),"var(--la)"],["warn","Passou do interno",C.cont("warn"),"var(--wa)"],["ok","No prazo",C.cont("ok"),"var(--ok)"]]
           .map(([k, l, n, c]) => `<button type="button" data-act="filtro" data-v="${k}" aria-pressed="${ui.filtro === k}"><span class="dot" style="background:${c}"></span>${l} <span class="c">${n}</span></button>`).join("")}</div>` : ""}
-      ${ui.gers.length ? `<button type="button" class="btn" data-act="limpager" style="border-color:var(--title);color:var(--title);font-weight:600" title="Gerentes escolhidos: ${esc(ui.gers.join(", "))}">${ui.gers.length === 1 ? esc(ui.gers[0]) : ui.gers.length + " gerentes"} ✕</button>` : ""}
+      ${ui.gers.length && ui.aba !== "cal" && ui.aba !== "equipe" ? `<button type="button" class="btn" data-act="limpager" style="border-color:var(--title);color:var(--title);font-weight:600" title="Gerentes escolhidos: ${esc(ui.gers.join(", "))}">${ui.gers.length === 1 ? esc(ui.gers[0]) : ui.gers.length + " gerentes"} ✕</button>` : ""}
       ${!ui.tv ? `<span class="mut" style="font-size:12px">${demo ? "dados de demonstração · " : ""}atualizado às ${hora}</span>` : ""}
     </div>
     ${erro ? `<div class="erro"><b>Última leitura falhou:</b> ${esc(erro)}</div>` : ""}
@@ -629,7 +633,7 @@ function telaEquipe(C) {
   if (ui.pessoa) return telaAgenda(C);
   const w0 = seg2(C.hoje), NW = 8;
   const P = {};
-  for (const t of C.tarefas) for (const r of t.resp) {
+  for (const t of C.carga) for (const r of t.resp) {
     const u = P[r] || (P[r] = {nome: r, venc: 0, sem: 0, w: Array(NW).fill(0), wh: Array(NW).fill(0), depois: 0, total: 0, projs: new Set(), dia: {}});
     u.total++; u.projs.add(t.proj.id); const h = t.horas || 0;
     if (!t.prazo) u.sem++; else { const d = D(t.prazo); if (d < C.hoje) u.venc++; else { const k = Math.floor(dias(w0, d) / 7);
@@ -693,7 +697,7 @@ const navPeriodo = (act, modo, ref, titulo) => `<div class="seg" role="group" ar
 
 function telaAgenda(C) {
   const nome = ui.pessoa;
-  const minhas = C.tarefas.filter(t => t.resp.includes(nome));
+  const minhas = C.carga.filter(t => t.resp.includes(nome));
   const projs = [...new Map(minhas.map(t => [t.proj.id, t.proj])).values()].sort(recentes);
   ui.aProjs = ui.aProjs.filter(id => projs.some(p => p.id === id));
   const T = minhas.filter(t => !ui.aProjs.length || ui.aProjs.includes(t.proj.id));
@@ -718,14 +722,14 @@ function telaAgenda(C) {
 // ----------------------------------------------------------------------- calendário de tarefas
 function telaCal(C) {
   /* além da carteira: projetos já concluídos e os de fora das fases (ex.: ESCRITÓRIO), para as tarefas aparecerem no Calendário */
-  const extras = dados.projetos.filter(p => p.concluido && (!ui.gers.length || ui.gers.includes(p.resp))).concat(dados.outros || []);
-  const base = C.P.concat(extras).flatMap(p => p.tarefas.filter(t => ui.cFeitas || !t.feita).map(t => Object.assign({}, t, {proj: p})));
+  const todosCal = C.geral.concat(C.extras);
+  const base = todosCal.flatMap(p => p.tarefas.filter(t => ui.cFeitas || !t.feita).map(t => Object.assign({}, t, {proj: p})));
   const pessoas = [...new Set(base.flatMap(t => t.resp))].sort((a, b) => (a === "Sem atribuição") - (b === "Sem atribuição") || a.localeCompare(b, "pt"));
   ui.cPess = ui.cPess.filter(n => pessoas.includes(n));
   const porPessoa = n => base.filter(t => t.resp.includes(n)).length;
   const daPessoa = base.filter(t => !ui.cPess.length || t.resp.some(r => ui.cPess.includes(r)));
   const projs = [...new Map(daPessoa.map(t => [t.proj.id, t.proj])).values()].sort(recentes);
-  const projsSel = ui.cProjs.map(id => C.P.concat(extras).find(p => p.id === id)).filter(Boolean);
+  const projsSel = ui.cProjs.map(id => todosCal.find(p => p.id === id)).filter(Boolean);
   const T = daPessoa.filter(t => !ui.cProjs.length || ui.cProjs.includes(t.proj.id));
   const V = vistaTarefas(C, T, ui.cModo, D(ui.cRef) || C.hoje, "cdia", true);
   const termo = semAcento(ui.cBusca.trim());

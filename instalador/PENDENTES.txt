@@ -3,3 +3,4 @@
 - Montar scrum: filtro na lista de projetos em andamento (texto, fase e gerente) e filtro no quadro (texto, projeto e situação). As horas dos dias continuam somando tudo.
 - Equipe: a carga de cada semana agora mostra os dias, com a inicial e a carga de cada um. Dá para alternar entre número de tarefas e horas previstas. A tabela ganhou visual novo, melhor também no modo noturno.
 - Montar scrum: próximo dia livre de cada pessoa. Dá para soltar uma atividade direto nele, criar uma tarefa com + ou clicar para ir à semana.
+- Calendário e Equipe: mostram sempre todas as tarefas. Antes, o gerente ou a situação escolhidos na Visão geral e no Cronograma escondiam tarefas nessas duas telas. A Equipe também passou a contar o que está planejado em projetos fora das fases, como ESCRITÓRIO.
