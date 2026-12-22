@@ -1827,15 +1827,16 @@ async function modalConcluir(id){
   const hoje = S.dados.hoje, prev = +t.horas||0, ja = +t.gastas||0, falta = +(prev-ja).toFixed(2), cr = S.dados.crono && S.dados.crono.id===t.id ? S.dados.crono : null;
   const hc = cr ? Math.max(0, +((Date.now() - S.offsetUTC - new Date(cr.inicio+"Z").getTime())/36e5).toFixed(2)) : 0;
   const temC = hc >= 1/60, temP = falta > 0.01, diaT = t.dia_fim || t.dia, dia = !temC && diaT && diaT < hoje ? diaT : hoje;
+  const jaOk = ja>0 && !temC && !temP;
   const partes = [prev?`previstas <b>${fmtH(prev)}</b>`:"sem horas previstas", ja?`já lançadas <b>${fmtH(ja)}</b>`:"", temC?`cronômetro <b>${fmtH(hc)}</b>`:""].filter(Boolean).join(" · ");
   abrirModal(`${cabModal("CONCLUIR TAREFA")}<div class="mc">
     <div style="font-size:14px"><span class="chip" data-tip="${esc(t.projeto||"")}" style="background:${cor(t.projeto_id)}">${esc(chipTxt(t))}</span> <b>${esc(limpaNome(t.nome))}</b><div class="sub" style="margin-top:4px">${partes}</div></div>
-    <b style="font-size:14px">Quantas horas você quer lançar?</b>
-    ${temC||temP ? `<div class="cc-op">${temC?`<button type="button" class="btn pri" data-cch="${hc}">Usar o cronômetro: ${fmtH(hc)}</button>`:""}${temP?`<button type="button" class="btn${temC?"":" pri"}" data-cch="${falta}">${ja?`Lançar o que falta: ${fmtH(falta)}`:`Confirmar o previsto: ${fmtH(falta)}`}</button>`:""}</div>` : ""}
-    <div class="cc-l"><div class="fld"><label for="ccH">${temC||temP?"Ou outro valor":"Horas"}</label><input id="ccH" class="in" placeholder="ex.: 2h ou 1h30" autocomplete="off"></div>
+    <b style="font-size:14px">${jaOk?"As horas previstas já estão lançadas. Quer lançar mais?":"Quantas horas você quer lançar?"}</b>
+    ${temC||temP||jaOk ? `<div class="cc-op">${temC?`<button type="button" class="btn pri" data-cch="${hc}">Usar o cronômetro: ${fmtH(hc)}</button>`:""}${temP?`<button type="button" class="btn${temC?"":" pri"}" data-cch="${falta}">${ja?`Lançar o que falta: ${fmtH(falta)}`:`Confirmar o previsto: ${fmtH(falta)}`}</button>`:""}${jaOk?`<button type="button" class="btn pri" data-cch="0">Não, só concluir (${fmtH(ja)} já lançadas)</button>`:""}</div>` : ""}
+    <div class="cc-l"><div class="fld"><label for="ccH">${jaOk?"Horas a mais":temC||temP?"Ou outro valor":"Horas"}</label><input id="ccH" class="in" placeholder="ex.: 2h ou 1h30" autocomplete="off"></div>
       <div class="fld"><label for="ccD">Dia das horas</label><input id="ccD" class="in" type="date" value="${dia}" max="${hoje}"></div>
-      <button type="button" class="btn${temC||temP?"":" pri"}" id="ccOk">Lançar e concluir</button></div></div>
-  <footer><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn" id="ccSem" title="${temC?"O tempo do cronômetro é descartado":""}">Concluir sem lançar${temC?" (descarta o cronômetro)":""}</button></footer>`);
+      <button type="button" class="btn${temC||temP||jaOk?"":" pri"}" id="ccOk">Lançar e concluir</button></div></div>
+  <footer><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn${jaOk?" oculto":""}" id="ccSem" title="${temC?"O tempo do cronômetro é descartado":""}">Concluir sem lançar${temC?" (descarta o cronômetro)":""}</button></footer>`);
   const vai = h => { const d = $("#ccD").value; if (h>0 && (!d || d>hoje)){ toast("Escolha um dia até hoje", {erro:true}); $("#ccD").focus(); return; }
     fecharModal(); acao("concluir", {id, horas:h, dia:d||hoje}).catch(()=>{}); };
   document.querySelectorAll("[data-cch]").forEach(b=> b.onclick = ()=>vai(+b.dataset.cch));
