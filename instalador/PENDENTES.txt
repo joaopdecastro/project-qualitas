@@ -1,3 +1,4 @@
 - Planejar: ao planejar a semana que vem, "Resolver antes de planejar" não mostra mais as tarefas de hoje e dos próximos dias como não concluídas.
 - Concluir tarefa: ao clicar em ✓, o PROJECT pergunta as horas. Dá para confirmar o previsto, usar o cronômetro, informar outro valor ou concluir sem lançar. O Desfazer também apaga as horas.
 - Montar scrum: filtro na lista de projetos em andamento (texto, fase e gerente) e filtro no quadro (texto, projeto e situação). As horas dos dias continuam somando tudo.
+- Equipe: a carga de cada semana agora mostra os dias, com a inicial e a carga de cada um. Dá para alternar entre número de tarefas e horas previstas.

@@ -113,8 +113,17 @@ select,input[type=search]{font-size:13px;min-height:36px;padding:0 10px;border-r
 .cr-bar{position:absolute;top:19px;height:10px;height:14px;border-radius:7px;overflow:hidden;cursor:pointer;border:0;padding:0}
 .cr-mk{position:absolute;pointer-events:none}
 /* equipe */
-.hm td.c{text-align:center;font-weight:600;font-size:12px;padding:0;height:36px;min-width:54px;cursor:pointer;border-left:2px solid #fff}
+.hm td.c{text-align:center;font-weight:600;font-size:12px;padding:0;height:36px;min-width:54px;cursor:pointer;border-left:2px solid var(--card)}
 .hm td.c:hover{outline:2px solid var(--navy);outline-offset:-2px}
+.hm.eq{table-layout:fixed}.hm.eq th[scope=col]{padding-left:3px;padding-right:3px;letter-spacing:.03em}.hm.eq th[scope=col]:first-child{padding-left:12px}
+.hm.eq th:first-child{position:sticky;left:0;z-index:2;background:var(--card)}
+.hm.eq td.eq-sem{padding:4px;height:58px;vertical-align:middle}
+.eq-tot{display:block;font-size:12.5px;line-height:1.1;margin-bottom:4px}
+.eq-dias{display:flex;gap:2px}
+.eq-d{flex:1 1 0;min-width:0;border-radius:4px;display:flex;flex-direction:column;align-items:center;padding:2px 0 3px;line-height:1.15;box-shadow:0 0 0 1px rgba(24,32,58,.10)}
+.eq-d i{font-style:normal;font-size:9.5px;font-weight:500;opacity:.8}.eq-d b{font-size:11px;font-weight:700}
+.eq-d:hover{box-shadow:0 0 0 2px var(--navy)}.eq-d.hoje{box-shadow:0 0 0 2px var(--ac)}.eq-d.passou{opacity:.45}
+.eq-d.fer{background:repeating-linear-gradient(135deg,var(--lab) 0 4px,var(--card) 4px 8px);color:var(--mut)}.eq-d.meio{background:repeating-linear-gradient(135deg,var(--wab) 0 4px,var(--card) 4px 8px);color:var(--mut)}
 .ag-grid{display:grid;gap:8px;min-height:0}
 .ag-col{background:var(--card);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:0;min-width:0}
 .ag-col.hoje{border-color:var(--title);box-shadow:inset 0 3px 0 var(--navy)}
@@ -212,6 +221,7 @@ const ui = {aba: ABAS.some(a => a[0] === location.hash.slice(1)) ? location.hash
   mini:false, tv:false, filtro:"todos", gers:[], sel:null, drawer:false,
   faseCron:null, zoom:"mes", irHoje:true, busca:"", faseTab:"", pagina:1, porPagina:15, atencao:"prazo7",
   pessoa:null, aModo:"semana", aRef:null, aProjs:[], cModo:"semana", cRef:null, cProjs:[], cPess:[], cBusca:"", cMenu:false, cFeitas:false};
+try { ui.eqUn = localStorage.getItem("equipe_unidade") === "horas" ? "horas" : "tarefas"; } catch (e) { ui.eqUn = "tarefas"; }
 let dados = null, hist = [], demo = false, erro = null, animar = true, tvTimer = null;
 const MESA = (window.parent !== window && window.parent.editarTarefaId) ? window.parent : null;
 const folgaDia = k => { try { const f = MESA && MESA.folgasParaEscritorio ? MESA.folgasParaEscritorio() : null; if (!f) return null;
@@ -590,28 +600,45 @@ function telaProj(C) {
 // ----------------------------------------------------------------------- equipe
 const RAMPA = [[0,"var(--soft)","var(--mut2)"],[1,"var(--h1)","var(--hf1)"],[3,"var(--h2)","var(--hf1)"],[6,"var(--h3)","var(--hf3)"],[10,"var(--h4)","var(--hf4)"],[15,"var(--h5)","var(--hf5)"]];
 const rampa = n => { let r = RAMPA[0]; for (const x of RAMPA) if (n >= x[0]) r = x; return r; };
+/* carga por dia: cada quadradinho é um dia da semana, com a letra e a carga (tarefas ou horas) */
+const cargaHoras = () => ui.eqUn === "horas";
+const fmtHr = h => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h${m % 60 ? pad(m % 60) : ""}`; };
+const RAMPA_H = [[0,RAMPA[0]],[0.01,RAMPA[1]],[4,RAMPA[2]],[6,RAMPA[3]],[7.9,RAMPA[4]],[8.51,RAMPA[5]]];
+const rampaH = h => { let r = RAMPA_H[0]; for (const x of RAMPA_H) if (h >= x[0]) r = x; return r[1]; };
+const RAMPA_D = [[0,RAMPA[0]],[1,RAMPA[1]],[2,RAMPA[2]],[3,RAMPA[3]],[4,RAMPA[4]],[6,RAMPA[5]]];
+const rampaD = n => { let r = RAMPA_D[0]; for (const x of RAMPA_D) if (n >= x[0]) r = x; return r[1]; };
+function diasCarga(C, u, w) {
+  return `<span class="eq-dias">${Array.from({length: 7}, (_, k) => { const d = addD(w, k), id = iso(d), x = u.dia[id] || {n: 0, h: 0}; if (k > 4 && !x.n) return "";
+    let f = folgaDia(id); if (f && /^Folga · /.test(f.nome)) f = null;   /* folga pessoal de quem está usando não vale para os outros */
+    const passou = d < C.hoje, [, bg, fg] = cargaHoras() ? rampaH(x.h) : rampaD(x.n);
+    return `<span class="eq-d${id === dados.hoje ? " hoje" : ""}${passou ? " passou" : ""}${f && !x.n ? " " + f.tipo : ""}"${f && !x.n ? "" : ` style="background:${bg};color:${fg}"`} data-act="pessoa" data-v="${esc(u.nome)}" data-ref="${id}" data-tip="${esc(u.nome)}\n${DIAS[k]} ${fmt(id)}${f ? " · " + esc(f.nome) : ""}\n${pl(x.n, "tarefa aberta", "tarefas abertas")}${x.h ? " · " + fmtHr(x.h) + " previstas" : ""}${passou ? "\nDia já passou: o que ficou aberto está em Vencidas" : ""}"><i>${"STQQSSD"[k]}</i><b>${cargaHoras() ? (x.h ? fmtHr(x.h).replace(/h$/, "") : x.n ? "?" : "·") : (x.n || "·")}</b></span>`; }).join("")}</span>`;
+}
 function telaEquipe(C) {
   if (ui.pessoa) return telaAgenda(C);
   const w0 = seg2(C.hoje), NW = 8;
   const P = {};
   for (const t of C.tarefas) for (const r of t.resp) {
-    const u = P[r] || (P[r] = {nome: r, venc: 0, sem: 0, w: Array(NW).fill(0), depois: 0, total: 0, projs: new Set()});
-    u.total++; u.projs.add(t.proj.id);
-    if (!t.prazo) u.sem++; else { const d = D(t.prazo); if (d < C.hoje) u.venc++; else { const k = Math.floor(dias(w0, d) / 7); if (k < NW) u.w[k]++; else u.depois++; } }
+    const u = P[r] || (P[r] = {nome: r, venc: 0, sem: 0, w: Array(NW).fill(0), wh: Array(NW).fill(0), depois: 0, total: 0, projs: new Set(), dia: {}});
+    u.total++; u.projs.add(t.proj.id); const h = t.horas || 0;
+    if (!t.prazo) u.sem++; else { const d = D(t.prazo); if (d < C.hoje) u.venc++; else { const k = Math.floor(dias(w0, d) / 7);
+      if (k < NW){ u.w[k]++; u.wh[k] += h; const x = u.dia[t.prazo] || (u.dia[t.prazo] = {n: 0, h: 0}); x.n++; x.h += h; } else u.depois++; } }
   }
   const L = Object.values(P).sort((a, b) => (a.nome === "Sem atribuição") - (b.nome === "Sem atribuição") || b.venc - a.venc || b.total - a.total);
   const cab = Array.from({length: NW}, (_, k) => { const d = addD(w0, k * 7); return [k === 0 ? "Esta semana" : k === 1 ? "Próxima" : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`, d]; });
   const cel = (u, n, rot, ref, venc) => { const [_, bg, fg] = venc ? (n ? [0, n >= 6 ? "var(--v3)" : n >= 3 ? "var(--v2)" : "var(--v1)", n >= 6 ? "var(--vf3)" : "var(--vf1)"] : RAMPA[0]) : rampa(n);
     return `<td class="c" style="background:${bg};color:${fg}" data-act="pessoa" data-v="${esc(u.nome)}" data-ref="${ref || ""}" data-tip="${esc(u.nome)}\n${rot}: ${pl(n, "tarefa aberta", "tarefas abertas")}\nClique para abrir a agenda">${n || "·"}</td>`; };
+  const celSem = (u, k) => { const n = u.w[k], h = u.wh[k], [, bg, fg] = cargaHoras() ? rampaH(h / 5) : rampa(n);
+    return `<td class="c eq-sem" style="background:${bg};color:${fg}" data-act="pessoa" data-v="${esc(u.nome)}" data-ref="${iso(cab[k][1])}" data-tip="${esc(u.nome)}\n${cab[k][0]}: ${pl(n, "tarefa aberta", "tarefas abertas")}${h ? " · " + fmtHr(h) + " previstas" : ""}\nClique para abrir a agenda"><span class="eq-tot">${cargaHoras() ? (h ? fmtHr(h) : n ? "sem horas" : "·") : (n || "·")}</span>${diasCarga(C, u, cab[k][1])}</td>`; };
   return `<section class="card col fill">
-    <div class="hdr pad"><div><h2>Carga da equipe</h2><div class="mut" style="font-size:12px">tarefas abertas por semana do prazo · ${pl(L.length, "pessoa")} · clique numa pessoa ou célula para abrir a agenda</div></div>
+    <div class="hdr pad"><div><h2>Carga da equipe</h2><div class="mut" style="font-size:12px">${cargaHoras() ? "horas previstas das tarefas abertas, por semana e por dia (Vencidas, Depois, Sem prazo e Total contam tarefas)" : "tarefas abertas, por semana e por dia"} · ${pl(L.length, "pessoa")} · clique numa pessoa, semana ou dia para abrir a agenda</div></div>
+      <div class="seg" role="group" aria-label="Mostrar carga em" style="margin-left:auto;margin-right:14px">${[["tarefas","Tarefas"],["horas","Horas"]].map(([k, l]) => `<button type="button" data-act="equn" data-v="${k}" aria-pressed="${cargaHoras() === (k === "horas")}">${l}</button>`).join("")}</div>
       <div style="display:flex;align-items:center;gap:6px;font-size:11px" class="mut" aria-label="Escala">Menos ${RAMPA.map(r => `<span style="width:22px;height:14px;border-radius:3px;background:${r[1]};border:1px solid var(--line)" title="${r[0]}+"></span>`).join("")} Mais</div></div>
     <div class="scroll" data-keep="heat" style="flex:1;border-top:1px solid var(--line)">
-      <table class="t hm" style="min-width:${300 + (NW + 3) * 60}px"><thead><tr>
-        <th scope="col" style="width:230px">Pessoa</th><th scope="col" style="text-align:center;color:var(--laf)">Vencidas</th>
-        ${cab.map(([l]) => `<th scope="col" style="text-align:center">${l}</th>`).join("")}<th scope="col" style="text-align:center">Depois</th><th scope="col" style="text-align:center">Sem prazo</th><th scope="col" style="text-align:center">Total</th></tr></thead><tbody>
+      <table class="t hm eq" style="min-width:${210 + 4 * 66 + NW * 118}px"><thead><tr>
+        <th scope="col" style="width:210px">Pessoa</th><th scope="col" style="width:66px;text-align:center;color:var(--laf)">Vencidas</th>
+        ${cab.map(([l]) => `<th scope="col" style="text-align:center">${l}</th>`).join("")}<th scope="col" style="width:66px;text-align:center">Depois</th><th scope="col" style="width:66px;text-align:center">Sem prazo</th><th scope="col" style="width:66px;text-align:center">Total</th></tr></thead><tbody>
       ${L.map(u => `<tr><th scope="row" style="font-weight:500;padding:4px 12px"><button type="button" class="prow" data-act="pessoa" data-v="${esc(u.nome)}" style="padding:4px 2px">${av(u.nome, 28)}<span style="display:flex;flex-direction:column;min-width:0"><b class="ell" style="font-size:13px">${esc(u.nome)}</b><span class="mut" style="font-size:11px">${pl(u.projs.size, "projeto")}</span></span></button></th>
-        ${cel(u, u.venc, "Vencidas", "", true)}${u.w.map((n, k) => cel(u, n, cab[k][0], iso(cab[k][1]))).join("")}${cel(u, u.depois, "Depois de 8 semanas", "")}
+        ${cel(u, u.venc, "Vencidas", "", true)}${u.w.map((_, k) => celSem(u, k)).join("")}${cel(u, u.depois, "Depois de 8 semanas", "")}
         <td class="c" style="background:var(--card);color:var(--mut)" data-act="pessoa" data-v="${esc(u.nome)}">${u.sem || "·"}</td>
         <td class="c" style="background:var(--card);font-size:13px" data-act="pessoa" data-v="${esc(u.nome)}">${u.total}</td></tr>`).join("") || `<tr><td colspan="${NW + 5}"><div class="vazio">Nenhuma tarefa aberta.</div></td></tr>`}
       </tbody></table></div></section>`;
@@ -847,6 +874,7 @@ document.addEventListener("click", e => {
     case "hoje": ui.irHoje = true; break;
     case "pagina": ui.pagina = +v; break;
     case "atencao": ui.atencao = ui.atencao === v ? "" : v; break;
+    case "equn": ui.eqUn = v; try { localStorage.setItem("equipe_unidade", v); } catch (e) {} break;
     case "pessoa": ui.pessoa = v; ui.aProjs = []; ui.aRef = el.dataset.ref || dados.hoje; ui.aModo = "semana"; ui.drawer = false; if (ui.aba !== "equipe") trocaAba("equipe"); animar = true; break;
     case "voltar": ui.pessoa = null; animar = true; break;
     case "amodo": ui.aModo = v; break;

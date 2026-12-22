@@ -410,7 +410,7 @@ def coletar(cfg, odoo, hoje=None):
 
     # ---- tarefas
     campo_resp = "user_ids" if "user_ids" in tf else ("user_id" if "user_id" in tf else None)
-    campos_t = [f for f in ["name", "project_id", campo_resp, "date_deadline", "planned_date_begin", "stage_id", "state", "is_closed", "milestone_id"]
+    campos_t = [f for f in ["name", "project_id", campo_resp, "date_deadline", "planned_date_begin", "allocated_hours", "stage_id", "state", "is_closed", "milestone_id"]
                 if f and f in tf]
     tarefas = []
     if ids:
@@ -477,7 +477,7 @@ def coletar(cfg, odoo, hoje=None):
             mm["sem_data"] += 1 if (not feita and prazo is None) else 0
         proj["tarefas"].append({
             "id": t.get("id"), "nome": t.get("name") or "", "resp": resp,
-            "prazo": prazo.isoformat() if prazo else None,
+            "prazo": prazo.isoformat() if prazo else None, "horas": round(float(t.get("allocated_hours") or 0), 2),
             "etapa": etapa_txt, "feita": feita, "vencida": vencida,
         })
         if not feita:
@@ -504,7 +504,7 @@ def coletar(cfg, odoo, hoje=None):
             resp = [nome_m2o(v) or "Sem atribuição"]
         prazo = data_local(t.get("planned_date_begin")) or data_local(t.get("date_deadline"))
         proj["tarefas"].append({"id": t.get("id"), "nome": t.get("name") or "", "resp": resp,
-                                "prazo": prazo.isoformat() if prazo else None, "etapa": nome_m2o(t.get("stage_id")),
+                                "prazo": prazo.isoformat() if prazo else None, "horas": round(float(t.get("allocated_hours") or 0), 2), "etapa": nome_m2o(t.get("stage_id")),
                                 "feita": feita, "vencida": (not feita) and prazo is not None and prazo < hoje})
     for p in projetos + outros:
         p["tarefas"].sort(key=lambda t: (t["feita"], t["prazo"] or "9999"))
