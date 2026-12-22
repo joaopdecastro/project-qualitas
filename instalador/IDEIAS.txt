@@ -1,0 +1,14 @@
+IDEIAS GUARDADAS (não estão na fila; só entram quando o João pedir)
+
+1. PROJECT TV: programa separado, para gestão à vista (22/12/2026)
+   - Instalador próprio, em computador ligado à TV; abre sozinho em tela cheia.
+   - Só leitura: não grava nada no Odoo. Usuário próprio no Odoo (conferir licença).
+   - Atualiza sozinho; sem internet, mantém os últimos dados com o horário.
+   - Telas que se alternam, legíveis a uns 4 m: Prazos, Carteira, Semana da equipe, Avisos.
+   - Base: painel.py e o "Modo TV" antigo em pagina/escritorio/index.html (modoTV, TV_ABAS).
+   - Falta decidir: computador ou Smart TV; só equipe ou clientes também;
+     mostrar nomes ou só projetos nos atrasos; quais telas.
+   - Próximo passo: maquete das telas para aprovar.
+
+2. Produtividade da equipe, só gerentes (pronta e desligada: PRODUTIVIDADE = False em project.py)
+   - Para voltar: ligar a constante e devolver a seção ao manual (está no commit da 1.12.0).
