@@ -36,7 +36,8 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSAO = "1.12.0"
+VERSAO = "1.12.1"
+PRODUTIVIDADE = False  # relatório da equipe para gerentes: pronto, guardado para outra atualização
 URL_VERSOES = "https://raw.githubusercontent.com/joaopdecastro/project-qualitas-versoes/main/versao.json"
 # primeira execução a partir do repositório: cria o config.ini a partir do modelo
 if not os.path.exists(os.path.join(BASE, "config.ini")) and os.path.exists(os.path.join(BASE, "config.exemplo.ini")):
@@ -2450,7 +2451,7 @@ class Mesa:
         """Os números de outra pessoa são só para gerentes de projeto."""
         eu = self.odoo.meu_uid()
         uid = int(pessoa) if pessoa else eu
-        if uid != eu and not self.gerente():
+        if uid != eu and not (PRODUTIVIDADE and self.gerente()):
             raise OdooErro("Só gerentes de projeto veem os números de outras pessoas.")
         return uid
 
@@ -2576,7 +2577,7 @@ class Mesa:
     def produtividade(self, tipo="mes", ref=None, ini=None, fim=None):
         """Relatório da equipe: uma linha por pessoa. Só para gerentes de projeto."""
         self.preparar()
-        if not self.gerente():
+        if not (PRODUTIVIDADE and self.gerente()):
             raise OdooErro("O relatório de produtividade é só para gerentes de projeto.")
         a, b, _ = self.periodo(tipo, ref, ini, fim)
         eu, hoje = self.odoo.meu_uid(), self.hoje()
@@ -3939,7 +3940,7 @@ def criar_handler(cfg, mesa, token, demo, escritorio=None):
                                              "ajustes": mesa.jornada(), "parciais": mesa.parciais(),
                                              "nomes_feriados": {**{k: f"Folga · {v}" for k, v in mesa.folgas_minhas()["nomes"].items()},
                                                                 **{k: v["nome"] for k, v in mesa.folgas_coletivas().get("dias", {}).items()}},
-                                             "usuario": mesa.nome_usuario, "demo": demo, "gerente": mesa.gerente(),
+                                             "usuario": mesa.nome_usuario, "demo": demo, "produtividade": PRODUTIVIDADE and mesa.gerente(),
                                              "tem_status": bool(mesa.campos.get("status")),
                                              "agora_utc": utcnow().isoformat(timespec="seconds"),
                                              "pode_desfazer": mesa.desfazer_pilha[-1]["desc"] if mesa.desfazer_pilha else None})

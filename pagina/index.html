@@ -1264,7 +1264,7 @@ async function carregar(){
     S.offsetUTC = Date.now() - new Date(d.agora_utc+"Z").getTime();
     $("#demoAviso").classList.toggle("oculto", !d.demo);
     $("#nAntigas").textContent = d.n_antigas;
-    $("#navProd").classList.toggle("oculto", !d.gerente);
+    $("#navProd").classList.toggle("oculto", !d.produtividade);
     if (d.usuario) $("#quem").textContent = d.usuario.split(" ").slice(0,2).join(" ");
     { const b = $("#nBacklog"); b.textContent = d.sem_data.length; b.classList.toggle("oculto", !d.sem_data.length); }
     desenhar(); carregarMapa();
@@ -2119,6 +2119,7 @@ function mudarVista(v, aba){
   if (v==="planejar" && S.vista!=="planejar"){ if (!PL.mantem) PL.aba = null; PL.mantem = false; }
   if (S.vista==="planejar" && v!=="planejar" && rascN()) toast(`${rascN()} mudança${rascN()>1?"s":""} do Planejar continua${rascN()>1?"m":""} em rascunho, ainda fora do Odoo`);
   else if (v==="projetos") v = "kanban";
+  if (v==="produtividade" && !(S.dados && S.dados.produtividade)) v = "inicio";
   S.vista = v;
   if (v==="escritorio") abrirEscritorio(aba);
   if (v==="manual"){ const f = $("#manualFrame"); if (!f.getAttribute("src")) f.src = "/manual"; }
