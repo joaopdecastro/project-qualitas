@@ -1,0 +1,1 @@
+- Planejar: ao planejar a semana que vem, "Resolver antes de planejar" não mostra mais as tarefas de hoje e dos próximos dias como não concluídas.

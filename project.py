@@ -2259,15 +2259,18 @@ class Mesa:
 
     # ---------- planejar a semana
     def sobras(self, ini):
-        """O que ficou da semana anterior a 'ini'."""
+        """O que ficou da semana anterior a 'ini'. Se ela ainda está correndo (planejando a próxima),
+        só cobra o que já passou: tarefa de hoje em diante não é "não concluída"."""
+        hoje = self.hoje().isoformat()
         anterior = ini - dt.timedelta(days=7)
         sem = self.ler_semana(anterior)["semana"]
         r = []
         for t in sem:
             if not t["dia"] or t["dia"] >= ini.isoformat():
                 continue
-            if t["estado"] in (ANDAMENTO,) or t["estado"] not in (FEITO, CANCELADO, PENDENTE):
-                r.append({**t, "motivo": "nao_concluida"})
+            if t["estado"] not in (FEITO, CANCELADO, PENDENTE):
+                if (t["dia_fim"] or t["dia"]) < hoje:
+                    r.append({**t, "motivo": "nao_concluida"})
             elif t["estado"] == FEITO and t["gastas"] is not None and not t["gastas"]:
                 r.append({**t, "motivo": "sem_horas"})
         r.sort(key=lambda t: (t["motivo"], t["dia"]))
