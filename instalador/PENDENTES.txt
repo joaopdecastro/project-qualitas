@@ -1,2 +1,0 @@
-- Marcos: a direção, a gerência de projetos e a coordenação de projetos (pelo cargo no Odoo) editam os prazos de todos os projetos e marcam folga para qualquer pessoa. O gerente responsável continua editando os do projeto dele; os demais só consultam.
-- Prazo alterado por quem não é o gerente responsável fica registrado em nota no projeto, no Odoo.
