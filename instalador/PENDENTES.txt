@@ -2,7 +2,7 @@
 - Calendário: no modo noturno, os títulos das tarefas vencidas voltaram a ser legíveis. Os dos dias de outro mês ganharam contraste.
 - Calendário: saiu o filtro Todos/Atrasados/Passou do interno/No prazo, que não tinha mais efeito nessa tela.
 - Equipe: o quadro da semana também tem cor conforme a carga, além dos dias.
-- Montar scrum: Projetos e Atividades agora são duas orelhas, cada uma com a altura toda da coluna. As atividades aparecem só para o projeto escolhido.
+- Montar scrum: Projetos e Atividades agora são duas orelhas, cada uma com a altura toda da coluna. As atividades aparecem só para o projeto escolhido. São uma lista única do que falta planejar, sem as abas "Sem data", "Sem pessoa" e "Atrasadas".
 - Montar scrum: a lista inclui os projetos em revisão pós-executivo (fase Revisão). O filtro de gerente ganhou Meus projetos e Todos, no lugar da caixa "Ver todos os projetos do escritório".
 - Montar scrum: os filtros da coluna de projetos não recarregam mais o quadro da equipe.
 - Montar scrum: corrigidas as contagens e listas de atividades, que paravam nas primeiras 500 do escritório, e o contorno tracejado que ficava preso depois de arrastar.

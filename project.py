@@ -962,12 +962,12 @@ class Mesa:
         return fase
 
     def _scrum_dominios(self):
-        """As três listas de atividades do Montar scrum: sem data, sem pessoa e atrasadas (últimos 45 dias)."""
+        """O que ainda precisa ser planejado no Montar scrum: aberto e sem data, sem pessoa ou com a data vencida."""
         c, hoje = self.preparar(), self.hoje()
         ab = [["state", "not in", [FEITO, CANCELADO]]]
         return {"sem_data": ab + [[c["fim"], "=", False]] + ([[c["ini"], "=", False]] if c.get("ini") else []),
                 "sem_pessoa": ab + [["user_ids", "=", False]],
-                "atrasadas": ab + [[c["fim"], "<", self.para_utc(hoje, 0)], [c["fim"], ">=", self.para_utc(hoje - dt.timedelta(days=45), 0)]]}
+                "atrasadas": ab + [[c["fim"], "<", self.para_utc(hoje, 0)]]}
 
     def scrum_projetos(self):
         """Projetos em andamento e em revisão de todo o escritório, com o número de atividades de cada um."""
@@ -990,9 +990,14 @@ class Mesa:
         return {"projetos": projetos}
 
     def scrum_atividades(self, pid):
-        cs = self.campos_tarefa()
-        return {"projeto": pid, **{k: [self.simplificar(t) for t in self.odoo.ler("project.task", [["project_id", "=", pid]] + dom, cs)]
-                                   for k, dom in self._scrum_dominios().items()}}
+        """Lista única do projeto: primeiro as sem data, depois as datadas, da mais recente para a mais antiga."""
+        cs, vistas = self.campos_tarefa(), {}
+        for dom in self._scrum_dominios().values():
+            for t in self.odoo.ler("project.task", [["project_id", "=", pid]] + dom, cs):
+                vistas[t["id"]] = self.simplificar(t)
+        ts = sorted(vistas.values(), key=lambda t: t["nome"])
+        ts.sort(key=lambda t: t["dia"] or "9999", reverse=True)
+        return {"projeto": pid, "tarefas": ts}
 
     def scrum(self, ini, pessoas=None):
         """A semana da equipe. Os projetos e as atividades da coluna da esquerda são lidos à parte."""

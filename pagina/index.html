@@ -1173,7 +1173,6 @@ html.noite .zona.dia-meio{background:repeating-linear-gradient(135deg,rgba(255,2
 </div>
 <div class="sc-lado oculto" id="scLadoAtiv">
 <div class="sc-ativ-tit" id="scAtivTit"></div>
-<div class="orelhas" role="tablist" aria-label="Listas de atividades" id="scAbas"></div>
 <input id="scBusca" class="in" type="search" placeholder="Buscar atividade" aria-label="Buscar atividade" style="height:36px;font-size:13px">
 <div class="sc-lista" id="scLista"></div>
 <button type="button" class="sc-novaat" id="scNovaAt">+ Nova atividade</button>
@@ -2694,7 +2693,7 @@ async function modalVincular(pid, info){
 }
 
 /* ---------------- montar scrum (gerente planeja a semana da equipe, em rascunho) */
-const SC = { ini:null, dados:null, sel:null, lado:"proj", lista:null, listaErro:"", ativ:{}, aba:"sem_data", busca:"", proj:"", rasc:{}, hist:[], arr:null, pq:"", pfase:"", pger:"meus", fq:"", fproj:"", fsit:"" };
+const SC = { ini:null, dados:null, sel:null, lado:"proj", lista:null, listaErro:"", ativ:{}, busca:"", proj:"", rasc:{}, hist:[], arr:null, pq:"", pfase:"", pger:"meus", fq:"", fproj:"", fsit:"" };
 try { const r = JSON.parse(localStorage.getItem("scrum_rasc")||"{}"); SC.rasc = r && typeof r==="object" ? r : {};
   const p = JSON.parse(localStorage.getItem("scrum_sel")||"null"); if (Array.isArray(p) && p.length) SC.sel = p;
   SC.pger = localStorage.getItem("scrum_ger") ?? "meus";
@@ -2727,7 +2726,7 @@ async function carregarScAtiv(pid){
   catch(e){ if (!SC.ativ[pid]) SC.ativ[pid] = {erro:e.message}; else toast(e.message, {erro:true}); }
   desenharScBacklog();
 }
-const scAtivTodas = ()=> Object.values(SC.ativ).flatMap(a=>[...(a.sem_data||[]), ...(a.sem_pessoa||[]), ...(a.atrasadas||[])]);
+const scAtivTodas = ()=> Object.values(SC.ativ).flatMap(a=>a.tarefas||[]);
 function scTarefa(id){
   const d = SC.dados || {tarefas:[]}; id = +id;
   return d.tarefas.find(t=>t.id===id) || scAtivTodas().find(t=>t.id===id) || (SC.rasc[id] && SC.rasc[id].t);
@@ -2877,26 +2876,22 @@ function desenharScBacklog(){
       return `<button type="button" role="option" data-scproj="${p.id}" aria-selected="${String(p.id)===SC.proj}" data-tip="${esc(p.nome)}\n${esc(p.fase)}${p.gerente?" · "+esc(p.gerente):""}"><span class="q" style="background:${cor(p.id)}"></span><b>${esc(cod)}</b><span class="nm">${esc(nm)}</span><span class="fs">${esc(p.fase)}</span><span class="n">${p.n}</span></button>`; }).join("")
     || `<div class="sub" style="padding:8px;font-size:13px">${SC.listaErro ? "Não consegui ler os projetos: "+esc(SC.listaErro) : !SC.lista ? "Carregando projetos…" : ps.length ? "Nenhum projeto com esse filtro." : "Nenhum projeto em andamento."}</div>`;
   /* atividades do projeto escolhido */
-  const doProj = t => String(t.projeto_id)===SC.proj, vazio = {sem_data:[], sem_pessoa:[], atrasadas:[]}, b = at && !at.erro ? at : vazio;
-  const emRasc = new Set(Object.values(SC.rasc).filter(r=>r.dia).map(r=>r.id));
-  const voltaram = Object.values(SC.rasc).filter(r=>!r.dia).map(r=>scTarefa(r.id) || r.t).filter(t=>t && doProj(t));
-  const listas = {sem_data:[...voltaram, ...b.sem_data.filter(t=>!SC.rasc[t.id])], sem_pessoa:b.sem_pessoa.filter(t=>!emRasc.has(t.id)), atrasadas:b.atrasadas.filter(t=>!SC.rasc[t.id])};
-  const nAt = new Set(Object.values(listas).flat().map(t=>t.id)).size;
+  const doProj = t => String(t.projeto_id)===SC.proj, noQuadro = new Set(Object.values(SC.rasc).filter(r=>r.dia).map(r=>r.id));
+  const voltaram = Object.values(SC.rasc).filter(r=>!r.dia).map(r=>scTarefa(r.id) || r.t).filter(t=>t && doProj(t)), idsV = new Set(voltaram.map(t=>t.id));
+  const lista = [...voltaram, ...((at && at.tarefas) || []).filter(t=>!noQuadro.has(t.id) && !idsV.has(t.id))], nAt = lista.length;
   $("#scLados").innerHTML = [["proj","Projetos",SC.lista?psV.length:"…"],["ativ","Atividades",!SC.proj?"–":at?nAt:"…"]].map(([k,l,n])=>`<button type="button" role="tab" aria-selected="${SC.lado===k}" data-sclado="${k}">${l} <span class="cont">${n}</span></button>`).join("");
   $("#scLadoProj").classList.toggle("oculto", SC.lado!=="proj"); $("#scLadoAtiv").classList.toggle("oculto", SC.lado!=="ativ");
   const cod = pSel ? (pSel.nome.match(/^\s*(\d{3,5})/)||[])[1] || "" : "";
   $("#scAtivTit").innerHTML = pSel ? `<span class="dot" style="background:${cor(pSel.id)}"></span><h3 data-tip="${esc(pSel.nome)}">${cod?esc(cod)+" · ":""}${esc(projCurto(pSel.nome))}</h3><button type="button" class="btn sm" data-sclado="proj">Trocar</button>` : "";
-  ["#scAtivTit","#scAbas","#scBusca","#scNovaAt"].forEach(x=>$(x).classList.toggle("oculto", !pSel));
+  ["#scAtivTit","#scBusca","#scNovaAt"].forEach(x=>$(x).classList.toggle("oculto", !pSel));
   if (!pSel){ $("#scLista").innerHTML = `<div class="sub" style="padding:10px;font-size:13px">Escolha um projeto para ver as atividades dele.<br><button type="button" class="btn sm" data-sclado="proj" style="margin-top:10px">Ver projetos</button></div>`; return; }
-  const rot = {sem_data:"Sem data", sem_pessoa:"Sem pessoa", atrasadas:"Atrasadas"};
-  $("#scAbas").innerHTML = Object.keys(rot).map(k=>`<button type="button" role="tab" aria-selected="${SC.aba===k}" data-scaba="${k}">${rot[k]} <span class="cont">${at?listas[k].length:"…"}</span></button>`).join("");
   $("#scNovaAt").textContent = `+ Nova atividade em ${cod || projCurto(pSel.nome)}`;
   const q = semAcento(SC.busca.trim());
-  const l = listas[SC.aba].filter(t=>!q || semAcento(t.nome).includes(q));
+  const hojeS = iso(new Date()), l = lista.filter(t=>!q || semAcento(t.nome).includes(q));
   $("#scLista").innerHTML = l.map(t=>{ const r = SC.rasc[t.id];
     return `<button type="button" class="sc-t${r?" rasc":""}" draggable="true" data-scarr="${t.id}" data-de="${(t.pessoas_ids||[])[0]||""}" data-scabrir="${t.id}" style="border-left-color:${cor(t.projeto_id)}" title="${esc(t.nome)}">
-      ${r?'<span class="tag">volta ao backlog</span>':""}<span class="n">${esc(limpaNome(t.nome))}</span><span class="p">${fmtH(t.horas)}${t.dia?` · era ${ddmm(t.dia)}`:""}${(t.pessoas_ids||[]).length?` · ${esc(nomeUsuario(t.pessoas_ids[0]).split(" ")[0])}`:" · sem pessoa"}</span></button>`; }).join("")
-    || `<div class="sub" style="padding:10px;font-size:13px">${!at ? "Carregando atividades…" : at.erro ? "Não consegui ler as atividades: "+esc(at.erro) : q ? "Nenhuma atividade com esse texto." : "Nada aqui."}</div>`;
+      ${r?'<span class="tag">volta ao backlog</span>':""}<span class="n">${esc(limpaNome(t.nome))}</span><span class="p">${fmtH(t.horas)}${t.dia?` · ${t.dia<hojeS?"era ":""}${ddmm(t.dia)}${t.dia.slice(0,4)!==hojeS.slice(0,4)?"/"+t.dia.slice(2,4):""}`:""}${(t.pessoas_ids||[]).length?` · ${esc(nomeUsuario(t.pessoas_ids[0]).split(" ")[0])}`:""}</span></button>`; }).join("")
+    || `<div class="sub" style="padding:10px;font-size:13px">${!at ? "Carregando atividades…" : at.erro ? "Não consegui ler as atividades: "+esc(at.erro) : q ? "Nenhuma atividade com esse texto." : "Nenhuma atividade para planejar neste projeto."}</div>`;
 }
 function scSoltar(id, alvo, de){
   const t = scTarefa(id); if (!t) return;
@@ -2980,8 +2975,7 @@ function scRevisar(){
     if (e.target.closest("#scAplicarPes")){ if (!SC.pend.length) return; SC.sel = [...SC.pend];
       try { if (SC.sel.length===SC.dados.usuarios.length) localStorage.removeItem("scrum_sel"); else localStorage.setItem("scrum_sel", JSON.stringify(SC.sel)); } catch(_){}
       carregarScrum(true).catch(er=>toast(er.message,{erro:true})); return; }
-    const a = e.target.closest("[data-scaba]"); if (a){ SC.aba = a.dataset.scaba; desenharScBacklog(); return; }
-    if (e.target.closest("#scDescartar")){ if (confirm("Descartar todas as mudanças do rascunho? Nada foi enviado ao Odoo.")){ SC.rasc = {}; SC.hist = []; scGuardar(); desenharScrum(); } return; }
+        if (e.target.closest("#scDescartar")){ if (confirm("Descartar todas as mudanças do rascunho? Nada foi enviado ao Odoo.")){ SC.rasc = {}; SC.hist = []; scGuardar(); desenharScrum(); } return; }
     if (e.target.closest("#scDesf")){ scDesfazerUltima(); return; }
     if (e.target.closest("#scRevisar")){ scRevisar(); return; }
     const t = e.target.closest("[data-scabrir]");
